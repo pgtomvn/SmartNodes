@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMARTNODES</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+
+<body>
+
+    <div id="setup-screen">
+        <div class="loader-ring"></div>
+        <h2 class="title-init">SYSTEM INITIALIZATION</h2>
+        <button class="cyber-btn" id="start-btn">KÍCH HOẠT CAMERA</button>
+    </div>
+
+    <div class="hud-layer">
+        <div class="top-bar">
+            <div class="system-status">
+                <h1>SMARTNODES // MAIN</h1>
+                <p>HAND TRACKING: ACTIVE</p>
+            </div>
+        </div>
+        <div class="btm-bar">
+            <div class="track-info">
+                <div class="track-name" id="track-display">WAITING INPUT...</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="virtual-cursor"></div>
+
+    <canvas id="output-canvas"></canvas>
+
+    <video id="video-feed" playsinline muted></video>
+
+    <div id="canvas-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"
+        crossorigin="anonymous"></script>
+
+    <!-- App -->
+    <script type="module" src="js/main.js"></script>
+
+    <!-- PORTAL UI (HOME HUB) -->
+    <div id="portal-ui" class="portals hidden">
+        <button class="portal-btn language" id="btn-language" data-target="language.html" data-mode="language">
+            <div class="portal-icon">🌍</div>
+            <div class="portal-text">
+                <div class="portal-title">LANGUAGE</div>
+                <div class="portal-subtitle">Từ vựng • Nghe • Nói • Trò chơi</div>
+            </div>
+        </button>
+
+        <button class="portal-btn code" id="btn-code" data-target="code.html" data-mode="code">
+            <div class="portal-icon">🧩</div>
+            <div class="portal-text">
+                <div class="portal-title">CODE BLOCKS</div>
+                <div class="portal-subtitle">Tư duy • Lập trình • Thử thách</div>
+            </div>
+        </button>
+    </div>
+
+    <!-- TRANSITION / LOADING OVERLAY -->
+    <div id="transition-overlay">
+        <div class="loader-ring big"></div>
+        <div class="loading-title" id="loading-title">LOADING...</div>
+        <div class="loading-bar">
+            <div class="loading-fill" id="loading-fill"></div>
+        </div>
+        <div class="loading-tip" id="loading-tip">Giữ tay ổn định để chọn chính xác ✨</div>
+    </div>
+
+</body>
+
+</html>

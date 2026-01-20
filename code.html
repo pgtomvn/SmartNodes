@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGSTUDIO // DRONE COMMAND</title>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+
+<body data-bmg="assets/audio/soundtrack3.mp3">
+
+  <!-- 3D Scene Layer -->
+  <div id="canvas-container"></div>
+
+  <!-- Navigation -->
+  <header class="page-header">
+    <a class="back-btn" href="index.html">← HOME</a>
+    <div class="page-title">MISSION 1: NAVIGATION</div>
+    <div class="page-badge">LEVEL 1</div>
+  </header>
+
+  <!-- Main UI -->
+  <main class="code-editor-ui">
+
+    <!-- LEFT: PALETTE -->
+    <section id="block-palette" class="glass-panel">
+      <div class="panel-head">
+        <div class="panel-title">DATA CHIPS</div>
+        <div class="panel-sub">PINCH + DRAG</div>
+      </div>
+
+      <div class="palette-tools">
+        <input id="block-search" class="glass-input" placeholder="Searching chips..." autocomplete="off" />
+        <div class="mini-hint">Tip: kéo thả vào thanh COMMAND ở dưới</div>
+      </div>
+
+      <div class="palette-content">
+        <!-- blocks injected by JS -->
+      </div>
+    </section>
+
+    <!-- CENTER: EMPTY VIEWPORT (see 3D) -->
+    <section id="viewport-3d" aria-hidden="true">
+      <div class="center-hint">
+        <div class="center-title">CONTROL THE DRAGON</div>
+        <div class="center-sub">GIỮ để nhặt block • NHẢ để thả</div>
+      </div>
+    </section>
+
+    <!-- RIGHT: MISSION PANEL -->
+    <section id="mission-panel" class="glass-panel">
+      <div class="panel-head">
+        <div class="panel-title">MISSION CONTROL</div>
+        <div class="panel-sub"><span class="dot ok"></span> HAND TRACKING</div>
+      </div>
+
+      <div class="mission-body">
+        <div class="mission-card">
+          <div class="mc-title">OBJECTIVE</div>
+          <div class="mc-text">Dùng các khối chips để điều khiển chú rồng con di chuyển trên lưới tọa độ.</div>
+        </div>
+        <div class="mission-actions">
+          <a id="btn-next-level-inline" class="cyber-btn sm" href="code.html?level=2">NEXT LEVEL →</a>
+        </div>
+
+        <div class="mission-card">
+          <div class="mc-title">SEQUENCE</div>
+          <div id="sequence-readout" class="sequence-readout">—</div>
+        </div>
+
+        <div class="mission-card">
+          <div class="mc-title">TUNING</div>
+          <label class="toggle-row">
+            <span>LOOP</span>
+            <input id="loop-toggle" type="checkbox" />
+          </label>
+
+          <div class="speed-row">
+            <div class="speed-label">SPEED</div>
+            <input id="speed-range" type="range" min="0.5" max="2" step="0.25" value="1" />
+            <div id="speed-val" class="speed-val">1.0x</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM: SEQUENCE DOCK -->
+    <section id="command-sequence" class="glass-panel bottom">
+      <div class="sequence-controls">
+        <button id="btn-run" class="cyber-btn sm">▶ EXECUTE</button>
+        <button id="btn-clear" class="cyber-btn sm warn">↺ RESET</button>
+      </div>
+
+      <div class="sequence-slots">
+        <!-- slots injected by JS -->
+      </div>
+    </section>
+
+    <!-- Trash zone -->
+    <div id="trash-zone" title="Drop here to delete" aria-label="Trash">
+      <div class="trash-ico">🗑</div>
+      <div class="trash-txt">THÙNG RÁC</div>
+    </div>
+
+    <!-- Mission Complete Overlay -->
+    <div id="mission-overlay" class="mission-overlay" aria-hidden="true">
+      <div class="mission-modal glass-panel">
+        <div class="mm-title">MISSION COMPLETE</div>
+        <div id="mm-body" class="mm-body">Beacon reached.</div>
+        <div class="mm-actions">
+          <a id="btn-next-level" class="cyber-btn sm" href="#">NEXT LEVEL →</a>
+          <button id="btn-retry" class="cyber-btn sm warn" type="button">RETRY</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Core Elements -->
+  <div id="virtual-cursor"></div>
+  <canvas id="output-canvas"></canvas>
+  <video id="video-feed" playsinline muted></video>
+
+  <!-- MediaPipe -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+
+  <!-- Logic -->
+  <script type="module">
+    import { CodeScene } from "./js/codeScene.js";
+    import { HandCursor } from "./js/handCursor.js";
+    import { BlockSystem } from "./js/blockSystem.js";
+    import { MISSIONS } from "./js/missions.js";
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      const qs = new URLSearchParams(location.search);
+      const level = Math.max(1, parseInt(qs.get("level") || "1", 10));
+      const mission = MISSIONS[level] || MISSIONS[1];
+      // Inline next-level button
+      const inlineNext = document.getElementById("btn-next-level-inline");
+      if (inlineNext) {
+        inlineNext.href = `code.html?level=${level + 1}`;
+        inlineNext.textContent = `NEXT LEVEL →`;
+      }
+      // Update header
+      const titleEl = document.querySelector(".page-title");
+      const badgeEl = document.querySelector(".page-badge");
+      if (titleEl) titleEl.textContent = mission.title;
+      if (badgeEl) badgeEl.textContent = mission.badge;
+
+      // Init Hands FIRST
+      await HandCursor.start({
+        mirrorX: true,
+        controlHandUser: "Right",
+        hoverSelectors: [".code-block", ".cyber-btn", ".back-btn", ".cmd-slot", "#trash-zone"],
+        debugDraw: false
+      });
+
+      // Init 3D Scene with mission
+      const scene = new CodeScene({
+        containerId: "canvas-container",
+        musicUrl: document.body.dataset.bmg,
+        getHandState: () => HandCursor?.state || null,
+
+        particleCount: level >= 2 ? 7500 : 8000,
+        pixelRatioCap: 1.25,
+        particleUpdateEvery: 1,
+        bloomStrength: 1.25,
+
+        mission,
+        level
+      });
+      scene.start();
+
+      // UI system
+      const blockSys = new BlockSystem(scene, { mission, level });
+
+      // Overlay wiring
+      const overlay = document.getElementById("mission-overlay");
+      const mmBody = document.getElementById("mm-body");
+      const btnNext = document.getElementById("btn-next-level");
+      const btnRetry = document.getElementById("btn-retry");
+
+      window.addEventListener("mission:complete", (e) => {
+        const { level: lv } = e.detail || {};
+        if (mmBody) mmBody.textContent = `You reached the BEACON. Unlocking LEVEL ${lv + 1}...`;
+        if (overlay) {
+          overlay.classList.add("show");
+          overlay.setAttribute("aria-hidden", "false");
+        }
+        if (btnNext) btnNext.href = `code.html?level=${lv + 1}`;
+      });
+
+      btnRetry?.addEventListener("click", () => {
+        overlay?.classList.remove("show");
+        overlay?.setAttribute("aria-hidden", "true");
+        blockSys.clearSequence();
+      });
+
+      // Cleanup
+      window.addEventListener("pagehide", () => {
+        scene.stop();
+        HandCursor.stop();
+      });
+    });
+  </script>
+</body>
+</html>

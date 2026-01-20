@@ -1,0 +1,181 @@
+/* --- CODE EDITOR UI --- */
+.code-editor-ui {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    z-index: 35000;
+    /* Below HUD (10) but HUD is pointer-events:none... wait. HUD is z-index 10. Page Header is 40000. */
+    /* HUD is z-index: 10, but we need buttons to be clickable. */
+    padding-top: 80px;
+    /* Header height */
+    box-sizing: border-box;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    /* Let clicks pass through to 3D where empty */
+}
+
+/* Glass Panels */
+.glass-panel {
+    pointer-events: auto;
+    /* Enable clicks */
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 240, 255, 0.2);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Palette (Left) */
+#block-palette {
+    width: 240px;
+    height: calc(100% - 100px);
+    /* Leave room for bottom bar */
+    border-right: 1px solid rgba(0, 240, 255, 0.3);
+    border-radius: 0 20px 0 0;
+    margin-top: 10px;
+}
+
+#block-palette h3 {
+    margin: 0 0 20px;
+    font-size: 16px;
+    letter-spacing: 2px;
+    color: #00f0ff;
+    text-transform: uppercase;
+}
+
+.palette-content {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* Code Blocks (Chips) */
+.code-block {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid #00f0ff;
+    /* Dynamic color usually */
+    border-radius: 8px;
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.code-block:hover {
+    transform: translateX(5px);
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+}
+
+.code-block.ghost {
+    position: fixed;
+    opacity: 0.8;
+    transform: scale(1.1);
+    box-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
+    z-index: 99999;
+    pointer-events: none;
+}
+
+.block-icon {
+    font-size: 18px;
+}
+
+.block-label {
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+/* Sequence Bar (Bottom) */
+#command-sequence {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80%;
+    height: 120px;
+    border-radius: 20px;
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
+    justify-content: space-between;
+}
+
+.sequence-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cyber-btn.sm {
+    padding: 10px 20px;
+    font-size: 14px;
+    width: 140px;
+}
+
+.cyber-btn.warn {
+    background: #ff0055;
+    box-shadow: 0 0 20px rgba(255, 0, 85, 0.4);
+}
+
+.sequence-slots {
+    flex: 1;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    height: 100%;
+    align-items: center;
+}
+
+.cmd-slot {
+    width: 100px;
+    height: 60px;
+    border: 2px dashed rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 0.2s;
+}
+
+.cmd-slot.drag-hover {
+    border-color: #00f0ff;
+    background: rgba(0, 240, 255, 0.1);
+    transform: scale(1.05);
+}
+
+.cmd-slot.filled {
+    border-style: solid;
+    border-color: #00f0ff;
+    background: transparent;
+}
+
+.code-block.mini {
+    padding: 8px;
+    font-size: 12px;
+    width: 100%;
+    justify-content: center;
+}
+
+/* ✅ Hide camera preview visually BUT keep it alive for MediaPipe */
+#video-feed,
+#output-canvas{
+  position: fixed !important;
+  right: 12px !important;
+  bottom: 12px !important;
+
+  /* giữ size “bình thường” để không phá hand tracking */
+  width: 320px !important;
+  height: 240px !important;
+
+  opacity: 0 !important;          /* không thấy */
+  pointer-events: none !important; /* không chặn UI */
+  z-index: -1 !important;          /* nằm dưới */
+}
+
