@@ -230,7 +230,7 @@ export const HandCursor = (() => {
     // ✅ Status giống index vibe
     if (state.isFist) setStatus(`MODE: BLACK HOLE (mp:${state.lastHandLabel})`, "#ff0055");
     else if (state.isPinching) setStatus(`MODE: INTERACT / CLICK (mp:${state.lastHandLabel})`, "#ffff00");
-    else setStatus(`MODE: HOVER (mp:${state.lastHandLabel})`, "#00ff88");
+    else setStatus(`MODE: HOVER`, "#00ff88");
 
     drawDebug(results);
   }
