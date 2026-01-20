@@ -4,6 +4,10 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
+const DEBUG = new URLSearchParams(location.search).has("debug");
+document.body.classList.toggle("debug", DEBUG);
+window.__ENG_DEBUG__ = DEBUG;
+
 /* ===================== CONFIG ===================== */
 const CONFIG = {
   particleCount: 12000,

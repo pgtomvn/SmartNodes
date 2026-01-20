@@ -308,3 +308,17 @@ input[type="file"] { display: none; }
   font-size: 13px;
   color: rgba(255,255,255,0.72);
 }
+
+/* ========================= */
+body:not(.debug) #output-canvas{
+  display: none !important;   /* ✅ tắt khung xương */
+}
+
+body:not(.debug) #video-feed{
+  display: none !important;   /* ✅ camera preview vẫn ẩn */
+}
+
+/* nếu bạn có overlay debug text riêng thì cho vào class debug-only */
+body:not(.debug) .debug-only{
+  display: none !important;
+}
