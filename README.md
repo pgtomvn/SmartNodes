@@ -2,8 +2,6 @@
 
 SmartNodes is an interactive, browser-based learning studio that uses hand-tracking to let children explore, play, and learn by interacting directly with on-screen objects. The project combines real-time MediaPipe hand tracking with 3D visuals (Three.js) and playful activity pages ("Language" and "Code Blocks") to boost curiosity, creativity, and computational thinking through embodied interaction.
 
-This README has been rewritten to reflect the project's educational focus, the web-based stack, and how to run and develop the app locally.
-
 ---
 
 ## Quick summary
@@ -138,20 +136,6 @@ Contributions that improve safety, accessibility (camera privacy prompts, clear 
 
 ---
 
-## License
-
-Please add a LICENSE file to declare the project's license (e.g., MIT, Apache-2.0). Until then, assume "All rights reserved" for source contributions.
-
 ## Contact
 
 Maintainer: pgtomvn
-
----
-
-If you'd like, I can:
-- Expand the README with step-by-step developer tasks (run/debug, add new activity),
-- Add a CONTRIBUTING.md with PR and branching rules,
-- Add a minimal package.json and dev server npm scripts,
-- Or apply a short in-repo tutorial that walks a child through the Language activity.
-
-Tell me which of these you'd like next and I will update the repository accordingly.
