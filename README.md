@@ -1,266 +1,157 @@
-# SmartNodes
+# SmartNodes — Hand-Tracking Learning Studio
 
-SmartNodes is a modular framework for building, deploying, and managing distributed edge nodes and IoT devices. This README is a starting point — replace placeholders and examples with specifics for your project (hardware, network topology, APIs, and deployment instructions).
+SmartNodes is an interactive, browser-based learning studio that uses hand-tracking to let children explore, play, and learn by interacting directly with on-screen objects. The project combines real-time MediaPipe hand tracking with 3D visuals (Three.js) and playful activity pages ("Language" and "Code Blocks") to boost curiosity, creativity, and computational thinking through embodied interaction.
 
-> NOTE: Update the sections below with project-specific details (e.g. hardware models, port numbers, example configurations, and credentials policy).
-
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Key Features](#key-features)
-- [Architecture](#architecture)
-- [Requirements](#requirements)
-- [Quick Start](#quick-start)
-  - [Install](#install)
-  - [Configuration](#configuration)
-  - [Run](#run)
-- [Usage Examples](#usage-examples)
-- [Development](#development)
-  - [Coding style](#coding-style)
-  - [Running tests](#running-tests)
-  - [Linting and formatting](#linting-and-formatting)
-- [Deployment](#deployment)
-  - [Docker](#docker)
-  - [Kubernetes / Edge Orchestration](#kubernetes--edge-orchestration)
-- [Monitoring & Logging](#monitoring--logging)
-- [Troubleshooting](#troubleshooting)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [License](#license)
-- [Contact](#contact)
+This README has been rewritten to reflect the project's educational focus, the web-based stack, and how to run and develop the app locally.
 
 ---
 
-## Overview
+## Quick summary
 
-SmartNodes provides a foundation to build smart edge nodes that collect data, perform local processing, and optionally communicate with a central server or peer nodes. The project focuses on modularity, secure communication, and resilient edge operation so nodes can operate in intermittent connectivity environments.
+- What it is: A web app that turns hand gestures into direct input for learning activities — vocabulary drills, listening/speaking microgames, and block-based coding missions controlled with pinch / grab gestures.
+- Who it's for: Educators, makers, and developers building playful learning experiences for children using webcam hand-tracking.
+- Key interaction model: Use your right hand (mirrored) to point, pinch to pick up / click, and make a fist for special modes (e.g., "black hole").
 
-Use cases include:
+### Stack
+- Language(s): JavaScript, HTML, CSS
+- Framework / runtime: Plain static web app using Three.js for 3D rendering and MediaPipe Hands for hand tracking
+- Notable libraries: three (3D), @mediapipe/hands (hand detection), three GLTFLoader, EffectComposer + UnrealBloomPass (visuals)
 
-- Environmental sensing (temperature, humidity, air quality)
-- Industrial monitoring and predictive maintenance
-- Smart agriculture and irrigation control
-- Distributed analytics and aggregation at the edge
+---
 
-## Key Features
+## What you can find in this repo
 
-- Modular node software with pluggable sensor drivers and processing pipelines
-- Secure device-to-server and device-to-device communication (mutual TLS / token-based)
-- Local buffering and retry logic for unreliable networks
-- Extensible plugin API for custom processing
-- Management tools for remote configuration and OTA updates
-- Health checks, metrics exposure, and structured logs
-
-## Architecture
-
-Describe your architecture here. Example components:
-
-- Node Agent: runs on each device, collects sensor data, executes local processing rules
-- Gateway / Broker: optional message broker (MQTT, NATS) for routing messages
-- Control Plane: centralized service for configuration, device registry, and OTA updates
-- Data Lake / Time-series DB: central storage for aggregated data
-
-Include diagrams or links to architecture drawings (e.g., plantuml, mermaid). Example mermaid snippet:
-
-```mermaid
-graph LR
-  Sensor --> NodeAgent[Node Agent]
-  NodeAgent -->|MQTT/HTTPS| Gateway[Gateway/Broker]
-  Gateway --> ControlPlane[Control Plane]
-  ControlPlane --> Database[(Time-series DB)]
+```
+index.html                # Home / portal UI (launch camera, choose Language or Code)
+code.html                 # Code Blocks activity (drag/drop blocks with hand gestures)
+language.html             # Language Galaxy activity (vocab, listening, speaking)
+js/                       # Core JS logic: scenes, hand cursor, app modules
+  handCursor.js           # MediaPipe wrapper + virtual cursor / pinch click logic
+  main.js                 # Home scene (particles, model, portal transitions)
+  codeScene.js            # 3D scene + interactions for code.html
+  languageApp.js          # Logic for language.html
+  blockSystem.js          # Block palette / sequence system
+  missions.js             # Mission definitions for levels
+css/                      # Styles for UI and pages
+assets/                   # Models, audio, textures, etc.
+README.md                 # (this file) project overview and instructions
 ```
 
-## Requirements
+How it fits together: On load `index.html` boots a 3D particle scene (js/main.js) and provides a portal UI to activity pages. The MediaPipe-based hand cursor (js/handCursor.js) maps hand landmarks to a virtual cursor; pinch gestures trigger virtual clicks and grab/drag behavior is implemented by the block system and activity scenes (codeScene.js / languageApp.js).
 
-List system and runtime requirements:
+---
 
-- Supported OS: e.g., Linux (Debian, Ubuntu), Raspbian for Raspberry Pi
-- Minimum hardware: CPU, RAM, disk
-- Runtime: Node.js >= 18 / Python 3.10 / Go 1.20 (replace with actual stack)
-- Optional components: Docker, Docker Compose, Kubernetes, MQTT broker
+## Run it (fastest)
 
-## Quick Start
+This is a static web project. The easiest ways to run and test locally:
 
-These steps get a developer or administrator up and running quickly. Replace commands with your project's commands.
+- Open locally (development, quick test):
 
-### Install
+  1. Clone the repo:
+     ```bash
+     git clone https://github.com/pgtomvn/SmartNodes.git
+     cd SmartNodes
+     ```
 
-Clone the repository:
+  2. Start a simple file server (recommended for modern browser permission behavior):
+     ```bash
+     # Python 3
+     python -m http.server 8000
 
-```bash
-git clone https://github.com/pgtomvn/SmartNodes.git
-cd SmartNodes
-```
+     # or using Node (http-server)
+     npx http-server -p 8000
+     ```
 
-Install dependencies (example for Node.js):
+  3. Open http://localhost:8000 in Chrome or Edge (Chromium) and allow camera access.
 
-```bash
-npm ci
-```
+- Direct open (some browsers block getUserMedia on file://):
+  - Open `index.html` in a browser, but if hand tracking fails, run a local server as above.
 
-Or build from source (example for Go):
+Required permissions: camera access (no audio required). The app uses MediaPipe assets loaded from CDN and will preflight-check the WASM assets.
 
-```bash
-go build ./cmd/smartnode
-```
+Recommended browsers: Chromium-based browsers (Chrome, Edge) or up-to-date Firefox. Mobile browsers may work but desktop/laptop webcams give the best experience.
 
-### Configuration
+---
 
-Configuration is provided via a config file and environment variables. Example config file `config.yaml`:
+## Interaction model & UX notes
 
-```yaml
-node_id: "node-001"
-server:
-  url: "https://control.example.com"
-tls:
-  ca: "/etc/smartnodes/ca.pem"
-  cert: "/etc/smartnodes/node.crt"
-  key: "/etc/smartnodes/node.key"
-sensors:
-  - type: temperature
-    driver: ds18b20
-    pin: 4
-```
+- Default control hand: Right (mirrored). The app expects the right hand; the MediaPipe label is mirrored so it appears as Left in the raw classification.
+- Cursor mapping: Landmark 8 (index fingertip) controls a virtual cursor. Pinch (index-to-thumb) triggers a click. Fist triggers a special "black hole" mode for strong particle interactions.
+- Visual feedback: `#virtual-cursor`, HUD strings (`#track-display`), and CSS classes like `.vhover` / `.clicking` provide interaction feedback.
+- Activities:
+  - Language (language.html): vocabulary drills, listening, speaking and daily missions.
+  - Code Blocks (code.html): drag+drop blocks into a command sequence to control an on-screen character.
 
-Environment variables (examples):
+Files to inspect for interaction logic:
+- `js/handCursor.js` — MediaPipe initialization, cursor smoothing, virtual click/hover
+- `js/main.js` — home scene, particle effects and transition to activity pages
+- `js/codeScene.js`, `js/blockSystem.js` — block interactions and mission execution
+- `js/languageApp.js`, `js/langData.js` — language content and UI wiring
 
-- SMARTNODES_ENV=production
-- SMARTNODES_LOG_LEVEL=info
-
-### Run
-
-Run the node locally in development mode:
-
-```bash
-npm run dev
-# or
-./smartnode --config ./config.yaml
-```
-
-Run as a systemd service on Linux (example unit file should be included in `deploy/`):
-
-```ini
-[Unit]
-Description=SmartNodes Agent
-After=network.target
-
-[Service]
-ExecStart=/usr/local/bin/smartnode --config /etc/smartnodes/config.yaml
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-## Usage Examples
-
-- Sending a telemetry message (HTTP POST example):
-
-```bash
-curl -X POST "https://gateway.example.com/api/v1/telemetry" \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"node_id":"node-001","temp":22.5,"ts":"2026-07-31T12:00:00Z"}'
-```
-
-- Subscribing to an MQTT topic (example using mosquitto_sub):
-
-```bash
-mosquitto_sub -h broker.example.com -t "nodes/node-001/telemetry" -u username -P password
-```
+---
 
 ## Development
 
-### Coding style
+This project currently ships as a static site (no package manager files required). Development workflow:
 
-Follow the repo's coding conventions. Run linters and formatters before committing.
+1. Run a local server (see above).
+2. Edit JS/CSS/HTML files in `js/` and `css/` and refresh the browser.
+3. If you add npm-based tooling, include a `package.json` and document build steps.
 
-### Running tests
+Debugging tips:
+- Append `?debug=1` to enable debug visuals (three.js debug class toggles in `js/main.js`).
+- The Mediapipe runtime preflights two WASM assets; if the HUD shows `MP ASSET FAIL` check network / CDN availability.
+- Use `virtual-cursor` element to observe the mapped cursor coordinates and CSS hover states.
 
-Unit and integration tests:
+---
 
-```bash
-npm test
-# or
-pytest
-# or
-make test
-```
+## How to contribute
 
-### Linting and formatting
+1. Fork the repo and create a branch for your feature: `git checkout -b feat/something`
+2. Make your changes and open a PR describing the educational value and UX changes.
+3. If you add content (audio, models), ensure assets are under `assets/` and referenced from the pages.
 
-```bash
-npm run lint
-npm run format
-# or
-gofmt -w .
-```
+Contributions that improve safety, accessibility (camera privacy prompts, clear disclaimers), child-friendly UX, and localization are especially welcome.
 
-## Deployment
+---
 
-### Docker
+## Privacy & safety
 
-Build and run using Docker:
+- The app uses the user's webcam locally in the browser. No video data is uploaded by default — MediaPipe runs locally.
+- If you integrate any server-side telemetry, document it explicitly and provide an opt-in consent flow for children.
 
-```bash
-docker build -t pgtomvn/smartnodes:latest .
-docker run -d --name smartnode --restart unless-stopped \
-  -v /etc/smartnodes:/etc/smartnodes \
-  -e SMARTNODES_ENV=production \
-  pgtomvn/smartnodes:latest
-```
+---
 
-Provide a `docker-compose.yml` in the repository for local multi-service testing.
+## Examples & usage
 
-### Kubernetes / Edge Orchestration
+- Launch home and activate the camera: open `index.html`, press "KÍCH HOẠT CAMERA" and grant camera permission.
+- Try the Language portal: choose tiles, press PLAY, pinch to select answers.
+- Try Code Blocks: pinch to pick up a block, move to the command slot and release to drop; press EXECUTE.
 
-Provide manifests or Helm charts for deploying agents and control plane. Include examples for taints/tolerations and node selectors for edge hardware.
+---
 
-## Monitoring & Logging
+## Files & credits
 
-- Expose Prometheus metrics endpoint: `/metrics`
-- Structured logs in JSON to stdout for collector ingestion (Fluentd/Fluent Bit)
-- Health endpoints: `/healthz`, `/readyz`
+- Hand tracking: `js/handCursor.js` (MediaPipe wrapper)
+- Home scene: `index.html` + `js/main.js`
+- Activities: `code.html` (with `js/codeScene.js`, `js/blockSystem.js`) and `language.html` (with `js/languageApp.js`)
 
-## Troubleshooting
-
-Common issues and fixes:
-
-- Node fails to start: check logs (`journalctl -u smartnode`) and config file permissions
-- TLS handshake errors: verify certs and CA chain
-- Sensor readouts missing: ensure drivers are installed and device permissions are correct
-
-## Roadmap
-
-Planned improvements:
-
-- [ ] OTA delta updates with rollbacks
-- [ ] Edge machine learning inference plugins
-- [ ] Web-based device management UI
-- [ ] Multi-tenant control plane support
-
-## Contributing
-
-Contributions are welcome. Please follow these steps:
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feat/your-feature`
-3. Commit changes and push: `git push origin feat/your-feature`
-4. Open a pull request with a clear description and tests for changes
-
-See CONTRIBUTING.md for more details.
+---
 
 ## License
 
-Specify the project's license here, e.g., MIT, Apache-2.0. Add a LICENSE file at the repository root.
+Please add a LICENSE file to declare the project's license (e.g., MIT, Apache-2.0). Until then, assume "All rights reserved" for source contributions.
 
 ## Contact
 
 Maintainer: pgtomvn
-Email: (add contact email)
 
 ---
 
-If you'd like, I can further tailor this README to the project's actual language stack, hardware targets, or include real commands found in the repo — tell me which details to include and I'll update the file.
+If you'd like, I can:
+- Expand the README with step-by-step developer tasks (run/debug, add new activity),
+- Add a CONTRIBUTING.md with PR and branching rules,
+- Add a minimal package.json and dev server npm scripts,
+- Or apply a short in-repo tutorial that walks a child through the Language activity.
+
+Tell me which of these you'd like next and I will update the repository accordingly.
