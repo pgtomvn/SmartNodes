@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SmartNodes - Code Blocks</title>
+  <title data-i18n="code.title">SmartNodes - Code Blocks</title>
+  <link rel="icon" href="assets/ui/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/app.css">
   <script type="importmap">
     {
@@ -18,18 +19,19 @@
   <div id="canvas-container"></div>
 
   <div class="game">
-    <header class="game-head panel">
-      <a class="btn back-btn" href="index.html">← Về nhà</a>
-      <div class="mission">
+    <header class="game-head">
+      <a class="btn dark back-btn" href="index.html"><img class="icon" src="assets/ui/icons/home.webp" alt=""><span data-i18n="nav.home"></span></a>
+      <div class="mission card">
         <h1 id="mission-title"></h1>
         <p id="mission-objective"></p>
       </div>
-      <nav id="level-list" aria-label="Chọn màn"></nav>
+      <nav id="level-list" data-i18n-aria="nav.levels"></nav>
+      <button class="btn lang-switch" type="button"><img class="icon" src="assets/ui/icons/globe.webp" alt=""><span data-lang-name="short"></span></button>
       <button id="btn-sound" class="btn round" type="button"></button>
     </header>
 
-    <section class="palette panel" aria-label="Khối lệnh">
-      <h2>Khối lệnh</h2>
+    <section class="palette card" data-i18n-aria="palette">
+      <h2 class="ribbon" data-i18n="palette"></h2>
       <div class="palette-content"></div>
     </section>
 
@@ -38,33 +40,33 @@
     </section>
 
     <aside class="side controls">
-      <div class="camera-box">
+      <div class="camera-box card">
         <video id="video-feed" playsinline muted></video>
-        <p id="track-display" class="hand-status" aria-live="polite">Camera đang tắt</p>
+        <p id="track-display" class="hand-status" aria-live="polite" data-i18n="hand.off"></p>
       </div>
       <button id="btn-speed" class="btn" type="button"></button>
       <button id="btn-loop" class="btn" type="button" aria-pressed="false"></button>
     </aside>
 
-    <footer class="dock panel">
-      <div class="sequence-slots" aria-label="Chương trình"></div>
-      <div id="trash-zone" aria-label="Thùng rác"><span>🗑️</span>Bỏ khối</div>
+    <footer class="dock">
+      <div class="sequence-slots" data-i18n-aria="program"></div>
+      <div id="trash-zone" data-i18n-aria="trash"><img class="icon" src="assets/ui/icons/trash.webp" alt=""><span data-i18n="trash"></span></div>
       <div class="run-buttons controls">
-        <button id="btn-run" class="btn primary" type="button">▶ Chạy</button>
-        <button id="btn-clear" class="btn" type="button">Xoá hết</button>
+        <button id="btn-run" class="btn primary" type="button"><img class="icon" src="assets/ui/icons/play.webp" alt=""><span data-i18n="run"></span></button>
+        <button id="btn-clear" class="btn" type="button"><img class="icon" src="assets/ui/icons/clean.webp" alt=""><span data-i18n="clear"></span></button>
       </div>
     </footer>
   </div>
 
   <div id="mission-overlay" role="dialog" aria-labelledby="win-title">
-    <div class="win-card">
-      <div class="win-stars">⭐⭐⭐</div>
-      <h2 id="win-title">Giỏi quá!</h2>
+    <div class="win-card card">
+      <div class="win-stars"><img class="icon" src="assets/ui/icons/star.webp" alt=""><img class="icon" src="assets/ui/icons/star.webp" alt=""><img class="icon" src="assets/ui/icons/star.webp" alt=""></div>
+      <h2 id="win-title" class="ribbon" data-i18n="win.title"></h2>
       <p id="win-text"></p>
       <div class="win-actions">
-        <button id="btn-retry" class="btn" type="button">Chơi lại</button>
-        <a class="btn" href="index.html">Về nhà</a>
-        <a id="btn-next-level" class="btn primary" href="#">Màn tiếp theo →</a>
+        <button id="btn-retry" class="btn" type="button"><img class="icon" src="assets/ui/icons/loop.webp" alt=""><span data-i18n="win.retry"></span></button>
+        <a class="btn" href="index.html"><img class="icon" src="assets/ui/icons/home.webp" alt=""><span data-i18n="nav.home"></span></a>
+        <a id="btn-next-level" class="btn primary" href="#"><span data-i18n="win.next"></span><img class="icon" src="assets/ui/icons/next.webp" alt=""></a>
       </div>
     </div>
   </div>

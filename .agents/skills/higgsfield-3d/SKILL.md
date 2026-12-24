@@ -3,7 +3,15 @@ name: higgsfield-3d
 description: Use when creating, replacing or checking 3D models (GLB) or concept art for SmartNodes, or when connecting Higgsfield through MCP or its CLI. Triggers - "tạo model 3D", "làm con rồng", GLB, `multi_image_to_3d`, "Higgsfield", credits, brief trong docs/briefs/3d.
 ---
 
-# Tạo model 3D với Higgsfield
+# Tạo model 3D cho SmartNodes
+
+Có ba đường, chọn theo thứ tự này:
+
+1. **Sửa `tools/art/models.py`.** Miễn phí, chạy vài giây, đúng tông màu sẵn. Đủ cho hầu hết đồ vật.
+2. **Codex với Blender**, theo brief. Dùng khi cần tạc kỹ hơn.
+3. **Higgsfield.** Tuỳ chọn, tốn credit. Phần còn lại của skill nói về đường này.
+
+Model phải có màu vẽ vào đỉnh (`COLOR_0`). Shader trong `js/paint.js` chưa đọc texture, nên model có texture cần nướng màu vào đỉnh trong Blender trước.
 
 Mỗi model bắt đầu từ một brief trong `docs/briefs/3d/` và chỉ được nhận khi `check-glb.mjs` báo đạt.
 
@@ -28,7 +36,7 @@ Tài liệu MCP của Higgsfield không nhắc tới 3D, còn CLI thì có. Vì 
    Cần animation: xem cờ bằng `higgsfield model get multi_image_to_3d`, chọn động tác bằng `higgsfield preset list animation-action --query walk`.
 5. **Kiểm tra.** Lưu vào `assets/models/incoming/`, rồi chạy lệnh trong brief, ví dụ:
    ```
-   node .agents/skills/higgsfield-3d/scripts/check-glb.mjs assets/models/incoming/dragon.glb --max-tris 8000 --max-kb 1500 --max-size 0.8,1.2,0.8 --max-materials 2 --anims Idle,Walk,Celebrate,Blocked,Dance --on-floor
+   node .agents/skills/higgsfield-3d/scripts/check-glb.mjs assets/models/incoming/dragon.glb --max-tris 17000 --max-kb 1500 --max-size 1.2,1.4,1.2 --max-materials 1
    ```
 6. **Sửa phần chưa đạt.** Sai tâm, tỉ lệ, tên animation hoặc quá nhiều tam giác thì sửa trong Blender. Tạo lại bằng Higgsfield chỉ khi hình dáng sai.
 7. **Ghi nguồn gốc.** Thêm một dòng vào `assets/CREDITS.md`: tên file, công cụ, prompt, ngày, điều khoản sử dụng.

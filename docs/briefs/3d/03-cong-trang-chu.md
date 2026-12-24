@@ -1,36 +1,32 @@
-# Brief 3: Hai cổng trang chủ
+# Brief 3: Vật trang trí trang chủ
 
-Trang chủ hiện có hai nút phẳng và con rồng đứng giữa. Bản mới cho trẻ chọn nơi muốn đến bằng cách chỉ tay vào một vật thể lớn.
+Trang chủ chỉ còn một nút vào Code Blocks, nên hai "cổng" Language và Code ở bản đầu không cần nữa. Brief này thay bằng một vật làm điểm nhấn cho khu rừng.
 
-## Danh sách file
+## File
 
 | File | Mô tả | Tối đa (rộng × cao × dài) | Tam giác |
 |---|---|---|---|
-| `portal-language.glb` | Hành tinh nhỏ có bong bóng thoại và vài ngôi nhà tí hon | 2,5 × 2,5 × 2,5 | 5.000 |
-| `portal-code.glb` | Trạm vũ trụ ghép từ các khối lệnh nhiều màu | 2,5 × 2,5 × 2,5 | 5.000 |
+| `workshop.glb` | Căn nhà nhỏ hình tên lửa đồ chơi, có cửa gỗ tròn, cửa sổ, ống khói và mái phủ cỏ | 2,5 × 2,5 × 2,5 | 6.000 |
 
-- Hai vật khác nhau rõ về hình dáng và màu: hành tinh tròn tông xanh ngọc, trạm vuông vức tông tím.
-- Không có chữ trên model. Ứng dụng đặt nhãn riêng để đổi được ngôn ngữ.
-- Mỗi file có animation `Idle` lặp 4–8 giây, chuyển động nhẹ.
-- Mỗi file tối đa 2 vật liệu và 1.000 KB.
+- Đặt sau lưng rồng, dưới gốc cây. Thu còn 150 px vẫn nhận ra là tên lửa kiêm ngôi nhà.
+- Không có chữ trên model. Màu vẽ vào đỉnh, 1 vật liệu, tối đa 600 KB. Không cần animation.
 
 ## Prompt cho ảnh concept
 
 ```
-Two original low-poly toy icons for a children's learning game, side by side on plain white
-background: (1) a small round teal planet with tiny houses and floating blank speech bubbles,
-(2) a chunky purple space station built from colorful interlocking blocks; soft bevels,
-flat colors, warm light, no text, no logos
+Original cozy toy rocket ship turned into a tiny cottage, round wooden door, porthole window,
+grass and leaves growing on the roof, small chimney, chunky rounded shapes, hand-painted
+storybook game art, warm sunlight with soft teal shadows, cream, coral and sage green,
+plain white background, no text, no logos
 ```
 
 ## Kiểm tra
 
 ```
-node .agents/skills/higgsfield-3d/scripts/check-glb.mjs assets/models/incoming/portal-code.glb --max-tris 5000 --max-kb 1000 --max-size 2.5,2.5,2.5 --max-materials 2 --anims Idle --on-floor
+node .agents/skills/higgsfield-3d/scripts/check-glb.mjs assets/models/incoming/workshop.glb --max-tris 6000 --max-kb 600 --max-size 2.5,2.5,2.5 --max-materials 1 --on-floor
 ```
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Cả hai file báo ĐẠT.
-- [ ] Thu nhỏ còn 150 px vẫn phân biệt được hai vật mà không cần đọc nhãn.
-- [ ] Animation lặp mà không giật.
+- [ ] Lệnh trên báo ĐẠT.
+- [ ] Đặt cạnh `Tree` và rồng trong trang chủ không lạc tông màu.

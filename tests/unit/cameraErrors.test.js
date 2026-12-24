@@ -11,12 +11,13 @@ const cases = [
   ["CameraLostError", /mất kết nối/i],
 ];
 for (const [name, expected] of cases)
-  test(`${name} có hướng dẫn riêng bằng tiếng Việt`, () => {
+  test(`${name} có hướng dẫn riêng bằng hai thứ tiếng`, () => {
     const { title, help } = explainCameraError(named(name));
-    assert.match(`${title} ${help}`, expected);
+    assert.match(`${title.vi} ${help.vi}`, expected);
+    assert.ok(title.en && help.en && title.en !== title.vi);
   });
 
 test("lỗi lạ vẫn có hướng dẫn", () => {
   const { title, help } = explainCameraError(new Error("boom"));
-  assert.ok(title && help);
+  assert.ok(title.vi && help.vi && title.en && help.en);
 });

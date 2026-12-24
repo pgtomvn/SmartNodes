@@ -2,11 +2,13 @@
 import { HandCursor } from "./handCursor.js";
 import { CodeScene } from "./codeScene.js";
 import { BlockSystem } from "./blockSystem.js";
+import { setLabel } from "./icons.js";
+import { setAria, setText } from "./i18n.js";
 import { requireCamera } from "./cameraGate.js";
 import { MISSIONS, levelFrom, nextLevel } from "./missions.js";
 import { runProgram } from "./programEngine.js";
 
-const SPEEDS = [{ label: "Vừa", ms: 900 }, { label: "Nhanh", ms: 500 }, { label: "Chậm", ms: 1500 }];
+const SPEEDS = [{ label: "speed.normal", ms: 900 }, { label: "speed.fast", ms: 500 }, { label: "speed.slow", ms: 1500 }];
 
 const params = new URLSearchParams(location.search);
 const debug = params.has("debug");
@@ -16,10 +18,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const level = levelFrom(params.get("level"));
 const mission = MISSIONS[level];
-$("mission-title").textContent = mission.title;
-$("mission-objective").textContent = mission.objective;
+setText($("mission-title"), mission.title);
+setText($("mission-objective"), mission.objective);
 $("level-list").replaceChildren(...Object.keys(MISSIONS).map((n) => {
-  const a = Object.assign(document.createElement("a"), { className: "level-pip", href: `code.html?level=${n}`, textContent: n, title: MISSIONS[n].title });
+  const a = Object.assign(document.createElement("a"), { className: "level-pip", href: `code.html?level=${n}`, textContent: n });
   if (Number(n) === level) a.setAttribute("aria-current", "page");
   return a;
 }));
@@ -32,7 +34,7 @@ const blocks = new BlockSystem(mission, { onEdit: () => { stop(); say(""); } });
 scene.start();
 window.addEventListener("pagehide", () => { scene.stop(); HandCursor.stop(); });
 
-function say(text) { $("game-message").textContent = text; }
+function say(text) { setText($("game-message"), text); }
 
 /* ---------- chạy chương trình ---------- */
 let run = null, speed = 0, loop = false;
@@ -41,15 +43,15 @@ function stop() {
   if (!run) return;
   run.cancelled = true;
   run = null;
-  $("btn-run").textContent = "▶ Chạy";
+  setLabel($("btn-run"), "play", "run");
   $("btn-run").classList.remove("running");
   blocks.highlight(null);
 }
 
 async function start() {
-  if (!blocks.commands.some(Boolean)) return say("Hãy kéo khối lệnh vào các ô trước nhé!");
+  if (!blocks.commands.some(Boolean)) return say("say.empty");
   const mine = (run = { cancelled: false });
-  $("btn-run").textContent = "■ Dừng";
+  setLabel($("btn-run"), "stop", "stop");
   $("btn-run").classList.add("running");
   say("");
   scene.reset();
@@ -69,12 +71,12 @@ async function start() {
   } while (loop && !won);
 
   stop();
-  if (!won) return say("Chưa tới ngôi sao. Sửa lại chương trình rồi thử tiếp nhé!");
+  if (!won) return say("say.miss");
   scene.celebrate();
   await sleep(1500);
   if (run) return; // người chơi đã bấm chạy lại trong lúc rồng ăn mừng
   const next = nextLevel(level);
-  $("win-text").textContent = next ? "Bạn đã đưa rồng con tới ngôi sao." : "Bạn đã vượt qua tất cả các màn!";
+  setText($("win-text"), next ? "win.level" : "win.all");
   $("btn-next-level").hidden = !next;
   if (next) $("btn-next-level").setAttribute("href", `code.html?level=${next}`);
   $("mission-overlay").classList.add("show");
@@ -86,11 +88,11 @@ $("btn-retry").addEventListener("click", () => { $("mission-overlay").classList.
 
 /* ---------- tuỳ chỉnh ---------- */
 const paint = () => {
-  $("btn-speed").textContent = `🐢🐇 ${SPEEDS[speed].label}`;
-  $("btn-loop").textContent = `🔁 Lặp: ${loop ? "Bật" : "Tắt"}`;
+  setLabel($("btn-speed"), "speed", SPEEDS[speed].label);
+  setLabel($("btn-loop"), "loop", loop ? "loop.on" : "loop.off");
   $("btn-loop").setAttribute("aria-pressed", String(loop));
-  $("btn-sound").textContent = scene.muted ? "🔇" : "🔊";
-  $("btn-sound").setAttribute("aria-label", scene.muted ? "Bật nhạc" : "Tắt nhạc");
+  setLabel($("btn-sound"), scene.muted ? "mute" : "sound");
+  setAria($("btn-sound"), scene.muted ? "sound.on" : "sound.off");
 };
 $("btn-speed").addEventListener("click", () => { speed = (speed + 1) % SPEEDS.length; paint(); });
 $("btn-loop").addEventListener("click", () => { loop = !loop; paint(); });

@@ -1,6 +1,24 @@
 # SmartNodes: audit và kế hoạch nâng cấp
 
-Ngày 24/12/2026, tại commit `a2c8e75`. Chưa sửa dòng code nào của ứng dụng.
+Audit ngày 24/12/2026, tại commit `a2c8e75`. Mục 1–4 mô tả ứng dụng **trước khi sửa**. Những gì đã làm nằm ngay dưới đây.
+
+## 0. Quyết định và tiến độ
+
+| Câu hỏi (mục 7) | Bạn đã chốt |
+|---|---|
+| Người dùng | Trẻ 7–10 tuổi, ở nhà và ở lớp |
+| Mục đích | Dự án cá nhân, nên chưa thêm Vite, TypeScript hay CI |
+| Ưu tiên | Code Blocks. Language đã gỡ khỏi trang chủ, file vẫn còn trong repo |
+| Không có camera | Phải nối camera mới chơi được. Không có chế độ chơi bằng chuột |
+| Nhạc | Tạm giữ, tính lại khi phát hành rộng |
+| Speaking | Giữ. Việc báo cho phụ huynh rằng Chrome gửi giọng nói đi nhận dạng thì **chưa chốt** |
+| Phong cách | Vẽ tay ấm áp, có chất vũ trụ. Chi tiết ở mục 5 |
+| Con rồng | Thay model mới. Đã có bản dựng bằng code |
+| Ngôn ngữ giao diện | Tiếng Việt và tiếng Anh, đổi bằng nút trên mọi màn hình |
+
+**Đã xong:** lỗi 1, 2, 5, 7 ở mục 2.3; màn 1 có đích; luật chơi tách khỏi 3D; bộ giải kiểm tra mọi màn; giao diện, model và chuyển động mới; tự hạ chất lượng hình trên máy yếu.
+
+**Chưa làm:** lỗi 3 và 4 (thuộc phần Speaking); Hand Landmarker; màn mới; thử với bàn tay thật và trẻ em thật. Lỗi 6 không còn áp dụng vì camera là bắt buộc.
 
 **Cách đọc nhãn.** `[verified]`: đọc thấy trong code hoặc đo được khi chạy. `[assumed]`: suy đoán, cần bạn xác nhận.
 
@@ -132,35 +150,29 @@ Google đã [ngừng hỗ trợ bản MediaPipe Hands cũ từ 01/03/2023](https
 
 ## 5. Hướng giao diện
 
-Đề xuất: **đồ chơi trong không gian**, thay cho phong cách neon đen hiện tại. Nền xanh tím đậm, rồng cam ấm là nhân vật chính, khối lệnh như mảnh ghép nhựa.
-
-```
-┌───────────────────────────────────────────────────────┐
-│ ← Về nhà      Màn 2: đến ngôi sao           ★ ★ ☆  🔊 │
-├──────────┬────────────────────────────────────────────┤
-│  ⬆ Tiến  │                                            │
-│  ↰ Trái  │        mê cung nhìn chéo từ trên           │
-│  ↱ Phải  │        căn giữa vùng còn trống             │
-│  🔁 Lặp  │                                     🖐 ảnh │
-├──────────┴────────────────────────────────────────────┤
-│ [⬆][⬆][↱][ + ][   ][   ][   ][   ]    🗑     ▶ CHẠY   │
-└───────────────────────────────────────────────────────┘
-```
+**Hand-painted ban ngày, thân thiện.** Rút ra từ các ảnh mẫu bạn gửi (Piece by Piece, The Epic Journey).
 
 | Mục | Quy định |
 |---|---|
-| Bố cục | Mọi ô lệnh luôn thấy hết từ 1024 px trở lên, không cuộn ngang |
-| Camera 3D | Nhìn chéo 45–55°, tự căn vừa mê cung |
-| Mục tiêu bấm bằng tay | Tối thiểu 64×64 px, cách nhau 16 px |
+| Ánh sáng | Nắng vàng, bóng râm ngả xanh, đốm nắng qua tán lá. Không dùng bóng đen |
+| Vật thể | Khối to, bo tròn. Hốc tối và mép sáng vẽ sẵn vào màu đỉnh. Vệt cọ rất nhẹ |
+| Chiều sâu | Vật ở xa ngả xanh ngọc và mờ dần. Nền là tranh gouache nhiều lớp |
+| Vũ trụ | Hành tinh có vành, đảo bay, ngôi sao đích, tinh thể |
+| Giao diện | Thẻ giấy màu kem khâu chỉ, ruy băng, khay hình ngọn đồi lượn sóng. Góc bo lệch nhau, thẻ hơi nghiêng. Không viền đen |
+| Màu | Chữ `#1F5263`, kem `#FFF4DC`, xanh lá `#A9DCAE`, san hô `#F47F5F`, xanh trời `#5FA3EA`, vàng `#FFD166`, xanh thông `#2B7A78` |
+| Chuyển động | Lò xo giảm chấn, không phụ thuộc tốc độ khung hình. Rồng nhún lấy đà, nhảy theo cung, lún khi chạm đất; đuôi và cánh trễ theo thân |
+| Bố cục | Mọi ô lệnh luôn thấy hết từ 1024 px trở lên. Camera 3D nhìn chéo 52°, tự căn vừa sân |
+| Mục tiêu bấm bằng tay | Nút từ 62 px, khối và ô lệnh từ 56 px |
 | Chữ | Baloo 2 cho tiêu đề, Be Vietnam Pro cho nội dung, nhỏ nhất 16 px |
-| Ngôn ngữ | Giao diện tiếng Việt, tiếng Anh chỉ là nội dung học |
-| Phản hồi | Khối đang chạy sáng lên. Đụng tường thì rồng lắc đầu và khối đó rung. |
-| Hiệu ứng | Giảm hạt và bloom trong màn chơi, giữ cho trang chủ. Tôn trọng cài đặt giảm chuyển động. |
-| Nhận tay | Màn hướng dẫn: giơ tay, chụm ngón, kéo thử một khối. Trạng thái camera luôn thấy và đúng thực tế. |
+| Giảm chuyển động | Tôn trọng cài đặt của hệ điều hành |
 
-Các việc làm model 3D đã tách thành brief riêng tại [docs/briefs/3d](briefs/3d/README.md).
+Kỹ thuật tham khảo: [Illustrative Rendering in Team Fortress 2](https://www.cs.princeton.edu/courses/archive/fall07/cos597B/papers/mitchell-team-fortress.pdf) về cách bẻ ánh sáng, [Spring-It-On](https://theorangeduck.com/page/spring-roll-call) về lò xo, và [hướng dẫn vẽ texture cho game](https://www.merustack.com/en/blog/hand-painted-texture) về sáng tối và nhiệt độ màu.
+
+Mọi hình ảnh dựng lại được bằng các script trong `tools/art`. Cách chạy ở README.
 
 ## 6. Kế hoạch
+
+Đây là kế hoạch ban đầu. Chỗ nào khác với bảng quyết định ở mục 0 thì theo mục 0.
 
 **Cách làm đề xuất:** giữ Three.js và trang tĩnh, chuyển sang Vite và TypeScript, thay lõi từng phần.
 
@@ -238,7 +250,7 @@ Mỗi bản phát hành có tag. Có lỗi thì phát hành lại tag trước �
 
 ## 7. Câu hỏi cần chốt
 
-Xếp theo mức ảnh hưởng. Không trả lời thì tôi làm theo mặc định.
+Bạn đã trả lời, xem mục 0. Bảng dưới giữ lại để tra cứu.
 
 | # | Câu hỏi | Vì sao cần biết | Mặc định |
 |---|---|---|---|

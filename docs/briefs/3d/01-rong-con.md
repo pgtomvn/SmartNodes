@@ -2,9 +2,9 @@
 
 Nhân vật chính. Trẻ xếp khối lệnh để điều khiển nó đi trong mê cung, nên nó phải cho thấy ngay đang quay mặt về đâu và vừa làm gì.
 
-## Vì sao cần làm lại
+## Hiện trạng
 
-`assets/models/main.glb` hiện có 634 tam giác, 5 vật liệu, không có animation và không rõ nguồn gốc. Trong game nó cao khoảng 2,3 ô nên che gần hết mê cung.
+`assets/models/dragon.glb` do `tools/art/models.py` dựng: 16.600 tam giác, 366 KB, màu vẽ vào đỉnh. Chuyển động viết bằng code trong `js/toyDragon.js`, dựa vào tên từng bộ phận. Bản mới phải đẹp hơn bản này thì mới thay.
 
 ## Hình dáng
 
@@ -17,12 +17,14 @@ Nhân vật chính. Trẻ xếp khối lệnh để điều khiển nó đi tron
 
 | Mục | Giới hạn |
 |---|---|
-| Rộng × cao × dài | 0,8 × 1,2 × 0,8 ô |
-| Tam giác | 8.000 |
+| Rộng × cao × dài | 1,2 × 1,4 × 1,2 ô, tính cả cánh và đuôi. Bàn chân ở Y = 0, giữa hai chân ở X = Z = 0 |
+| Tam giác | 17.000 |
 | Dung lượng | 1.500 KB |
-| Vật liệu | 2 |
+| Vật liệu | 1 |
 
 ## Animation
+
+Game đang tự diễn hoạt từ các bộ phận riêng, nên **cách giao dễ ghép nhất là các phần rời** như mô tả dưới bảng. Bảng này là phần mở rộng nếu gắn xương.
 
 Tất cả diễn ra tại chỗ. Ứng dụng tự di chuyển và xoay nhân vật.
 
@@ -34,7 +36,7 @@ Tất cả diễn ra tại chỗ. Ứng dụng tự di chuyển và xoay nhân v
 | `Celebrate` | 1,5–2,5 giây | Không | Nhảy lên, xoè cánh |
 | `Dance` | 2–4 giây | Có | Nhún và xoay một vòng |
 
-Nếu công cụ không gắn được xương, hãy giao model gồm các phần riêng tên `Body`, `Head`, `ArmL`, `ArmR`, `LegL`, `LegR`, `WingL`, `WingR`, `Tail`, với tâm xoay đặt tại khớp. Khi đó ứng dụng sẽ tạo chuyển động bằng code. Ghi rõ điều này khi bàn giao.
+Giao các phần rời tên `Body`, `Head`, `ArmL`, `ArmR`, `LegL`, `LegR`, `WingL`, `WingR`, `Tail`, tâm xoay đặt tại khớp. `L` là phía +X. Đầu, tay, cánh và đuôi là con của `Body`. Mắt do game tự gắn vào `Head`, nên chừa hốc mắt giống bản hiện tại.
 
 ## Prompt cho ảnh concept
 
@@ -51,12 +53,13 @@ Tạo ba góc: `front view`, `side view`, `back view`. Giữ nguyên phần mô 
 ## Kiểm tra
 
 ```
-node .agents/skills/higgsfield-3d/scripts/check-glb.mjs assets/models/incoming/dragon.glb --max-tris 8000 --max-kb 1500 --max-size 0.8,1.2,0.8 --max-materials 2 --anims Idle,Walk,Blocked,Celebrate,Dance --on-floor
+node .agents/skills/higgsfield-3d/scripts/check-glb.mjs assets/models/incoming/dragon.glb --max-tris 17000 --max-kb 1500 --max-size 1.2,1.4,1.2 --max-materials 1
 ```
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Lệnh trên báo ĐẠT ở mọi dòng. Nếu giao theo các phần riêng thì bỏ `--anims` khi chạy.
+- [ ] Lệnh trên báo ĐẠT ở mọi dòng. Nếu gắn xương thì thêm `--anims Idle,Walk,Blocked,Celebrate,Dance`.
+- [ ] Chép đè `assets/models/dragon.glb` rồi `npm run test:e2e` vẫn đạt.
 - [ ] Nhìn từ trên xuống ở góc 45°, người chưa thấy model chỉ đúng hướng mặt của nó.
 - [ ] `Idle`, `Walk` và `Dance` lặp mà không giật.
 - [ ] Không phần nào xuyên qua thân trong cả năm animation.

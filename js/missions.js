@@ -2,16 +2,16 @@
 // Ô lưới (x, z). Hướng: 0 = +z (đi xa khỏi người chơi), 1 = +x, 2 = -z, 3 = -x.
 export const MISSIONS = {
   1: {
-    title: "Màn 1: Chuyến bay đầu tiên",
-    objective: "Đưa rồng con tới ngôi sao. Kéo khối lệnh xuống các ô bên dưới, rồi bấm CHẠY.",
+    title: { vi: "Màn 1: Chuyến bay đầu tiên", en: "Level 1: First flight" },
+    objective: { vi: "Đưa rồng con tới ngôi sao. Kéo khối lệnh xuống các ô bên dưới, rồi bấm CHẠY.", en: "Guide the baby dragon to the star. Drag blocks into the slots below, then press RUN." },
     slotCount: 8,
     blocks: [
-      { id: "MOVE_FWD", icon: "⬆", label: "Tiến", color: "#3DDBD9" },
-      { id: "TURN_LEFT", icon: "↰", label: "Quay trái", color: "#FF7A4D" },
-      { id: "TURN_RIGHT", icon: "↱", label: "Quay phải", color: "#FF7A4D" },
-      { id: "LASER", icon: "✨", label: "Phóng sao", color: "#FFD166" },
-      { id: "COLOR", icon: "🌈", label: "Đổi màu", color: "#7BE495" },
-      { id: "DANCE", icon: "💃", label: "Nhảy múa", color: "#FF8FB8" },
+      { id: "MOVE_FWD", icon: "forward", label: { vi: "Tiến", en: "Forward" }, color: "#6CB6EE" },
+      { id: "TURN_LEFT", icon: "left", label: { vi: "Quay trái", en: "Turn left" }, color: "#FF9A76" },
+      { id: "TURN_RIGHT", icon: "right", label: { vi: "Quay phải", en: "Turn right" }, color: "#FF9A76" },
+      { id: "LASER", icon: "shoot", label: { vi: "Phóng sao", en: "Shoot star" }, color: "#F7BE55" },
+      { id: "COLOR", icon: "color", label: { vi: "Đổi màu", en: "Color" }, color: "#8CCB74" },
+      { id: "DANCE", icon: "dance", label: { vi: "Nhảy múa", en: "Dance" }, color: "#F593AE" },
     ],
     arena: {
       bounds: { minX: 0, maxX: 3, minZ: 0, maxZ: 3 },
@@ -22,20 +22,20 @@ export const MISSIONS = {
   },
 
   2: {
-    title: "Màn 2: Mê cung tín hiệu",
-    objective: "Đi vòng qua các tảng đá để tới ngôi sao. NHÌN TRƯỚC rồi NẾU TRỐNG giúp rồng tránh đá.",
+    title: { vi: "Màn 2: Mê cung tín hiệu", en: "Level 2: Signal maze" },
+    objective: { vi: "Đi vòng qua các tảng đá để tới ngôi sao. NHÌN TRƯỚC rồi NẾU TRỐNG giúp rồng tránh đá.", en: "Go around the rocks to reach the star. LOOK AHEAD then IF CLEAR helps the dragon avoid rocks." },
     slotCount: 10,
     blocks: [
-      { id: "MOVE_FWD", icon: "⬆", label: "Tiến", color: "#3DDBD9" },
-      { id: "MOVE_BACK", icon: "⬇", label: "Lùi", color: "#3DDBD9" },
-      { id: "TURN_LEFT", icon: "↰", label: "Quay trái", color: "#FF7A4D" },
-      { id: "TURN_RIGHT", icon: "↱", label: "Quay phải", color: "#FF7A4D" },
-      { id: "SCAN", icon: "👁", label: "Nhìn trước", color: "#FFD166" },
-      { id: "IF_CLEAR", icon: "✅", label: "Nếu trống", color: "#FFD166" },
-      { id: "REPEAT_2", icon: "🔁", label: "Lại 2 lệnh", color: "#B79CFF" },
-      { id: "REPEAT_3", icon: "🔁", label: "Lại 3 lệnh", color: "#B79CFF" },
-      { id: "LASER", icon: "✨", label: "Phóng sao", color: "#FFD166" },
-      { id: "COLOR", icon: "🌈", label: "Đổi màu", color: "#7BE495" },
+      { id: "MOVE_FWD", icon: "forward", label: { vi: "Tiến", en: "Forward" }, color: "#6CB6EE" },
+      { id: "MOVE_BACK", icon: "back", label: { vi: "Lùi", en: "Back" }, color: "#6CB6EE" },
+      { id: "TURN_LEFT", icon: "left", label: { vi: "Quay trái", en: "Turn left" }, color: "#FF9A76" },
+      { id: "TURN_RIGHT", icon: "right", label: { vi: "Quay phải", en: "Turn right" }, color: "#FF9A76" },
+      { id: "SCAN", icon: "scan", label: { vi: "Nhìn trước", en: "Look ahead" }, color: "#F7BE55" },
+      { id: "IF_CLEAR", icon: "clear", label: { vi: "Nếu trống", en: "If clear" }, color: "#F7BE55" },
+      { id: "REPEAT_2", icon: "repeat2", label: { vi: "Lại 2 lệnh", en: "Redo last 2" }, color: "#AE98EC" },
+      { id: "REPEAT_3", icon: "repeat3", label: { vi: "Lại 3 lệnh", en: "Redo last 3" }, color: "#AE98EC" },
+      { id: "LASER", icon: "shoot", label: { vi: "Phóng sao", en: "Shoot star" }, color: "#F7BE55" },
+      { id: "COLOR", icon: "color", label: { vi: "Đổi màu", en: "Color" }, color: "#8CCB74" },
     ],
     arena: {
       bounds: { minX: -1, maxX: 4, minZ: -1, maxZ: 4 },

@@ -1,6 +1,8 @@
 // js/blockSystem.js
 // Kho khối, các ô lệnh và thao tác kéo thả bằng tay.
 import { HandCursor } from "./handCursor.js";
+import { Spring } from "./motion.js";
+import { setLabel } from "./icons.js";
 
 const DROP_MARGIN = 28; // tay hay rung, nên thả gần ô cũng tính
 
@@ -10,11 +12,11 @@ export class BlockSystem {
     this.onEdit = onEdit;
     this.types = new Map(mission.blocks.map((b) => [b.id, b]));
     this.commands = Array(mission.slotCount).fill(null); // nguồn dữ liệu duy nhất của chương trình
-    this.dragging = null; // { cmd, from, ghost }
+    this.dragging = null; // { cmd, from, ghost } và các lò xo của khối đang cầm
     this.wasPinching = false;
 
     this.trash = document.getElementById("trash-zone");
-    document.querySelector(".palette-content").replaceChildren(...mission.blocks.map((b) => this._block(b.id)));
+    document.querySelector(".palette-content").replaceChildren(...mission.blocks.map((b, i) => { const el = this._block(b.id); el.style.setProperty("--i", i); return el; }));
     this.slots = this.commands.map((_, i) => {
       const slot = Object.assign(document.createElement("div"), { className: "cmd-slot" });
       slot.dataset.index = i;
@@ -23,7 +25,8 @@ export class BlockSystem {
     });
     document.querySelector(".sequence-slots").replaceChildren(...this.slots);
 
-    const loop = () => { requestAnimationFrame(loop); this._tick(); };
+    let last = performance.now();
+    const loop = (now) => { requestAnimationFrame(loop); this._tick(Math.min(0.05, Math.max(0, now - last) / 1000)); last = now; };
     requestAnimationFrame(loop);
   }
 
@@ -32,8 +35,7 @@ export class BlockSystem {
     const el = Object.assign(document.createElement("div"), { className: "code-block" });
     el.dataset.cmd = id;
     el.style.setProperty("--block", color);
-    el.append(Object.assign(document.createElement("span"), { className: "block-icon", textContent: icon }),
-      Object.assign(document.createElement("span"), { className: "block-label", textContent: label }));
+    setLabel(el, icon, label);
     return el;
   }
 
@@ -49,7 +51,7 @@ export class BlockSystem {
     this.slots.forEach((s, i) => { s.classList.toggle("running", i === index); s.classList.toggle("bumped", i === index && type === "blocked"); });
   }
 
-  _tick() {
+  _tick(dt) {
     const s = HandCursor.state;
     if (!s.isHandDetected) { this._cancel(); this.wasPinching = false; return; }
     const { cursorX: x, cursorY: y, isPinching } = s;
@@ -58,8 +60,20 @@ export class BlockSystem {
     this.wasPinching = isPinching;
 
     if (!this.dragging) return;
-    this.dragging.ghost.style.translate = `${x}px ${y}px`;
+    this._swing(dt, x, y);
     this._mark(this._targetAt(x, y));
+  }
+
+  // Khối bay theo tay bằng lò xo, nghiêng theo tốc độ như vật có sức nặng.
+  _swing(dt, x, y) {
+    const d = this.dragging;
+    d.x.target = x;
+    d.y.target = y;
+    d.x.update(dt);
+    d.y.update(dt);
+    d.tilt.target = Math.max(-24, Math.min(24, d.x.velocity * 0.022));
+    d.ghost.style.translate = `${d.x.value}px ${d.y.value}px`;
+    d.ghost.style.transform = `rotate(${d.tilt.update(dt) - 3}deg) scale(${d.size.update(dt)})`;
   }
 
   _targetAt(x, y) {
@@ -78,9 +92,10 @@ export class BlockSystem {
     if (from !== null) this._set(from, null);
     const ghost = this._block(cmd);
     ghost.classList.add("ghost");
-    ghost.style.translate = `${x}px ${y}px`;
     document.body.append(ghost);
-    this.dragging = { cmd, from, ghost };
+    this.dragging = { cmd, from, ghost, x: new Spring(x, { frequency: 6 }), y: new Spring(y, { frequency: 6 }), tilt: new Spring(0, { frequency: 2.6, damping: 0.35 }), size: new Spring(0.8, { frequency: 3, damping: 0.4 }) };
+    this.dragging.size.target = 1.08;
+    this._swing(0, x, y);
   }
 
   _drop(x, y) {

@@ -1,5 +1,7 @@
 // js/handCursor.js
 // Camera + MediaPipe -> con trỏ ảo. Mọi trang dùng chung file này.
+import { setText } from "./i18n.js";
+import { follow } from "./motion.js";
 import { isFist, isPinching } from "./gesture.js";
 
 const MP_HANDS = "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/";
@@ -46,7 +48,7 @@ export const HandCursor = (() => {
     minDetectionConfidence: 0.7,
     minTrackingConfidence: 0.7,
 
-    smoothing: 0.28,
+    followRate: 11, // càng lớn càng bám sát tay, càng nhỏ càng mượt
     deadzonePx: 2,
 
     handAnchorIndex: 9,
@@ -68,7 +70,7 @@ export const HandCursor = (() => {
 
   function setStatus(text, color) {
     if (!statusEl) return;
-    statusEl.textContent = text;
+    setText(statusEl, text);
     statusEl.style.color = color;
   }
 
@@ -132,9 +134,10 @@ export const HandCursor = (() => {
     if (!h) {
       if (state.isHandDetected && now - lastSeen < LOST_GRACE_MS) return;
       releaseHand();
-      setStatus("Đưa tay phải lên trước camera", "#FFD166");
+      setStatus("hand.none", "#9a5a12");
       return;
     }
+    const smooth = follow(cfg.followRate, state.isHandDetected ? (now - lastSeen) / 1000 : 0.033);
     lastSeen = now;
     state.controlHand = h;
     state.isHandDetected = true;
@@ -152,8 +155,8 @@ export const HandCursor = (() => {
     const rawX = (cfg.mirrorX ? 1 - h[8].x : h[8].x) * window.innerWidth;
     state.targetX = deadzone(state.targetX, clamp(rawX, 0, window.innerWidth), cfg.deadzonePx);
     state.targetY = deadzone(state.targetY, clamp(h[8].y * window.innerHeight, 0, window.innerHeight), cfg.deadzonePx);
-    state.cursorX = lerp(state.cursorX, state.targetX, cfg.smoothing);
-    state.cursorY = lerp(state.cursorY, state.targetY, cfg.smoothing);
+    state.cursorX = lerp(state.cursorX, state.targetX, smooth);
+    state.cursorY = lerp(state.cursorY, state.targetY, smooth);
 
     cursorEl.style.left = `${state.cursorX}px`;
     cursorEl.style.top = `${state.cursorY}px`;
@@ -165,7 +168,7 @@ export const HandCursor = (() => {
     cursorEl.classList.toggle("clicking", state.isPinching);
     if (state.isPinching && !was) click(state.cursorX, state.cursorY);
 
-    setStatus(state.isPinching ? "Đang giữ" : "Đã thấy tay. Chụm ngón cái và ngón trỏ để bấm", "#7BE495");
+    setStatus(state.isPinching ? "hand.holding" : "hand.seen", "#2b7a78");
   }
 
   async function openCamera() {
@@ -264,7 +267,7 @@ export const HandCursor = (() => {
     videoEl?.classList.remove("show");
     if (videoEl) videoEl.srcObject = null;
     releaseHand();
-    setStatus("Camera đang tắt", "#aaa");
+    setStatus("hand.off", "#4d7480");
   }
 
   return { state, start, stop };

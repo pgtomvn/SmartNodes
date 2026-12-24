@@ -1,3 +1,4 @@
 .e2e-shots/
 .e2e-*.log
 node_modules/
+__pycache__/

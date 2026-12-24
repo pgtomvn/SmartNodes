@@ -36,7 +36,7 @@ for (const [level, mission] of Object.entries(MISSIONS)) {
   });
 
   test(`màn ${level} có tên và mục tiêu để hiển thị`, () => {
-    assert.ok(mission.title && mission.objective);
+    for (const text of [mission.title, mission.objective, ...mission.blocks.map((b) => b.label)]) assert.ok(text.vi && text.en);
   });
 }
 

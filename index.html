@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SmartNodes</title>
+  <title data-i18n="app.title">SmartNodes</title>
+  <link rel="icon" href="assets/ui/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/app.css">
   <script type="importmap">
     {
@@ -18,14 +19,21 @@
   <div id="canvas-container"></div>
 
   <main class="home-ui">
-    <h1>SmartNodes</h1>
-    <p class="tagline">Lập trình cho rồng con bằng chính đôi tay của bạn</p>
-    <button id="btn-play" class="btn primary huge" type="button">🧩 Bắt đầu chơi</button>
+    <h1 class="logo"><img src="assets/ui/logo.webp" width="1330" height="770" alt="SmartNodes"></h1>
+    <p class="tagline" data-i18n="home.tagline"></p>
+    <ol class="steps">
+      <li class="card"><span class="badge"><img class="icon" src="assets/ui/icons/hand.webp" alt=""></span><b data-i18n="home.step1"></b><span data-i18n="home.step1.help"></span></li>
+      <li class="card"><span class="badge"><img class="icon" src="assets/ui/icons/pinch.webp" alt=""></span><b data-i18n="home.step2"></b><span data-i18n="home.step2.help"></span></li>
+      <li class="card"><span class="badge"><img class="icon" src="assets/ui/icons/drop.webp" alt=""></span><b data-i18n="home.step3"></b><span data-i18n="home.step3.help"></span></li>
+    </ol>
+    <button id="btn-play" class="btn primary huge" type="button"><img class="icon" src="assets/ui/icons/play.webp" alt=""><span data-i18n="home.play"></span></button>
   </main>
 
-  <aside class="camera-box">
+  <button class="btn lang-switch" type="button"><img class="icon" src="assets/ui/icons/globe.webp" alt=""><span data-lang-name="full"></span></button>
+
+  <aside class="camera-box card">
     <video id="video-feed" playsinline muted></video>
-    <p id="track-display" class="hand-status" aria-live="polite">Camera đang tắt</p>
+    <p id="track-display" class="hand-status" aria-live="polite" data-i18n="hand.off"></p>
   </aside>
 
   <div id="virtual-cursor"></div>

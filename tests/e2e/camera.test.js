@@ -25,6 +25,22 @@ test("trang chủ: cho phép camera rồi thử lại thì mở, và không còn
   await page.shot("home-ready");
 });
 
+test("đổi sang tiếng Anh bằng tay, sang trang khác vẫn nhớ, rồi đổi lại", async () => {
+  const words = () => page.evaluate("[document.documentElement.lang, document.getElementById('btn-play').textContent.trim()]");
+  assert.deepEqual(await words(), ["vi", "Bắt đầu chơi"]);
+  await page.pinchOn(".home > .lang-switch");
+  assert.deepEqual(await words(), ["en", "Start playing"]);
+  await page.goto("code.html");
+  await page.until(`!${gate} && document.querySelector(".palette-content .code-block")?.textContent === "Forward"`, "khối lệnh bằng tiếng Anh");
+  // Không còn chữ tiếng Việt nào trên màn chơi.
+  assert.doesNotMatch(await page.evaluate("document.querySelector('.game').innerText"), /[ăâđêôơưạảấầậắặẹệịọộợụựỹ]/i);
+  await page.pinchOn(".game .lang-switch");
+  assert.match(await page.evaluate("document.getElementById('mission-title').textContent"), /^Màn 1/);
+  await page.goto("index.html");
+  await page.mouse("#camera-start");
+  await page.until(`!${gate}`, "về trang chủ");
+});
+
 test("trang chủ: chụm tay vào nút chơi thì sang Code Blocks", async () => {
   await page.pinchOn("#btn-play").catch(() => {});
   await page.until("location.pathname.endsWith('/code.html')", "sang Code Blocks", 8000);

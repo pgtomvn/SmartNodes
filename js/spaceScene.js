@@ -143,7 +143,13 @@ export class SpaceScene {
     this.composer.addPass(renderScene);
     this.composer.addPass(this.bloomPass);
 
-    // Lights
+    this._addLights();
+
+    this.modelGroup = new THREE.Group();
+    this.scene.add(this.modelGroup);
+  }
+
+  _addLights() {
     this.scene.add(new THREE.AmbientLight(0xffffff, 0.05));
 
     const sunLight = new THREE.DirectionalLight(0xffaa00, 2);
@@ -153,9 +159,6 @@ export class SpaceScene {
     const rimLight = new THREE.PointLight(0x00f0ff, 3, 100);
     rimLight.position.set(-20, 10, 20);
     this.scene.add(rimLight);
-
-    this.modelGroup = new THREE.Group();
-    this.scene.add(this.modelGroup);
   }
 
   _createParticles() {
