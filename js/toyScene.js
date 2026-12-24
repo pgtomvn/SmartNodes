@@ -9,7 +9,7 @@ import { clamp01, easeOut } from "./motion.js";
 import { LEVELS, QualityMeter } from "./quality.js";
 
 const QUALITY_KEY = "smartnodes_quality"; // nhớ trong phiên, để sang trang khác không phải đo lại
-const BACKDROP = { url: "assets/ui/space.webp", aspect: 1920 / 1080 };
+const SKY_ASPECT = 1920 / 1080;
 
 export class ToyScene extends SpaceScene {
   constructor(opts = {}) {
@@ -19,10 +19,11 @@ export class ToyScene extends SpaceScene {
       ...opts,
     });
     this.light = createLight(opts.light);
+    this.skyUrl = opts.sky ?? "assets/ui/space.webp";
     this.strokeScale = opts.strokeScale ?? 0.05;
     this.dragon = new ToyDragon(this.light, opts.dragonStroke ?? this.strokeScale);
     this.calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    this.kit = this._shapes("kit", opts.place); // bộ đồ vật chung và mặt đất riêng của cảnh
+    this.kit = this._shapes("kit", ...[opts.place ?? []].flat()); // bộ đồ vật chung và những file riêng của cảnh
     this.lanterns = [];
     this.puffs = [];
     this.quality = new QualityMeter(Number(sessionStorage.getItem(QUALITY_KEY)) || 0);
@@ -41,7 +42,7 @@ export class ToyScene extends SpaceScene {
     this._applyQuality();
     this.material = paint(this.light, { scale: this.strokeScale });
     this.plant = paint(this.light, { scale: this.strokeScale, wind: this.calm ? 0.0001 : 0.05 });
-    new THREE.TextureLoader().load(BACKDROP.url, (texture) => {
+    new THREE.TextureLoader().load(this.skyUrl, (texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
       this.scene.background = texture;
       this._fitBackdrop();
@@ -90,7 +91,7 @@ export class ToyScene extends SpaceScene {
   _fitBackdrop() {
     const texture = this.scene.background;
     if (!texture?.isTexture) return;
-    const ratio = window.innerWidth / window.innerHeight / BACKDROP.aspect;
+    const ratio = window.innerWidth / window.innerHeight / SKY_ASPECT;
     texture.repeat.set(Math.min(1, ratio) * 0.96, Math.min(1, 1 / ratio) * 0.96);
     texture.offset.set((1 - texture.repeat.x) / 2 + this._parallax.x * 0.02, (1 - texture.repeat.y) / 2 + this._parallax.y * 0.02);
   }

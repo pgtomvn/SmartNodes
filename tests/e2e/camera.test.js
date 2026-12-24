@@ -31,29 +31,35 @@ test("đổi sang tiếng Anh bằng tay, sang trang khác vẫn nhớ, rồi đ
   await page.pinchOn(".home > .lang-switch");
   assert.deepEqual(await words(), ["en", "Start playing"]);
   await page.goto("code.html");
-  await page.until(`!${gate} && document.querySelector(".palette-content .code-block")?.textContent === "Forward"`, "khối lệnh bằng tiếng Anh");
+  await page.until(`!${gate} && document.querySelector(".hang")?.textContent === "Forward"`, "khối lệnh bằng tiếng Anh");
   // Không còn chữ tiếng Việt nào trên màn chơi.
   assert.doesNotMatch(await page.evaluate("document.querySelector('.game').innerText"), /[ăâđêôơưạảấầậắặẹệịọộợụựỹ]/i);
   await page.pinchOn(".game .lang-switch");
-  assert.match(await page.evaluate("document.getElementById('mission-title').textContent"), /^Màn 1/);
+  assert.match(await page.evaluate("document.getElementById('mission-title').textContent"), /Bước đầu tiên/);
   await page.goto("index.html");
   await page.mouse("#camera-start");
   await page.until(`!${gate}`, "về trang chủ");
 });
 
-test("trang chủ: chụm tay vào nút chơi thì sang Code Blocks", async () => {
+test("trang chủ -> bản đồ -> màn chơi, tất cả bằng tay", async () => {
   await page.pinchOn("#btn-play").catch(() => {});
-  await page.until("location.pathname.endsWith('/code.html')", "sang Code Blocks", 8000);
+  await page.until("location.pathname.endsWith('/map.html')", "sang bản đồ", 8000);
+  await page.until(`!${gate} && document.body.classList.contains("placed") && document.body.classList.contains("ready")`, "bản đồ sẵn sàng");
+  await page.pinchOn('.stone[data-level="1-2"]'); // chưa mở: chỉ nhắc, không chuyển trang
+  await page.until("/chưa nở/i.test(document.getElementById('map-title').textContent)", "nhắc màn còn khoá");
+  assert.ok(await page.evaluate("location.pathname.endsWith('/map.html')"));
+  await page.pinchOn('.stone[data-level="2-1"]').catch(() => {});
+  await page.until("location.href.endsWith('/code.html?level=2-1')", "vào màn 2-1", 8000);
 });
 
-test("Code Blocks: bị từ chối camera thì hiện hướng dẫn, thử lại được", async () => {
+test("màn chơi: bị từ chối camera thì hiện hướng dẫn, thử lại được", async () => {
   await deny(true);
-  await page.goto("code.html?level=2");
+  await page.goto("code.html?level=4-3");
   await page.until(`/cho phép/i.test(${gate}?.textContent)`, "hướng dẫn cho phép camera");
   await page.shot("code-denied");
   await deny(false);
   await page.mouse("#camera-start");
-  await page.until(`!${gate} && document.querySelectorAll('.palette-content .code-block').length === 10`, "vào game");
+  await page.until(`!${gate} && document.querySelectorAll('.hang').length === 6`, "vào game");
 });
 
 test("đang chơi mà rút camera thì dừng lại và báo", async () => {

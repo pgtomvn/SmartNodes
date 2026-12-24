@@ -22,17 +22,19 @@
     <h1 class="logo"><img src="assets/ui/logo.webp" width="1330" height="770" alt="SmartNodes"></h1>
     <p class="tagline" data-i18n="home.tagline"></p>
     <ol class="steps">
-      <li class="card"><span class="badge"><img class="icon" src="assets/ui/icons/hand.webp" alt=""></span><b data-i18n="home.step1"></b><span data-i18n="home.step1.help"></span></li>
-      <li class="card"><span class="badge"><img class="icon" src="assets/ui/icons/pinch.webp" alt=""></span><b data-i18n="home.step2"></b><span data-i18n="home.step2.help"></span></li>
-      <li class="card"><span class="badge"><img class="icon" src="assets/ui/icons/drop.webp" alt=""></span><b data-i18n="home.step3"></b><span data-i18n="home.step3.help"></span></li>
+      <li><img class="icon" src="assets/ui/icons/hand.webp" alt=""><b data-i18n="home.step1"></b><span data-i18n="home.step1.help"></span></li>
+      <li><img class="icon" src="assets/ui/icons/pinch.webp" alt=""><b data-i18n="home.step2"></b><span data-i18n="home.step2.help"></span></li>
+      <li><img class="art" src="assets/ui/blocks/forward.webp" alt=""><b data-i18n="home.step3"></b><span data-i18n="home.step3.help"></span></li>
     </ol>
-    <button id="btn-play" class="btn primary huge" type="button"><img class="icon" src="assets/ui/icons/play.webp" alt=""><span data-i18n="home.play"></span></button>
+    <button id="btn-play" class="stroke huge" type="button"><span data-i18n="home.play"></span></button>
   </main>
 
-  <button class="btn lang-switch" type="button"><img class="icon" src="assets/ui/icons/globe.webp" alt=""><span data-lang-name="full"></span></button>
+  <button class="tool lang-switch" type="button"><img class="icon" src="assets/ui/icons/globe.webp" alt=""><span data-lang-name="full"></span></button>
 
-  <aside class="camera-box card">
-    <video id="video-feed" playsinline muted></video>
+  <aside class="corner">
+    <div class="mirror">
+      <video id="video-feed" playsinline muted></video>
+    </div>
     <p id="track-display" class="hand-status" aria-live="polite" data-i18n="hand.off"></p>
   </aside>
 

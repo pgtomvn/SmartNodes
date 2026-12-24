@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="map.page">SmartNodes - Bản đồ</title>
+  <link rel="icon" href="assets/ui/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="map">
+  <div id="canvas-container"></div>
+
+  <header class="map-head">
+    <a class="sign back" href="index.html"><span data-i18n="nav.home"></span></a>
+    <h1 id="map-title" data-i18n="map.title" aria-live="polite"></h1>
+    <button class="tool lang-switch" type="button"><img class="icon" src="assets/ui/icons/globe.webp" alt=""><span data-lang-name="full"></span></button>
+  </header>
+  <nav id="islands"></nav>
+
+  <aside class="corner">
+    <div class="mirror">
+      <video id="video-feed" playsinline muted></video>
+    </div>
+    <p id="track-display" class="hand-status" aria-live="polite" data-i18n="hand.off"></p>
+  </aside>
+
+  <div id="virtual-cursor"></div>
+  <canvas id="output-canvas"></canvas>
+
+  <script type="module" src="js/mapApp.js"></script>
+</body>
+</html>

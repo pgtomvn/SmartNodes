@@ -6,7 +6,7 @@ từng đỉnh theo lối hand-painted: sáng từ trên, hốc tối ngả hồ
 Chạy:  pip install numpy scipy scikit-image fast-simplification && python tools/art/models.py
 Đơn vị: 1 = một ô lưới. Trục Y hướng lên, mặt trước nhìn về +Z, gốc toạ độ ở giữa đáy.
 """
-import json, struct
+import json, struct, sys
 from pathlib import Path
 import numpy as np
 import fast_simplification
@@ -628,7 +628,76 @@ def places():
     write_glb(OUT / "home.glb", [("Ground", None, z, island("home")), ("Tree", None, z, home_tree())])
 
 
+# ---------- bản đồ đảo và vật phẩm ----------
+def isle(p):
+    """Đảo bay: mặt cỏ phẳng bán kính 1 ở Y = 0, đáy đá thuôn xuống, cỏ rủ quanh mép."""
+    r, a = np.hypot(p[:, 0], p[:, 2]), np.arctan2(p[:, 2], p[:, 0])
+    rim = .93 + .05 * np.sin(a * 3 + .6) + .03 * np.sin(a * 7)
+    y = p[:, 1]
+    cone = (r - rim * np.clip(1 + y / 1.05, 0, 1) ** .62 - .05 * noise(p, 7, 21)) * .6
+    s = Shape(p).add(smax(cone, y + .06, .06), rgb("#b9a4d6"))
+    s.paint((np.sin(y * 17 + 3 * noise(p, 4, 3)) * .5 + .5) * .5, rgb("#8f8cc8")); s.paint(smooth(-.45, -.95, y) * .5, rgb("#7c83c4"))
+    drip = -.23 - .06 * np.sin(a * 11) - .03 * np.sin(a * 23 + 1)
+    turf = smax((r - rim - .035) * .8, np.maximum(y - .025 * noise(p, 5, 9) * smooth(.4, .8, r), drip - y), .05)
+    s.add(turf, rgb("#8fcb4e"), k=.03, soft=.01)
+    top = (y > drip)
+    s.paint(top * smooth(-.1, .5, noise(p * V(1, 0, 1), 6, 11)) * .7, rgb("#c9e25a")); s.paint(top * smooth(.15, .5, noise(p * V(1, 0, 1), 5, 13)) * .5, rgb("#5fb466"))
+    return s
+
+
+def gem(p):  # tinh thể phải nhặt: viên kim cương tròn trịa, tâm tại gốc
+    a = np.arctan2(p[:, 2], p[:, 0]); r = np.hypot(p[:, 0], p[:, 2]); k = np.pi / 3
+    q = r * np.cos(a - np.round(a / k) * k); y = p[:, 1]
+    d = smax(smax(q * .84 + y * .54 - .235, q * .8 - y * .6 - .235, .012), y - .19, .012) - .012
+    facet = np.cos(np.round(a / k) * 2.3) * .5 + .5
+    s = Shape(p).add(d, rgb("#3fd6cf"))
+    s.paint(facet * .55, rgb("#8ff7ee")); s.paint(smooth(.0, -.3, y) * .5, rgb("#3a9fe0")); s.paint(smooth(.15, .19, y) * .8, rgb("#e6fffb"))
+    return s
+
+
+def wall(p):  # pha lê chặn đường: cụm tinh thể hồng kín cả ô
+    s = None
+    for i, (x, z, h, r, lx, lz) in enumerate(((0, .02, .78, .19, .03, 0), (.24, .1, .5, .14, .22, .1), (-.24, .08, .56, .15, -.2, .08), (.1, -.23, .46, .14, .1, -.2), (-.16, -.22, .4, .13, -.14, -.22), (.02, .28, .36, .12, 0, .24))):
+        y = p[:, 1]; q0, q1 = p[:, 0] - x - lx * y, p[:, 2] - z - lz * y
+        side = np.max([q0 * np.cos(k * np.pi / 3 + i) + q1 * np.sin(k * np.pi / 3 + i) for k in range(6)], 0)
+        d = smax(smax(side - r, (side + (y - h)) * .75, .01), -y, .01)
+        c = rgb("#ff9ccb") + (rgb("#c58bff") - rgb("#ff9ccb")) * (.35 * (i % 3))
+        s = Shape(p).add(d, c) if s is None else s.add(d, c, k=.012, soft=.006)
+    s.paint(smooth(.25, .8, p[:, 1]) * .75, rgb("#fff0fa")); s.paint(smooth(.16, 0, p[:, 1]) * .55, rgb("#8f6ad6"))
+    return s
+
+
+def stone(p):  # phiến đá đánh dấu màn trên bản đồ
+    r, a = np.hypot(p[:, 0], p[:, 2]), np.arctan2(p[:, 2], p[:, 0])
+    s = Shape(p).add(smax(r - .42 - .02 * np.sin(a * 3 + 1), np.abs(p[:, 1] - .03) - .07, .05), rgb("#fbeccd"))
+    return s.paint(smooth(.33, .4, r) * .5, rgb("#d9bd9a"))
+
+
+def snail(p):  # ốc sên trang trí, đầu nhìn +X
+    s = Shape(p).add(chain(p, [((-.5, .05, 0), .03), ((-.2, .09, 0), .1), ((.2, .1, 0), .12), ((.4, .24, 0), .11), ((.44, .36, 0), .12)], .05), rgb("#ffd694"))
+    m = p.copy(); m[:, 2] = np.abs(m[:, 2])
+    s.add(stick(m, (.44, .42, .05), (.52, .62, .12), .024, .02), rgb("#ffd694"), k=.02); s.add(ball(m, V(.525, .65, .125), .045), rgb("#ffffff"), k=.005, soft=.004); s.add(ball(m, V(.56, .66, .135), .026), INK, k=.002, soft=.003)
+    c = p - V(-.06, .43, 0); rr, a = np.hypot(c[:, 0], c[:, 1]), np.arctan2(c[:, 1], c[:, 0])
+    d = ball(p, V(-.06, .43, 0), (.33, .33, .21))
+    turn_ = np.abs((rr / .11 - a / (2 * np.pi)) % 1 - .5)
+    s.add(d + .012 * smooth(.2, 0, turn_), rgb("#ffab4a"), k=.02, soft=.01)
+    s.paint((d < .02) * smooth(.2, .06, turn_) * (s.d > d - .01) * .8, rgb("#dd6f38"))
+    return s
+
+
+def world():
+    O = V(0, 0, 0)
+    write_glb(OUT / "world.glb", [
+        ("Isle", None, O, mesh(isle, (-1.12, -1.15, -1.12), (1.12, .1, 1.12), .034, 5200)),
+        ("Gem", None, O, mesh(gem, (-.32, -.42, -.32), (.32, .24, .32), .011, 700, ao=.2, edge=1.5)),
+        ("Wall", None, O, mesh(wall, (-.5, -.02, -.5), (.5, .84, .5), .015, 1500, edge=1.4)),
+        ("Stone", None, O, mesh(stone, (-.5, -.08, -.5), (.5, .14, .5), .018, 500)),
+        ("Snail", None, O, mesh(snail, (-.58, -.03, -.3), (.62, .82, .3), .014, 3200)),
+    ])
+
+
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
+    jobs = {"dragon": dragon, "kit": kit, "places": places, "world": world}  # gõ thêm tên để chỉ dựng phần đó
     with ProcessPoolExecutor(3) as pool:
-        for job in [pool.submit(dragon), pool.submit(kit), pool.submit(places)]: job.result()
+        for job in [pool.submit(jobs[name]) for name in sys.argv[1:] or jobs]: job.result()

@@ -70,7 +70,7 @@ export const CHAPTERS = [
       },
       {
         title: say("Sâu bị nhầm", "Mixed-up caterpillar"), task: say("Chương trình này sai một chỗ. Chạy thử rồi sửa giúp mình!", "This program has one mistake. Run it, then fix it!"),
-        hint: say("Xem mình đi lệch từ bước nào. Bấm chạy từng bước để nhìn kỹ hơn.", "Watch where I first go wrong. Step through it to look closely."),
+        hint: say("Xem mình đi lệch từ bước nào. Bấm Bước để xem từng bước một.", "Watch where I first go wrong. Press Step to go one move at a time."),
         maps: [[".*.", ".#.", ".^."]], blocks: WALK, slots: 8, broken: { main: code("L F R F R F") }, answer: { main: code("L F R F F R F") },
       },
     ],
@@ -182,13 +182,13 @@ export function randomLevel(seed) {
     if (random() < 0.5) put("g");
     for (let i = 0; i < 3 + pick(3); i++) put("#");
     const arena = parseMap(grid.map((r) => r.join("")));
-    const path = solveFlat([arena], WALK, 13);
+    const path = solveFlat([arena], WALK, 12);
     if (!path || path.length < 7) continue;
     return {
       key: "random", chapter: { id: "mystery", title: say("Đảo bí ẩn", "Mystery Island") }, title: say("Đảo bí ẩn", "Mystery Island"),
       task: say("Đảo này mỗi lần một khác. Nhặt hết tinh thể rồi tới ngôi sao!", "This island is new every time. Get the crystals, then the star!"),
       hint: say("Chia đường đi thành từng đoạn: tới tinh thể trước, rồi tới sao.", "Split the trip: crystals first, then the star."),
-      arenas: [arena], blocks: [...WALK, "LOOP", "COLOR", "DANCE"], slots: 14, par: path.length, answer: { main: path.map((c) => makeBlock(c)) },
+      arenas: [arena], blocks: [...WALK, "LOOP", "COLOR", "DANCE"], slots: 12, par: path.length, answer: { main: path.map((c) => makeBlock(c)) },
     };
   }
 }

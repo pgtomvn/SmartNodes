@@ -82,8 +82,27 @@ def brush_texture():
 def load(path): return np.asarray(Image.open(path).convert("RGBA")).astype(float) / 255
 
 
-def backdrop():
+# Mỗi chương một giờ trong ngày: cùng bản phác, đổi màu theo độ sáng rồi tô lại từ đầu.
+# (màu chỗ tối, chỗ vừa, chỗ sáng, mức giữ màu gốc)
+SKIES = {
+    "sunset": ((.90, .50, .46), (1, .74, .50), (1, .95, .74), .16),
+    "dusk": ((.47, .43, .76), (.80, .64, .90), (1, .87, .82), .16),
+    "night": ((.23, .31, .64), (.44, .54, .90), (.84, .90, 1), .16),
+}
+
+
+def sky(name):
+    low, mid, high, keep = SKIES[name]
     src = load(SKETCH / "space.png")[..., :3]
+    t = src.mean(-1, keepdims=True); a, b = np.percentile(t, (3, 97)); t = np.clip((t - a) / (b - a), 0, 1)
+    low, mid, high = (np.array(c) for c in (low, mid, high))
+    ramp = np.where(t < .5, low + (mid - low) * t * 2, mid + (high - mid) * (t * 2 - 1))
+    src = ramp * (1 - keep) + src * keep * np.array([1, .96, 1.02])
+    backdrop(src, name, stars=name == "night")
+
+
+def backdrop(src=None, name="space", stars=False):
+    if src is None: src = load(SKETCH / "space.png")[..., :3]
     H, W, _ = src.shape
     lum = gaussian_filter(src.mean(-1), 5)
     gy, gx = np.gradient(lum); mag = np.hypot(gx, gy)
@@ -105,7 +124,14 @@ def backdrop():
     dots = load(SKETCH / "stars.png")
     a = dots[..., 3:] * .95
     c = c * (1 - a) + dots[..., :3] * a
-    save(c, ROOT / "assets/ui/space.webp", 84)
+    if stars:  # đêm: rắc thêm sao nhỏ ở nửa trên
+        yy, xx = np.mgrid[0:H, 0:W]
+        for _ in range(130):
+            y, x, r = rng.uniform(0, H * .55), rng.uniform(0, W), rng.choice([1.4, 2, 2.8])
+            box = slice(max(0, int(y) - 9), int(y) + 9), slice(max(0, int(x) - 9), int(x) + 9)
+            m = np.exp(-((yy[box] - y) ** 2 + (xx[box] - x) ** 2) / r ** 2)[..., None] * rng.uniform(.5, 1)
+            c[box] = c[box] * (1 - m) + np.array([1, .98, .86]) * m
+    save(c, ROOT / ("assets/ui/space.webp" if name == "space" else f"assets/ui/sky/{name}.webp"), 80)
 
 
 def puffy(img, depth, grain, tint=(1, .97, .86), gloss=.2, rough=.4):
@@ -142,6 +168,22 @@ def icons():
         save(np.asarray(small) / 255, ROOT / f"assets/ui/icons/{f.stem[5:]}.webp", 84)
 
 
+def blocks():
+    for f in sorted(SKETCH.glob("block-*.png")):
+        im = load(f); big = puffy(im, 17, grain_for(*im.shape[:2], .8), rough=.14, gloss=.26)
+        small = Image.fromarray((big * 255).astype(np.uint8)).resize((216, 216), Image.LANCZOS)
+        save(np.asarray(small) / 255, ROOT / f"assets/ui/blocks/{f.stem[6:]}.webp", 84)
+
+
+def cuts():  # mảnh cắt lớn: gần như phẳng, chỉ hơi phồng ở mép
+    for f in sorted(SKETCH.glob("cut-*.png")):
+        im = load(f); H, W, _ = im.shape
+        big = puffy(im, 16, grain_for(H, W, 1.1), rough=.13, gloss=.05)
+        k = 1 if W < 700 else .75
+        small = Image.fromarray((big * 255).astype(np.uint8)).resize((int(W * k), int(H * k)), Image.LANCZOS)
+        save(np.asarray(small) / 255, ROOT / f"assets/ui/cut/{f.stem[4:]}.webp", 82)
+
+
 def eye():
     N = 256; y, x = np.mgrid[-1:1:N * 1j, -1:1:N * 1j]
     r = np.hypot(x, y); g = grain_for(N, N, .7) - .5
@@ -171,5 +213,5 @@ def paper():
 
 
 if __name__ == "__main__":
-    jobs = {"brush": brush_texture, "paper": paper, "eye": eye, "icons": icons, "backdrop": backdrop}
+    jobs = {"brush": brush_texture, "paper": paper, "eye": eye, "icons": icons, "backdrop": backdrop, "blocks": blocks, "cuts": cuts, **{name: lambda name=name: sky(name) for name in SKIES}}
     for name in sys.argv[1:] or jobs: jobs[name]()

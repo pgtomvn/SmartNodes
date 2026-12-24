@@ -12,7 +12,7 @@ scene.start();
 const play = document.getElementById("btn-play");
 play.addEventListener("click", () => {
   document.body.classList.add("leaving");
-  scene.warpTo(play, () => { location.href = "code.html"; });
+  scene.warpTo(play, () => { location.href = "map.html"; });
 });
 
 window.addEventListener("pagehide", () => { scene.stop(); HandCursor.stop(); });

@@ -16,11 +16,12 @@ export function brushTexture() {
 }
 
 // Ánh sáng dùng chung cho mọi vật trong một cảnh. dapple 0..1: độ rõ của các đốm nắng.
-export function createLight({ sun = [-0.5, 0.78, 0.38], fog = 0x9fdccb, fogRange = [1e5, 2e5], dapple = 0.5, dappleScale = 0.006 } = {}) {
+export function createLight({ sun = [-0.5, 0.78, 0.38], fog = 0x9fdccb, fogRange = [1e5, 2e5], dapple = 0.5, dappleScale = 0.006, sunColor = [1.08, 1, 0.8], shadeColor = [1, 1, 1] } = {}) {
   return {
     uTime: { value: 0 },
     uSun: { value: new THREE.Vector3(...sun).normalize() },
     uFog: { value: new THREE.Color(fog) }, uFogRange: { value: new THREE.Vector2(...fogRange) },
+    uSunColor: { value: new THREE.Vector3(...sunColor) }, uShadeColor: { value: new THREE.Vector3(...shadeColor) }, // nhân vào chỗ nắng và chỗ râm
     uDapple: { value: new THREE.Vector2(dapple, dappleScale) },
   };
 }
@@ -53,7 +54,7 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   uniform sampler2D uBrush;
-  uniform vec3 uColor, uGlow, uSun, uFog;
+  uniform vec3 uColor, uGlow, uSun, uFog, uSunColor, uShadeColor;
   uniform vec2 uFogRange, uDapple;
   uniform float uScale, uStroke, uTime;
   uniform mat3 uHue;
@@ -88,7 +89,7 @@ const fragmentShader = /* glsl */ `
     float sunny = smoothstep(0.40, 0.56, texture2D(uBrush, spot).b);
     lit *= mix(1.0, sunny, uDapple.x);
     vec3 shade = mix(vec3(0.42, 0.50, 0.66), vec3(0.58, 0.72, 0.78), N.y * 0.5 + 0.5);
-    vec3 color = albedo * mix(shade, vec3(1.08, 1.0, 0.80), lit);
+    vec3 color = albedo * mix(shade * uShadeColor, uSunColor, lit);
     color += albedo * vec3(0.16, 0.05, 0.02) * (1.0 - abs(lit * 2.0 - 1.0));
 
     // Viền trời dịu ở mép trên, giúp vật tách khỏi nền.

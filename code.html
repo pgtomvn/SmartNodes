@@ -15,59 +15,58 @@
     }
   </script>
 </head>
-<body>
+<body class="play">
   <div id="canvas-container"></div>
 
   <div class="game">
     <header class="game-head">
-      <a class="btn dark back-btn" href="index.html"><img class="icon" src="assets/ui/icons/home.webp" alt=""><span data-i18n="nav.home"></span></a>
-      <div class="mission card">
+      <a class="sign back controls" href="map.html"><span data-i18n="nav.map"></span></a>
+      <div class="speech">
         <h1 id="mission-title"></h1>
-        <p id="mission-objective"></p>
+        <p id="mission-text" aria-live="polite"></p>
       </div>
-      <nav id="level-list" data-i18n-aria="nav.levels"></nav>
-      <button class="btn lang-switch" type="button"><img class="icon" src="assets/ui/icons/globe.webp" alt=""><span data-lang-name="short"></span></button>
-      <button id="btn-sound" class="btn round" type="button"></button>
+      <div class="tools controls">
+        <button class="tool lang-switch" type="button"><img class="icon" src="assets/ui/icons/globe.webp" alt=""><span data-lang-name="short"></span></button>
+        <button id="btn-sound" class="tool" type="button"></button>
+      </div>
     </header>
 
-    <section class="palette card" data-i18n-aria="palette">
-      <h2 class="ribbon" data-i18n="palette"></h2>
-      <div class="palette-content"></div>
+    <section class="vine" data-i18n-aria="palette">
+      <div class="vine-blocks"></div>
+      <p class="bin-note" data-i18n="bin"></p>
     </section>
 
     <section id="viewport-3d">
-      <p id="game-message" aria-live="polite"></p>
+      <div id="arena-dots" class="controls" role="group" data-i18n-aria="arenas"></div>
     </section>
 
-    <aside class="side controls">
-      <div class="camera-box card">
+    <aside class="side">
+      <div class="mirror">
         <video id="video-feed" playsinline muted></video>
-        <p id="track-display" class="hand-status" aria-live="polite" data-i18n="hand.off"></p>
       </div>
-      <button id="btn-speed" class="btn" type="button"></button>
-      <button id="btn-loop" class="btn" type="button" aria-pressed="false"></button>
+      <p id="track-display" class="hand-status" aria-live="polite" data-i18n="hand.off"></p>
+      <div class="tools controls">
+        <button id="btn-hint" class="tool" type="button"></button>
+        <button id="btn-step" class="tool" type="button"></button>
+        <button id="btn-speed" class="tool" type="button"></button>
+        <button id="btn-clear" class="tool" type="button"></button>
+      </div>
     </aside>
 
     <footer class="dock">
-      <div class="sequence-slots" data-i18n-aria="program"></div>
-      <div id="trash-zone" data-i18n-aria="trash"><img class="icon" src="assets/ui/icons/trash.webp" alt=""><span data-i18n="trash"></span></div>
-      <div class="run-buttons controls">
-        <button id="btn-run" class="btn primary" type="button"><img class="icon" src="assets/ui/icons/play.webp" alt=""><span data-i18n="run"></span></button>
-        <button id="btn-clear" class="btn" type="button"><img class="icon" src="assets/ui/icons/clean.webp" alt=""><span data-i18n="clear"></span></button>
-      </div>
+      <div class="worms"></div>
+      <div class="controls"><button id="btn-run" class="stroke" type="button"></button></div>
     </footer>
   </div>
 
   <div id="mission-overlay" role="dialog" aria-labelledby="win-title">
-    <div class="win-card card">
-      <div class="win-stars"><img class="icon" src="assets/ui/icons/star.webp" alt=""><img class="icon" src="assets/ui/icons/star.webp" alt=""><img class="icon" src="assets/ui/icons/star.webp" alt=""></div>
-      <h2 id="win-title" class="ribbon" data-i18n="win.title"></h2>
-      <p id="win-text"></p>
-      <div class="win-actions">
-        <button id="btn-retry" class="btn" type="button"><img class="icon" src="assets/ui/icons/loop.webp" alt=""><span data-i18n="win.retry"></span></button>
-        <a class="btn" href="index.html"><img class="icon" src="assets/ui/icons/home.webp" alt=""><span data-i18n="nav.home"></span></a>
-        <a id="btn-next-level" class="btn primary" href="#"><span data-i18n="win.next"></span><img class="icon" src="assets/ui/icons/next.webp" alt=""></a>
-      </div>
+    <div class="win-stars"><img class="art" src="assets/ui/icons/star.webp" alt=""><img class="art" src="assets/ui/icons/star.webp" alt=""><img class="art" src="assets/ui/icons/star.webp" alt=""></div>
+    <h2 id="win-title" data-i18n="win.title"></h2>
+    <p id="win-text"></p>
+    <div class="win-actions">
+      <a class="sign back" href="map.html"><span data-i18n="nav.map"></span></a>
+      <button id="btn-retry" class="tool" type="button"><img class="icon" src="assets/ui/icons/loop.webp" alt=""><span data-i18n="win.retry"></span></button>
+      <a id="btn-next-level" class="stroke" href="#"><span></span></a>
     </div>
   </div>
 

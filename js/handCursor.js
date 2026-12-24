@@ -57,7 +57,7 @@ export const HandCursor = (() => {
 
     showPreview: true,
     debugDraw: false,
-    hoverSelectors: [".tile", ".back-btn", "button", "a"],
+    hoverSelectors: [".tile", ".back-btn", "button", "a", ".hang", ".spot", ".seg", ".shell"],
 
     onLost: null, // gọi khi camera hoặc bộ nhận tay ngừng giữa chừng
   };

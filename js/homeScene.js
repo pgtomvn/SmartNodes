@@ -1,7 +1,6 @@
 // js/homeScene.js
 // Trang chủ: rồng con dưới gốc cây cổ thụ trên một tiểu hành tinh. Thấy tay người chơi thì vẫy chào.
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { ToyScene } from "./toyScene.js";
 import { paint, pollen, shadowBlob } from "./paint.js";
 import { Spring, clamp01, easeOut, follow } from "./motion.js";
@@ -11,7 +10,7 @@ const VIEW_H = 2 * 154 * Math.tan(THREE.MathUtils.degToRad(20)); // chiều cao 
 
 export class HomeScene extends ToyScene {
   constructor(opts = {}) {
-    super({ particleCount: 60, particleRadius: [60, 150], modelSize: 50, modelY: GROUND_Y, strokeScale: 0.02, dragonStroke: 0.03, place: "home",
+    super({ particleCount: 60, particleRadius: [60, 150], modelSize: 50, modelY: GROUND_Y, strokeScale: 0.02, dragonStroke: 0.03, place: ["home", "world"],
       light: { fog: 0x9fdccb, fogRange: [165, 420], dapple: 0.62 }, ...opts });
     this.warp = null;
     this.blocks = [];
@@ -66,19 +65,15 @@ export class HomeScene extends ToyScene {
     g.add(dust);
   }
 
-  // Các khối lệnh bay quanh rồng.
+  // Các lệnh bay quanh rồng: mũi tên, tinh thể, ngôi sao và một chú ốc.
   _buildBlocks() {
-    const arrow = new THREE.Shape([[0, 0.5], [0.5, 0], [0.21, 0], [0.21, -0.46], [-0.21, -0.46], [-0.21, 0], [-0.5, 0]].map(([x, y]) => new THREE.Vector2(x * 6.4, y * 6.4)));
-    const sign = new THREE.ExtrudeGeometry(arrow, { depth: 0.9, bevelSize: 0.35, bevelThickness: 0.4, bevelSegments: 3 });
-    const loop = new THREE.TorusGeometry(2.4, 0.9, 14, 36), box = new RoundedBoxGeometry(10.5, 10.5, 4, 5, 1.8);
-    const cream = paint(this.light, { color: 0xfff8e8, painted: false, scale: 0.04 });
-    for (const [color, geometry, x, y, roll] of [
-      [0x5fc9bd, sign, -30, -3, 0], [0xa594f0, loop, 8, 40, 0], [0xff8a62, sign, 33, -4, -Math.PI / 2], [0xff9fb4, null, -13, 37, 0],
+    const arrow = new THREE.Shape([[0, 0.5], [0.5, 0], [0.21, 0], [0.21, -0.46], [-0.21, -0.46], [-0.21, 0], [-0.5, 0]].map(([x, y]) => new THREE.Vector2(x * 9, y * 9)));
+    const sign = new THREE.ExtrudeGeometry(arrow, { depth: 1.4, bevelSize: 0.9, bevelThickness: 0.8, bevelSegments: 5 });
+    for (const [name, color, x, y, roll, size] of [
+      [null, 0x5fc9bd, -31, -2, 0.12, 1], ["Star", 0xffffff, 9, 41, 0, 13], [null, 0xff8a62, 34, -4, -Math.PI / 2, 1], ["Gem", 0xffffff, -13, 37, 0, 17], ["Snail", 0xffffff, 33, 17, 0, 12],
     ]) {
-      const block = new THREE.Mesh(box, paint(this.light, { color, painted: false, scale: 0.04 }));
-      const face = new THREE.Mesh(geometry ?? undefined, cream);
-      if (!geometry) this.kit.then((kit) => { face.geometry = kit.Star; face.material = this.material; face.scale.setScalar(10.5); });
-      face.position.z = 1.9;
+      const block = new THREE.Group(), face = new THREE.Mesh(name ? undefined : sign, paint(this.light, { color, painted: !!name, scale: 0.04 }));
+      if (name) this.kit.then((kit) => { face.geometry = kit[name]; face.scale.setScalar(size); });
       face.rotation.z = roll;
       block.add(face);
       block.position.set(x, y, 6);

@@ -21,8 +21,11 @@ try {
     return c.toDataURL();
   })()`);
   for (const name of ["space", "stars"]) save(name, await draw(src(`${name}.svg`), 1920, 1080));
-  for (const [, id, body] of src("icons.svg").matchAll(/<symbol id="(\w+)" viewBox="0 0 64 64">(.*?)<\/symbol>/g))
-    save(`icon-${id}`, await draw(`<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="-4 -4 72 72">${body}</svg>`, 432, 432));
+  for (const [file, prefix] of [["icons", "icon"], ["blocks", "block"]])
+    for (const [, id, body] of src(`${file}.svg`).matchAll(/<symbol id="(\w+)" viewBox="0 0 64 64">(.*?)<\/symbol>/g))
+      save(`${prefix}-${id}`, await draw(`<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="-4 -4 72 72">${body}</svg>`, 432, 432));
+  for (const [, id, w, h, body] of src("cut.svg").matchAll(/<symbol id="([\w-]+)" viewBox="0 0 (\d+) (\d+)">(.*?)<\/symbol>/g))
+    save(`cut-${id}`, await draw(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * 2}" height="${h * 2}" viewBox="0 0 ${w} ${h}">${body}</svg>`, w * 2, h * 2));
   // Logo là chữ phẳng nên ghi thẳng vào assets, không cần tô lại.
   const logo = await page.evaluate(`(async () => {
     const font = (s) => "800 " + s + "px 'Baloo 2'", W = 1330, H = 770;
