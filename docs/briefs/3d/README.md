@@ -1,5 +1,7 @@
 # Brief 3D cho SmartNodes
 
+> **Tạm dừng, chưa giao.** Phong cách đồ hoạ đang được chọn lại ([bảng phong cách](../../bang-phong-cach.webp)). Màu và cách tô trong prompt sẽ được viết lại theo phong cách đã chọn.
+
 > **Trạng thái:** game đã có đủ model dựng bằng code (`tools/art/models.py`). Các brief này chỉ cần khi bạn muốn bản đẹp hơn do agent hoặc người làm 3D tạo. Đường chính là Codex với Blender. Higgsfield là tuỳ chọn, tốn credit.
 
 Mỗi file trong thư mục này là một việc độc lập, giao được cho một agent hoặc một người làm 3D. Đọc trang này trước vì các quy định chung chỉ ghi ở đây.

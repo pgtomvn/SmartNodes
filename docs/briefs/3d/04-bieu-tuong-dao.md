@@ -1,5 +1,7 @@
 # Brief 4: Công trình biểu tượng của bốn đảo
 
+> **Tạm dừng, chưa giao.** Phong cách đồ hoạ đang được chọn lại ([bảng phong cách](../../bang-phong-cach.webp)). Màu và cách tô trong prompt sẽ được viết lại theo phong cách đã chọn.
+
 Mỗi đảo trên bản đồ cần một công trình để trẻ nhận ra chương đó từ xa. Hiện bản đồ dùng lại bụi cây, ốc, nấm và tinh thể của màn chơi.
 
 **Giao cho:** agent chạy được Blender bằng Python (Codex là phù hợp nhất). Cần mở agent ngay trong thư mục SmartNodes.

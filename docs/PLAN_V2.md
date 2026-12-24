@@ -79,6 +79,19 @@ Vẫn giữ: mục tiêu từ 56 px, chữ từ 16 px, thấy hết ở 1024, 13
 | 6 | Âm thanh, gợi ý, chạy từng bước | Có test cho gợi ý và chạy từng bước. Âm thanh chưa có test, cần nghe thử |
 | 7 | Brief 3D cho agent khác, tài liệu | Dán prompt là giao được |
 
+## 5b. Đang chờ chọn: phong cách mới
+
+Bạn thấy font và hình hiện tại chưa hiện đại. Bốn hướng để chọn, cùng một màn chơi: [bảng phong cách](bang-phong-cach.webp).
+
+| # | Hướng | Game tham khảo | Font |
+|---|---|---|---|
+| 1 | Đồ chơi bóng mịn | Astro Bot | Lexend |
+| 2 | Khối phẳng tối giản | Monument Valley, Alto's Odyssey | Quicksand |
+| 3 | Đảo low-poly tươi | Alba, Animal Crossing | M PLUS Rounded 1c |
+| 4 | Thiên hà phát sáng | Sky, Super Mario Galaxy | Nunito |
+
+Đổi phong cách chỉ thay hình, màu, font và chất liệu. Luật chơi, màn học và thao tác tay giữ nguyên.
+
 ## 6. Để sau
 
 - **Trẻ tự xây màn và gửi bạn bằng đường link.** Rất hợp lớp học, nhưng cần luồng thao tác riêng. Nên làm sau khi đã thử chương 1–2 với trẻ.

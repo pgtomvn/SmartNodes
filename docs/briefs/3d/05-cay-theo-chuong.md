@@ -1,5 +1,7 @@
 # Brief 5: Cây cối theo từng chương
 
+> **Tạm dừng, chưa giao.** Phong cách đồ hoạ đang được chọn lại ([bảng phong cách](../../bang-phong-cach.webp)). Màu và cách tô trong prompt sẽ được viết lại theo phong cách đã chọn.
+
 Bốn chương đang dùng chung một loại bụi cây xanh, chỉ khác màu nắng. Bộ này cho mỗi chương một loại cây riêng để bối cảnh đổi hẳn.
 
 **Giao cho:** agent chạy được Blender bằng Python. Làm độc lập với brief 4.
