@@ -1,66 +1,123 @@
 // js/programEngine.js
-// Luật chơi thuần: nhận chương trình và màn chơi, trả về từng bước. Không biết gì về 3D hay giao diện.
+// Luật chơi thuần: nhận chương trình và sân chơi, trả về từng bước. Không biết gì về 3D hay giao diện.
+//
+// Chương trình: { main: [khối], magic: [khối] }. Khối: { id, cmd, times?, body? }.
+// Khối trong CONTAINERS có body, tức là ôm các khối khác.
 
-// dir: 0 = +z, 1 = +x, 2 = -z, 3 = -x. Quay trái là +1.
-const DELTA = [[0, 1], [1, 0], [0, -1], [-1, 0]];
-const REPEAT = { REPEAT_2: 2, REPEAT_3: 3 };
-const ACTIONS = new Set(["LASER", "COLOR", "DANCE"]);
+// dir: 0 = +z (đi xa khỏi người chơi), 1 = +x (bên trái màn hình), 2 = -z, 3 = -x. Quay trái là +1.
+export const DELTA = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+export const CONTAINERS = new Set(["LOOP", "UNTIL", "IF_BLOCKED"]);
+const MAX_STEPS = 160, MAX_DEPTH = 12;
 
-export function startState(mission) {
-  const { x, z, dir } = mission.arena.start;
-  return { x, z, dir, blocked: false };
+export const cellKey = (x, z) => `${x},${z}`;
+
+export function startState({ start }) {
+  return { x: start.x, z: start.z, dir: start.dir, gems: [], broken: [] };
 }
 
-function isBlocked({ bounds: b, obstacles }, x, z) {
-  return x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ || obstacles.some((o) => o.x === x && o.z === z);
+// Ô có đi vào được không. Ngoài sân, đá và pha lê chưa phá đều chặn đường.
+export function isBlocked(arena, state, x, z) {
+  const key = cellKey(x, z);
+  return !arena.tiles.has(key) || arena.rocks.has(key) || (arena.crystals.has(key) && !state.broken.includes(key));
 }
 
-// commands: mảng theo ô lệnh, ô trống là null.
-// Mỗi bước: { cmd, slot, type, x, z, dir, blocked, won }. Dừng ngay khi tới đích.
-export function runProgram(commands, mission, from = startState(mission)) {
-  const { arena } = mission;
-  const queue = commands.map((cmd, slot) => ({ cmd, slot })).filter((c) => c.cmd);
+export const countBlocks = (list) => list.reduce((n, b) => n + 1 + (b.body ? countBlocks(b.body) : 0), 0);
+
+// Trả về { steps, result }.
+// result: "won", "bumped" (có lần đụng), "gems" (tới sao nhưng thiếu tinh thể), "tired" (đi mãi không xong),
+//         "short" (hết lệnh mà chưa tới), "empty" (không có bước nào).
+// Mỗi bước: { cmd, id, type, x, z, dir, gems, broken, won, trail }. trail: các khối đang ôm bước này, kèm số vòng.
+export function runProgram({ main, magic = [] }, arena, { maxSteps = MAX_STEPS, from = startState(arena) } = {}) {
   const steps = [];
-  const history = [];
-  let state = { x: from.x, z: from.z, dir: from.dir, blocked: !!from.blocked };
+  let state = from, done = false, tired = false, ops = 0;
 
-  const push = (cmd, slot, type) => {
-    const won = state.x === arena.goal.x && state.z === arena.goal.z;
-    steps.push({ cmd, slot, type, ...state, won });
-    return won;
+  const push = (block, type, trail) => {
+    const key = cellKey(state.x, state.z), won = arena.goal === key && state.gems.length === arena.gems.size;
+    steps.push({ cmd: block.cmd, id: block.id, type, ...state, won, trail });
+    if (won) done = true;
+    else if (steps.length >= maxSteps) done = tired = true;
+  };
+  const ahead = (back = false) => {
+    const [dx, dz] = DELTA[back ? (state.dir + 2) % 4 : state.dir];
+    return [state.x + dx, state.z + dz];
   };
 
-  const execute = (cmd, slot) => {
+  const runList = (list, trail, depth) => {
+    for (const block of list) {
+      if (done) return;
+      if (++ops > maxSteps * 8 || depth > MAX_DEPTH) { done = tired = true; return; } // vòng lặp rỗng hoặc sách tự gọi mình
+      runBlock(block, trail, depth);
+    }
+  };
+
+  const runBlock = (block, trail, depth) => {
+    const { cmd, id, body = [] } = block;
     if (cmd === "MOVE_FWD" || cmd === "MOVE_BACK") {
-      const [dx, dz] = DELTA[cmd === "MOVE_FWD" ? state.dir : (state.dir + 2) % 4];
-      if (isBlocked(arena, state.x + dx, state.z + dz)) return push(cmd, slot, "blocked");
-      state = { ...state, x: state.x + dx, z: state.z + dz };
-      return push(cmd, slot, "move");
+      const [x, z] = ahead(cmd === "MOVE_BACK");
+      if (isBlocked(arena, state, x, z)) return push(block, "blocked", trail);
+      const key = cellKey(x, z), found = arena.gems.has(key) && !state.gems.includes(key);
+      state = { ...state, x, z, gems: found ? [...state.gems, key] : state.gems };
+      return push(block, "move", trail);
     }
     if (cmd === "TURN_LEFT" || cmd === "TURN_RIGHT") {
       state = { ...state, dir: (state.dir + (cmd === "TURN_LEFT" ? 1 : 3)) % 4 };
-      return push(cmd, slot, "turn");
+      return push(block, "turn", trail);
     }
-    if (cmd === "SCAN") {
-      const [dx, dz] = DELTA[state.dir];
-      state = { ...state, blocked: isBlocked(arena, state.x + dx, state.z + dz) };
-      return push(cmd, slot, "scan");
+    if (cmd === "SPELL") {
+      const key = cellKey(...ahead());
+      if (arena.crystals.has(key) && !state.broken.includes(key)) state = { ...state, broken: [...state.broken, key] };
+      return push(block, "spell", trail);
     }
-    if (ACTIONS.has(cmd)) return push(cmd, slot, "action");
+    if (cmd === "COLOR" || cmd === "DANCE") return push(block, "action", trail);
+    if (cmd === "LOOP" || cmd === "UNTIL") {
+      const times = cmd === "LOOP" ? block.times : Infinity;
+      for (let i = 1; i <= times && !done; i++) {
+        const before = steps.length;
+        runList(body, [...trail, { id, round: i }], depth + 1);
+        if (steps.length === before) return; // thân rỗng thì lặp bao nhiêu lần cũng vậy
+      }
+      return;
+    }
+    if (cmd === "IF_BLOCKED") {
+      const blocked = isBlocked(arena, state, ...ahead());
+      push(block, blocked ? "yes" : "no", trail);
+      if (blocked && !done) runList(body, [...trail, { id }], depth + 1);
+      return;
+    }
+    if (cmd === "MAGIC") {
+      push(block, "call", trail);
+      if (!done) runList(magic, [...trail, { id }], depth + 1);
+      return;
+    }
     throw new Error(`Lệnh không hợp lệ: ${cmd}`);
   };
 
-  for (let i = 0; i < queue.length; i++) {
-    const { cmd, slot } = queue[i];
-    if (cmd === "IF_CLEAR") {
-      if (push(cmd, slot, "check")) return steps;
-      if (state.blocked) i++; // phía trước bị chặn: bỏ qua lệnh kế tiếp
-    } else if (REPEAT[cmd]) {
-      for (const again of history.slice(-REPEAT[cmd])) if (execute(again, slot)) return steps;
-    } else {
-      if (execute(cmd, slot)) return steps;
-      history.push(cmd);
-    }
+  runList(main, [], 0);
+  const last = steps.at(-1);
+  const result = !last ? "empty" : last.won ? "won" : tired ? "tired" : arena.goal === cellKey(last.x, last.z) ? "gems"
+    : steps.some((s) => s.type === "blocked") ? "bumped" : "short";
+  return { steps, result };
+}
+
+// Đường ngắn nhất chỉ bằng các lệnh thẳng hàng, thắng trên MỌI sân cùng lúc. null nếu không có trong giới hạn.
+// Dùng để bảo đảm màn chơi giải được, và để chứng minh màn vòng lặp, điều kiện, hàm thật sự cần khái niệm đó.
+export function solveFlat(arenas, cmds, limit) {
+  const id = (s) => `${s.x},${s.z},${s.dir}|${s.gems.length ? [...s.gems].sort() : ""}|${s.broken.length ? [...s.broken].sort() : ""}`;
+  const isWon = (s, a) => a.goal === cellKey(s.x, s.z) && s.gems.length === a.gems.size;
+  let layer = [{ states: arenas.map((a) => startState(a)), path: [] }];
+  const seen = new Set();
+  for (let depth = 1; depth <= limit; depth++) {
+    const next = [];
+    for (const { states, path } of layer)
+      for (const cmd of cmds) {
+        const after = states.map((s, i) => (isWon(s, arenas[i]) ? s : runProgram({ main: [{ id: 0, cmd }] }, arenas[i], { from: s }).steps[0]));
+        const key = after.map(id).join("/");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (after.every((s, i) => isWon(s, arenas[i]))) return [...path, cmd];
+        next.push({ states: after, path: [...path, cmd] });
+      }
+    layer = next;
   }
-  return steps;
+  return null;
 }

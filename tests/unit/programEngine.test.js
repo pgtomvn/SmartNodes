@@ -1,63 +1,78 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runProgram } from "../../js/programEngine.js";
+import { countBlocks, runProgram, solveFlat } from "../../js/programEngine.js";
+import { parseMap } from "../../js/missions.js";
 
-// Sân 3x3, bắt đầu ở (0,0) nhìn về +z. Tường ở (1,0). Đích ở (0,2).
-const mission = {
-  arena: { bounds: { minX: 0, maxX: 2, minZ: 0, maxZ: 2 }, start: { x: 0, z: 0, dir: 0 }, goal: { x: 0, z: 2 }, obstacles: [{ x: 1, z: 0 }] },
-};
-const last = (steps) => steps.at(-1);
-
-test("tiến hai ô tới đích thì thắng", () => {
-  const steps = runProgram(["MOVE_FWD", "MOVE_FWD"], mission);
-  assert.deepEqual([last(steps).x, last(steps).z, last(steps).won], [0, 2, true]);
-});
+let n = 0;
+const b = (cmd, extra) => ({ id: `t${++n}`, cmd, ...extra });
+const F = () => b("MOVE_FWD"), L = () => b("TURN_LEFT"), R = () => b("TURN_RIGHT"), S = () => b("SPELL");
+const loop = (times, ...body) => b("LOOP", { times, body }), until = (...body) => b("UNTIL", { body }), ifBlocked = (...body) => b("IF_BLOCKED", { body });
+const run = (main, map, magic) => runProgram({ main, magic }, parseMap(map));
+const cmds = (r) => r.steps.map((s) => s.cmd);
 
 test("tới đích thì dừng, không chạy các lệnh còn lại", () => {
-  assert.equal(runProgram(["MOVE_FWD", "MOVE_FWD", "MOVE_BACK"], mission).length, 2);
+  const r = run([F(), F(), F()], ["*", ".", "^"]);
+  assert.equal(r.result, "won");
+  assert.equal(r.steps.length, 2);
 });
 
-test("đụng tường thì đứng yên và báo bị chặn", () => {
-  const [, move] = runProgram(["TURN_LEFT", "MOVE_FWD"], mission);
-  assert.deepEqual([move.type, move.x, move.z], ["blocked", 0, 0]);
+test("trái và phải khớp với màn hình", () => {
+  assert.equal(run([L(), F()], ["*^"]).result, "won");
+  assert.equal(run([R(), F()], ["^*"]).result, "won");
 });
 
-test("không đi ra ngoài sân được", () => {
-  const [step] = runProgram(["MOVE_BACK"], mission);
-  assert.deepEqual([step.type, step.x, step.z], ["blocked", 0, 0]);
+test("đá, mép sân và chỗ không có ô đều chặn", () => {
+  for (const map of [["#", "^"], ["^"], [" ", "^"]]) {
+    const r = run([F()], [...map.slice(0, -1), "^*"]);
+    assert.deepEqual([r.steps[0].type, r.result], ["blocked", "bumped"]);
+  }
 });
 
-test("quay trái rồi quay phải thì về hướng cũ", () => {
-  assert.equal(last(runProgram(["TURN_LEFT", "TURN_RIGHT"], mission)).dir, 0);
+test("tới sao mà thiếu tinh thể thì chưa thắng", () => {
+  assert.equal(run([F()], ["*", "^g"]).result, "gems");
+  assert.equal(run([R(), F(), L(), L(), F(), R(), F()], ["*", "^g"].map((r) => r.padEnd(2))).result, "won");
 });
 
-test("NẾU TRỐNG bỏ qua lệnh kế tiếp khi NHÌN TRƯỚC thấy tường", () => {
-  const steps = runProgram(["TURN_LEFT", "SCAN", "IF_CLEAR", "MOVE_FWD", "TURN_RIGHT"], mission);
-  assert.deepEqual(steps.map((s) => s.cmd), ["TURN_LEFT", "SCAN", "IF_CLEAR", "TURN_RIGHT"]);
-  assert.equal(steps[1].blocked, true);
+test("Phép sao phá pha lê ngay phía trước, chỉ pha lê đó", () => {
+  assert.equal(run([F(), F()], ["*", "x", "^"]).result, "bumped");
+  assert.equal(run([S(), F(), F()], ["*", "x", "^"]).result, "won");
+  assert.equal(run([S(), F(), F(), F()], ["*", "x", "x", "^"]).result, "bumped");
 });
 
-test("NẾU TRỐNG cho chạy lệnh kế tiếp khi phía trước trống", () => {
-  const steps = runProgram(["SCAN", "IF_CLEAR", "MOVE_FWD"], mission);
-  assert.deepEqual([last(steps).type, last(steps).z], ["move", 1]);
+test("vòng lặp chạy cả nhóm lệnh rồi mới sang vòng sau", () => {
+  const r = run([loop(3, F(), R())], ["...", ".^.", "*.."]);
+  assert.deepEqual(cmds(r).slice(0, 4), ["MOVE_FWD", "TURN_RIGHT", "MOVE_FWD", "TURN_RIGHT"]);
+  assert.deepEqual(r.steps.map((s) => s.trail[0].round), [1, 1, 2, 2, 3, 3]);
 });
 
-test("LÀM LẠI 2 chạy lại hai lệnh gần nhất", () => {
-  const steps = runProgram(["TURN_LEFT", "TURN_LEFT", "REPEAT_2"], mission);
-  assert.deepEqual(steps.map((s) => s.cmd), ["TURN_LEFT", "TURN_LEFT", "TURN_LEFT", "TURN_LEFT"]);
-  assert.equal(last(steps).dir, 0);
+test("Ốc Tìm Sao lặp tới khi tới sao, dài ngắn đều được", () => {
+  for (const map of [["*", "^"], ["*", ".", ".", ".", "^"]]) assert.equal(run([until(F())], map).result, "won");
 });
 
-test("mỗi bước biết nó thuộc ô lệnh nào, kể cả khi có ô trống xen giữa", () => {
-  const steps = runProgram([null, "MOVE_FWD", null, "TURN_LEFT", "REPEAT_2"], mission);
-  assert.deepEqual(steps.map((s) => s.slot), [1, 3, 4, 4]);
+test("Nấm Nếu chỉ chạy lệnh bên trong khi bị chặn", () => {
+  assert.deepEqual(cmds(run([ifBlocked(R()), F()], [".", "^*"])), ["IF_BLOCKED", "MOVE_FWD"]);
+  assert.deepEqual(cmds(run([ifBlocked(R()), F()], ["#.", "^*"])), ["IF_BLOCKED", "TURN_RIGHT", "MOVE_FWD"]);
 });
 
-test("chạy tiếp được từ trạng thái cuối của lần trước", () => {
-  const first = runProgram(["MOVE_FWD"], mission);
-  assert.equal(last(runProgram(["MOVE_FWD"], mission, last(first))).won, true);
+test("Sách phép gọi được nhiều lần, và bước bên trong biết ai gọi", () => {
+  const call = b("MAGIC"), r = run([call, b("MAGIC")], ["*", ".", "^"], [F()]);
+  assert.equal(r.result, "won");
+  assert.deepEqual(r.steps[1].trail, [{ id: call.id }]);
 });
 
-test("lệnh lạ thì báo lỗi thay vì im lặng bỏ qua", () => {
-  assert.throws(() => runProgram(["FLY"], mission), /FLY/);
+test("lặp vô tận, vòng rỗng và sách tự gọi mình đều kết thúc", () => {
+  assert.equal(run([until(R())], ["*", "^"]).result, "tired");
+  assert.equal(run([until()], ["*", "^"]).result, "empty");
+  assert.equal(run([until(loop(5))], ["*", "^"]).result, "empty");
+  assert.equal(run([b("MAGIC")], ["*", "^"], [b("MAGIC")]).result, "tired");
+});
+
+test("đếm khối tính cả khối nằm bên trong", () => assert.equal(countBlocks([F(), loop(2, F(), ifBlocked(R()))]), 5));
+
+test("lệnh lạ thì báo lỗi thay vì im lặng bỏ qua", () => assert.throws(() => run([b("FLY")], ["*^"]), /FLY/));
+
+test("solveFlat tìm lời giải đúng cho mọi sân cùng lúc", () => {
+  const maps = [["*", "x", "^g"], ["* ", ". ", "^g"]].map(parseMap);
+  const path = solveFlat(maps, ["MOVE_FWD", "TURN_LEFT", "TURN_RIGHT", "SPELL"], 12);
+  for (const arena of maps) assert.equal(runProgram({ main: path.map((c) => b(c)) }, arena).result, "won");
 });
