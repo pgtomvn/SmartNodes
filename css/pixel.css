@@ -1,0 +1,138 @@
+/* Phong cách pixel, nạp sau app.css khi mở với ?style=pixel.
+   Chữ có viền cứng như trong game cũ, khung vát góc bậc thang. Chỉ hộp thoại và nút chính có nền. */
+@import url('https://fonts.googleapis.com/css2?family=Handjet:wght@600;700&family=Tiny5&display=swap');
+
+:root {
+  --ink: #3a2414; --edge: #fff8e2; --soft: #2f6fbd; --hot: #c8371c; --coral: #ec5a34;
+  --paper: #fbe7b8; --line: #dcb981;
+  --title: 'Tiny5', 'Handjet', sans-serif;
+  --rim: #3a2414; --o: 3px; /* bề dày viền chữ */
+  --spring: steps(5, end);
+  --halo: var(--o) 0 var(--rim), calc(var(--o) * -1) 0 var(--rim), 0 var(--o) var(--rim), 0 calc(var(--o) * -1) var(--rim), var(--o) var(--o) var(--rim), calc(var(--o) * -1) var(--o) var(--rim), var(--o) calc(var(--o) * -1) var(--rim), calc(var(--o) * -1) calc(var(--o) * -1) var(--rim);
+}
+[data-theme] { --ink: #3a2414; --edge: #fff8e2; --soft: #2f6fbd; --hot: #c8371c; }
+
+body { background: #6f8fe4; font-family: 'Handjet', sans-serif; font-weight: 600; font-size: 21px; color: var(--ink); }
+.pixel-view, .icon, .logo { image-rendering: pixelated; }
+.pixel-view { display: block; }
+.icon { filter: none !important; }
+img[src^="assets/ui/"] { visibility: hidden; }
+
+.tagline, .steps, .cta, .sign, .tool, .hang, .hand-status, .bin-note, .speech, .map-head h1, .isle-name, #mission-overlay h2, #mission-overlay p { -webkit-text-stroke: 0; }
+/* Chữ nằm trên cảnh: màu kem viền nâu. */
+.tagline, .steps, .sign, .tool, .hang, .hand-status, .bin-note, .map-head h1, .isle-name, #mission-overlay p { color: #fff8e2; text-shadow: var(--halo); font-weight: 700; }
+
+/* ---------- nút ---------- */
+.cta, #btn-run {
+  --a: #ff8a68; --b: #ec5a34; --c: #b93a20;
+  min-height: 68px; margin: 5px; padding: 6px 24px 10px; gap: 14px; flex-direction: row;
+  font: 400 36px/1.15 var(--title); color: #fff8e2; text-shadow: 3px 3px 0 #8a2a18;
+  background: linear-gradient(var(--a) 5px, var(--b) 5px calc(100% - 8px), var(--c) calc(100% - 8px));
+  box-shadow: 0 -5px #3a2414, 0 5px #3a2414, -5px 0 #3a2414, 5px 0 #3a2414;
+}
+.cta:is(:hover, .vhover) { --b: #f56f48; translate: 0 -3px; }
+.cta:active { translate: 0 3px; }
+.cta .icon { width: 48px; height: 48px; }
+.cta .icon[src] { transform: none !important; }
+.cta.huge { font-size: clamp(40px, 3.5vw, 54px); padding: 8px 30px 14px; position: relative; margin-left: 52px; }
+.cta.huge .icon { display: none; }
+.cta.huge::before, .cta.huge::after { content: ""; position: absolute; top: 50%; width: 18px; height: 30px; margin-top: -15px; background: #ffd75c; clip-path: polygon(0 0, 34% 0, 34% 20%, 67% 20%, 67% 40%, 100% 40%, 100% 60%, 67% 60%, 67% 80%, 34% 80%, 34% 100%, 0 100%); filter: drop-shadow(3px 0 #3a2414) drop-shadow(-3px 0 #3a2414) drop-shadow(0 3px #3a2414) drop-shadow(0 -3px #3a2414); animation: point .9s steps(2, end) infinite; }
+.cta.huge::before { left: -46px; }
+.cta.huge::after { right: -46px; scale: -1 1; }
+@keyframes point { to { transform: translateX(8px); } }
+.sign { font-size: 30px; }
+.sign .icon { width: 48px; height: 48px; }
+.tool { font-size: 24px; letter-spacing: .02em; }
+.tool .icon { width: 48px; height: 48px; }
+:is(.sign, .tool):is(:hover, .vhover) .icon { transform: translateY(-6px); }
+.camera-gate .cta { font-size: 40px; }
+
+/* ---------- tay và camera ---------- */
+#virtual-cursor { width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 0; border: 5px solid #fff8e2; background: rgba(255, 215, 92, .55); box-shadow: 0 -5px #3a2414, 0 5px #3a2414, -5px 0 #3a2414, 5px 0 #3a2414; }
+#virtual-cursor.clicking { background: var(--coral); }
+.mirror, .corner .mirror { width: 138px; height: 108px; padding: 6px; border-radius: 0; background: #b3763f; box-shadow: 0 -5px #3a2414, 0 5px #3a2414, -5px 0 #3a2414, 5px 0 #3a2414, inset 0 3px #d9a066, inset 0 -4px #7d4a2a; }
+#video-feed { border-radius: 0; box-shadow: 0 0 0 3px #3a2414; }
+.hand-status { color: #ffe27a !important; font-size: 21px; line-height: 1.05; padding-top: 12px; min-height: 60px; }
+.camera-gate { background: rgba(58, 72, 168, .92); }
+.camera-gate h2 { font: 400 clamp(44px, 5vw, 70px)/1.2 var(--title); text-shadow: 4px 4px 0 #3a2414; }
+.camera-gate p { font-size: 26px; line-height: 1.2; }
+.gate-hand { width: 192px; height: 192px; }
+
+/* ---------- trang chủ ---------- */
+.logo { width: min(43vw, 74vh); animation: bob 1.6s steps(1, end) infinite; }
+.steps .icon, .stone.here b { animation: bob 1.6s steps(1, end) infinite; }
+@keyframes bob { 50% { transform: translateY(-5px); } }
+.tagline { font-size: clamp(24px, 2.1vw, 34px); line-height: 1.1; margin: 10px 0 14px 4px; }
+.steps { gap: clamp(10px, 1.4vw, 28px); }
+.steps li { font-size: 22px; line-height: 1.05; }
+.steps b { color: #ffd75c; font-size: 30px; line-height: 1.2; }
+.steps .icon { width: 72px; height: 72px; }
+.steps li + li::before { background: conic-gradient(#fff8e2 0 0) left / 8px 8px space no-repeat; background: repeating-linear-gradient(90deg, #fff8e2 0 8px, transparent 8px 18px); height: 6px; box-shadow: none; }
+
+/* ---------- bản đồ ---------- */
+.map-head h1 { font: 400 clamp(34px, 3.3vw, 52px)/1.15 var(--title); --o: 4px; }
+.isle-name h2 { font-size: clamp(28px, 2.4vw, 40px); line-height: 1; font-weight: 700; }
+.isle-name p { color: #ffe27a; font-size: 24px; line-height: 1; }
+.stone b { font: 400 34px/1 var(--title); }
+.stone > .icon { width: 24px; height: 24px; margin-top: -4px; }
+.stone .got { top: 42px; }
+.stone .got .icon { width: 24px; height: 24px; margin: 0 -2px; }
+
+/* ---------- màn chơi: hộp thoại như game nhập vai ---------- */
+.speech { position: relative; margin-top: 22px; min-height: 80px; padding: 16px 26px 8px; background: var(--paper); box-shadow: 0 -5px #3a2414, 0 5px #3a2414, -5px 0 #3a2414, 5px 0 #3a2414, inset 0 0 0 3px var(--paper), inset 0 0 0 5px var(--line); }
+.speech h1 { position: absolute; left: 22px; top: -21px; padding: 1px 12px 4px; font: 400 22px/1.1 var(--title); color: #fff8e2; background: linear-gradient(#ff8a68 3px, #ec5a34 3px calc(100% - 4px), #b93a20 calc(100% - 4px)); box-shadow: 0 -4px #3a2414, 0 4px #3a2414, -4px 0 #3a2414, 4px 0 #3a2414; }
+.speech p { font-size: 27px; line-height: 1.05; font-weight: 600; }
+.speech.news { animation: none; }
+.speech.news p { animation: typing .7s steps(26, end); }
+@keyframes typing { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+.hang { font-size: 25px; line-height: 1; gap: 3px; }
+.hang .icon { width: 72px; height: 72px; }
+.hang.vhover .icon, .hang:hover .icon { transform: translateY(-6px); }
+.hang.glow .icon { outline: 5px solid #ffd75c; }
+.bin-note { font: 400 32px/1.1 var(--title); }
+.path-dot, .path-dot[aria-pressed="true"] { width: 56px; height: 56px; margin: 5px; border-radius: 0; font: 400 32px/1 var(--title); color: var(--ink); background: linear-gradient(#fff8e2 4px, #fbe7b8 4px calc(100% - 6px), #dcb981 calc(100% - 6px)); box-shadow: 0 -4px #3a2414, 0 4px #3a2414, -4px 0 #3a2414, 4px 0 #3a2414; transform: none; }
+.path-dot[aria-pressed="true"] { background: linear-gradient(#fff0a0 4px, #f8c93c 4px calc(100% - 6px), #d9922a calc(100% - 6px)); }
+
+/* Đường ray gỗ. */
+.seg { padding: 0; }
+.shell { width: var(--s); }
+.nest-head { width: 48px; }
+.worm::before { border-radius: 0; height: 26px; background: linear-gradient(#e8e4f4 0 4px, #8d88b8 4px 8px, transparent 8px 18px, #e8e4f4 18px 22px, #8d88b8 22px), repeating-linear-gradient(90deg, #7d4a2a 0 9px, transparent 9px 24px); box-shadow: none; }
+.worm-head { width: 96px; }
+.worm-head .icon { animation: bob 1s steps(1, end) infinite; }
+.nest::before { border-radius: 0; height: 44px; background: linear-gradient(rgba(255, 255, 255, .5) 4px, transparent 4px calc(100% - 6px), rgba(60, 20, 60, .3) calc(100% - 6px)), var(--body); box-shadow: 0 -4px #3a2414, 0 4px #3a2414, -4px 0 #3a2414, 4px 0 #3a2414; }
+.nest { --body: #f8c93c; }
+.nest.seeker { --body: #a98bea; }
+.nest.mushroom { --body: #f58a85; }
+.times { color: #fff8e2; font: 700 50px/1 'Handjet', sans-serif; -webkit-text-stroke: 0; text-shadow: var(--halo); }
+.round { border-radius: 0; font: 400 24px/1 var(--title); background: #ec5a34; box-shadow: 0 -3px #3a2414, 0 3px #3a2414, -3px 0 #3a2414, 3px 0 #3a2414; }
+.nest.turned > .shell { animation: bob .3s steps(1, end); }
+.spot::before { width: 36px; border-radius: 0; background: #cdb58c; box-shadow: 0 -4px #3a2414, 0 4px #3a2414, -4px 0 #3a2414, 4px 0 #3a2414, inset 0 5px #9a7f58; }
+.spot.active::before { background: #ffd75c; box-shadow: 0 -4px #3a2414, 0 4px #3a2414, -4px 0 #3a2414, 4px 0 #3a2414, inset 0 0 0 5px #fff8e2; animation: ready 1s steps(2, end) infinite; }
+.gap { background: repeating-conic-gradient(#ffd75c 0 25%, transparent 0 50%) center / 12px 12px; }
+.seeds i { border-radius: 0; background: #fff8e2; box-shadow: 0 0 0 3px #3a2414; }
+.seg.running, .nest.running > .shell { transform: translateY(-9px); filter: none; }
+.seg.running .icon, .nest.running > .shell .icon { outline: 5px solid #fff0a0; }
+.nest.inside > .shell { filter: none; }
+.seg.bumped, .nest.bumped > .shell { filter: none; }
+.seg.bumped .icon, .nest.bumped > .shell .icon { outline: 5px solid #e0403c; }
+.ghost { filter: drop-shadow(0 9px 0 rgba(38, 24, 80, .35)); }
+#btn-run { min-width: 140px; min-height: 92px; padding: 6px 14px 12px; flex-direction: column; justify-content: center; gap: 0; font-size: 32px; }
+#btn-run .icon { width: 48px; height: 48px; margin: -2px; }
+#btn-run.running { --a: #a08a78; --b: #6b4a30; --c: #4a3020; }
+
+/* ---------- thắng màn ---------- */
+#mission-overlay h2 { font: 400 clamp(72px, 8.4vw, 128px)/1.05 var(--title); color: #ec5a34; text-shadow: 0 -5px #3a2414, 0 5px #3a2414, -5px 0 #3a2414, 5px 0 #3a2414, 5px 5px #3a2414, -5px -5px #3a2414, 5px -5px #3a2414, -5px 5px #3a2414, 11px 11px #ffd75c, 14px 14px #3a2414; }
+#mission-overlay p { font-size: 29px; margin-top: 16px; }
+.win-stars .icon { width: 96px; }
+.win-stars .icon:nth-child(2) { width: 120px; }
+.win-stars .dim { filter: grayscale(1) opacity(.55) !important; }
+
+@media (max-width: 1180px) {
+  .speech p { font-size: 24px; }
+  .mirror, .corner .mirror { width: 124px; height: 96px; }
+  .steps b { font-size: 24px; }
+  .steps li { font-size: 19px; }
+  .tool { font-size: 21px; }
+}

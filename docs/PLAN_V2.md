@@ -80,6 +80,16 @@ Vẫn giữ: mục tiêu từ 56 px, chữ từ 16 px, thấy hết ở 1024, 13
 | 6 | Âm thanh, gợi ý, chạy từng bước | Có test cho gợi ý và chạy từng bước. Âm thanh chưa có test, cần nghe thử |
 | 7 | Brief 3D cho agent khác, tài liệu | Dán prompt là giao được |
 
+## 5b. Bản thử: pixel 2.5D
+
+Mở game với `?style=pixel`, quay lại bằng `?style=toy`. Bản nhựa bóng vẫn là mặc định cho tới khi chọn.
+
+Lấy từ trang GitHub Profile: viền nâu `#3a2414`, giấy kem, chữ đỏ hai tông bóng vàng, trời chia dải, góc bậc thang, hộp thoại có thẻ tên, nút "Press start", mèo đọc sách. Đổi bối cảnh thành vũ trụ: hành tinh có vành, nửa hành tinh nổi, sao nhấp nháy.
+
+- **2.5D:** mỗi ô có mặt trên và vách trước, vật xếp theo hàng từ xa tới gần, nền nhiều lớp trôi khác tốc độ theo tay.
+- **Cỡ pixel đồng nhất:** cảnh vẽ ở khoảng 455 x 256 rồi phóng lên số nguyên lần.
+- **Nhẹ hơn bản 3D:** không cần Three.js, không cần card đồ hoạ.
+
 ## 6. Để sau
 
 - **Trẻ tự xây màn và gửi bạn bằng đường link.** Rất hợp lớp học, nhưng cần luồng thao tác riêng. Nên làm sau khi đã thử chương 1–2 với trẻ.

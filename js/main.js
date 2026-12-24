@@ -1,10 +1,12 @@
 // js/main.js - trang chủ
 import { HandCursor } from "./handCursor.js";
-import { HomeScene } from "./homeScene.js";
 import { requireCamera } from "./cameraGate.js";
 
 const debug = new URLSearchParams(location.search).has("debug");
 document.body.classList.toggle("debug", debug);
+const camera = requireCamera({ hand: { debugDraw: debug } }); // hiện ngay, không đợi cảnh tải xong
+
+const { HomeScene } = await import(document.documentElement.dataset.style === "pixel" ? "./pixel/homeScene.js" : "./homeScene.js");
 
 const scene = new HomeScene({ musicUrl: "assets/audio/soundtrack.mp3", getHandState: () => HandCursor.state });
 scene.start();
@@ -18,5 +20,5 @@ play.addEventListener("click", () => {
 window.addEventListener("pagehide", () => { scene.stop(); HandCursor.stop(); });
 window.addEventListener("pageshow", (e) => e.persisted && location.reload());
 
-await requireCamera({ hand: { debugDraw: debug } });
+await camera;
 document.body.classList.add("ready");

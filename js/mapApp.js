@@ -1,12 +1,13 @@
 // js/mapApp.js - trang bản đồ: chọn màn chơi
 import { HandCursor } from "./handCursor.js";
-import { MapScene } from "./mapScene.js";
 import { icon } from "./icons.js";
 import { setAria, setText } from "./i18n.js";
 import { requireCamera } from "./cameraGate.js";
 import { CHAPTERS } from "./missions.js";
 import { currentLevel, isOpen, loadStars } from "./progress.js";
 import { sfx } from "./sfx.js";
+
+const { MapScene } = await import(document.documentElement.dataset.style === "pixel" ? "./pixel/mapScene.js" : "./mapScene.js");
 
 const stars = loadStars(), here = currentLevel(stars), title = document.getElementById("map-title");
 const make = (tag, props, ...children) => { const el = Object.assign(document.createElement(tag), props); el.append(...children); return el; };

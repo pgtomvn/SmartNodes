@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { open } from "./browser.mjs";
 import { LEVELS } from "../../js/missions.js";
 
+const PIXEL = process.env.STYLE === "pixel"; // STYLE=pixel: chơi lại đúng các bài này trong phong cách pixel
 let page;
 before(async () => { page = await open("code"); });
 after(() => page?.close());
@@ -24,17 +25,19 @@ const idle = "!document.querySelector('#btn-run.running')";
 
 // Đọc cảnh 3D từ bên ngoài để so rồng với đích, không cần thêm mã kiểm thử vào ứng dụng.
 async function openLevel(key) {
-  await page.goto(`code.html?level=${key}`);
+  await page.goto(`code.html?level=${key}&style=${PIXEL ? "pixel" : "toy"}`);
   await page.evaluate(`(async () => {
-    const { CodeScene } = await import("/js/codeScene.js");
+    const { CodeScene } = await import("/js/${PIXEL ? "pixel/" : ""}codeScene.js");
     window.__ran = [];
-    const { _postUpdate, play } = CodeScene.prototype;
-    CodeScene.prototype._postUpdate = function (...a) { window.__scene = this; return _postUpdate.apply(this, a); };
+    const each = "${PIXEL ? "update" : "_postUpdate"}", { [each]: frame, play } = CodeScene.prototype;
+    CodeScene.prototype[each] = function (...a) { window.__scene = this; return frame.apply(this, a); };
     CodeScene.prototype.play = function (step, ...a) { window.__ran.push(step.cmd); return play.call(this, step, ...a); };
   })()`);
-  await page.until("window.__scene?.arenaGroup && window.__scene.dragon.parts && document.body.classList.contains('ready')", `vào màn ${key}`);
+  await page.until(`window.__scene && (${PIXEL} || (window.__scene.arenaGroup && window.__scene.dragon.parts)) && document.body.classList.contains('ready')`, `vào màn ${key}`);
 }
-const gap = () => page.evaluate(`(() => { const s = window.__scene, V = s.targetPosition.constructor;
+const gap = () => page.evaluate(`(() => { const s = window.__scene;
+  if (${PIXEL}) { const [x, z] = s.arena.goal.split(',').map(Number); return Math.hypot(s.pos.x - x, s.pos.z - z); }
+  const V = s.targetPosition.constructor;
   const a = s.activeModel.getWorldPosition(new V()), b = s.goalMesh.getWorldPosition(new V()); return Math.hypot(a.x - b.x, a.z - b.z) / s.stepSize; })()`);
 
 // Xếp một lời giải chỉ bằng chụm nhanh, đúng như trẻ sẽ làm.
@@ -185,16 +188,21 @@ for (const [w, h] of [[1024, 768], [1366, 768], [1920, 1080]])
       await openLevel(key);
       if (key === "4-3") await build(LEVELS[key].answer);
       await page.noHand();
-      await page.until("window.__scene.renderer.domElement.clientWidth === innerWidth", "vẽ lại theo cỡ mới");
+      await page.until(PIXEL ? "window.__scene.W === Math.ceil(innerWidth / window.__scene.k)" : "window.__scene.renderer.domElement.clientWidth === innerWidth", "vẽ lại theo cỡ mới");
       await landed();
       await new Promise((r) => setTimeout(r, 900));
       const r = await page.evaluate(`(() => {
         const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
-        const s = window.__scene, V = s.targetPosition.constructor, view = box(document.getElementById("viewport-3d"));
-        s.age = 99; s._arrived = false; s._moveCamera(0.01); s.camera.updateMatrixWorld();
-        const outside = [];
-        for (const x of [-.5, s.size.x - .5]) for (const z of [-.5, s.size.z - .5]) {
-          const p = new V(x * s.stepSize, s.floorY, z * s.stepSize).project(s.camera), px = (p.x + 1) / 2 * innerWidth, py = (1 - p.y) / 2 * innerHeight;
+        const s = window.__scene, view = box(document.getElementById("viewport-3d")), outside = [];
+        if (!${PIXEL}) { s.age = 99; s._arrived = false; s._moveCamera(0.01); s.camera.updateMatrixWorld(); }
+        const size = ${PIXEL} ? { x: s.cols, z: s.rows } : s.size;
+        const place = (x, z) => {
+          if (${PIXEL}) return [(s.x0 + (x + .5) * s.tw) * s.k, (s.y0 + (z + .5) * s.th) * s.k];
+          const p = new s.targetPosition.constructor(x * s.stepSize, s.floorY, z * s.stepSize).project(s.camera);
+          return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight];
+        };
+        for (const x of [-.5, size.x - .5]) for (const z of [-.5, size.z - .5]) {
+          const [px, py] = place(x, z);
           if (px < view.l || px > view.r || py < view.t || py > view.b) outside.push([x, z, Math.round(px), Math.round(py)]);
         }
         const small = [], covered = [], off = [];

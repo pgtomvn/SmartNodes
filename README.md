@@ -31,7 +31,7 @@ The camera is required: the game waits on a help screen until it can see a hand.
 
 The last level of each planet starts with a broken program to fix. Stars are saved in the browser on this computer.
 
-Press the globe to switch language. Add `?debug` to the address to see the tracked hand.
+Press the globe to switch language. Open the game with `?style=pixel` for the pixel-art look and `?style=toy` to go back; the browser remembers the choice. Add `?debug` to the address to see the tracked hand.
 
 ## Code map
 
@@ -46,6 +46,7 @@ Press the globe to switch language. Add `?debug` to the address to see the track
 | `js/themes.js` | Colours, light and decorations for each planet |
 | `js/toyDragon.js`, `js/motion.js` | Dragon animation and springs |
 | `js/toyKit.js`, `js/vinyl.js` | Every toy in the scenes, built from simple shapes; the glossy plastic material |
+| `js/style.js`, `js/pixel/`, `css/pixel.css` | The pixel-art look: 2D canvas scenes, sprites and icons drawn in code. Same rules, levels and controls |
 | `js/quality.js` | Lowers image quality on slow computers |
 | `js/handCursor.js`, `js/gesture.js`, `js/cameraGate.js` | Hand tracking, and the screen that requires a camera |
 | `js/i18n.js`, `js/sfx.js` | Interface text in both languages; sound effects made in code |
@@ -59,6 +60,7 @@ To add a level, add a map and an `answer` to `js/missions.js`. The tests check t
 ```bash
 npm test             # rules, levels, gestures, springs
 npm run test:e2e     # plays the game in a real Chrome with a simulated hand
+STYLE=pixel npm run test:e2e   # the same, in the pixel look
 ```
 
 The browser tests look for an installed Chrome or Edge; set `CHROME_BIN` if yours is elsewhere. Screenshots go to `.e2e-shots/`.

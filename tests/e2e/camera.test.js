@@ -2,6 +2,7 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { open } from "./browser.mjs";
 
+const STYLE = process.env.STYLE === "pixel" ? "pixel" : "toy";
 let page;
 before(async () => { page = await open("camera"); });
 after(() => page?.close());
@@ -9,7 +10,7 @@ const gate = "document.querySelector('.camera-gate.show')";
 const deny = (on) => page.evaluate(on ? "sessionStorage.denyCamera = 1" : "sessionStorage.removeItem('denyCamera')");
 
 test("trang chủ: chưa có camera thì chưa vào được", async () => {
-  await page.goto("index.html");
+  await page.goto(`index.html?style=${STYLE}`);
   await deny(true);
   await page.mouse("#camera-start");
   await page.until(`/cho phép/i.test(${gate}?.textContent)`, "hướng dẫn cho phép camera");

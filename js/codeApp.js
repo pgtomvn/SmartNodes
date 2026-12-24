@@ -1,6 +1,5 @@
 // js/codeApp.js - trang màn chơi: nối giao diện, luật chơi và cảnh 3D
 import { HandCursor } from "./handCursor.js";
-import { CodeScene } from "./codeScene.js";
 import { BlockSystem } from "./blockSystem.js";
 import { Program } from "./program.js";
 import { icon, setLabel } from "./icons.js";
@@ -10,6 +9,8 @@ import { LEVELS, levelFrom, nextLevel, randomLevel } from "./missions.js";
 import { runProgram } from "./programEngine.js";
 import { saveStars, starsFor } from "./progress.js";
 import { sfx } from "./sfx.js";
+
+const { CodeScene } = await import(document.documentElement.dataset.style === "pixel" ? "./pixel/codeScene.js" : "./codeScene.js");
 
 const SPEEDS = [{ label: "speed.normal", art: "cat", ms: 850 }, { label: "speed.fast", art: "rabbit", ms: 480 }, { label: "speed.slow", art: "turtle", ms: 1500 }];
 const QUICK = new Set(["yes", "no", "call"]); // rồng chỉ nghĩ, chưa đi: diễn nhanh hơn
