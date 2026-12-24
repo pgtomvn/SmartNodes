@@ -5,18 +5,24 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
+const MUTE_KEY = "smartnodes_muted";
+
 export class SpaceScene {
   constructor(opts = {}) {
     this.containerId = opts.containerId || "canvas-container";
     this.modelUrl = opts.modelUrl || "assets/models/main.glb";
     this.musicUrl = opts.musicUrl || null;
     this.showModel = opts.showModel ?? true;
+    this.modelSize = opts.modelSize ?? 35; // cạnh lớn nhất của model
+    this.modelY = opts.modelY ?? -31;      // cao độ của đáy model
+    this.background = opts.background ?? null;
 
     this.getHandState = typeof opts.getHandState === "function" ? opts.getHandState : () => null;
 
     this.CONFIG = {
       particleCount: opts.particleCount ?? 12000,
-      baseColor: new THREE.Color(opts.baseColor ?? "#00f0ff"),
+      particleRadius: opts.particleRadius ?? [20, 80],
+      starColors: (opts.starColors ?? [opts.baseColor ?? "#00f0ff"]).map((c) => new THREE.Color(c)),
       activeColor: new THREE.Color(opts.activeColor ?? "#ff0055"),
       bloomStrength: opts.bloomStrength ?? 1.5,
       bloomRadius: opts.bloomRadius ?? 0.5,
@@ -107,7 +113,8 @@ export class SpaceScene {
     if (!container) throw new Error(`Missing #${this.containerId} in HTML`);
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0x000000, 0.002);
+    this.scene.fog = new THREE.FogExp2(this.background ?? 0x000000, 0.002);
+    if (this.background !== null) this.scene.background = new THREE.Color(this.background);
 
     this.camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
     this.camera.position.z = 80;
@@ -157,13 +164,12 @@ export class SpaceScene {
     this.originalPositions = new Float32Array(this.CONFIG.particleCount * 3);
 
     const colors = new Float32Array(this.CONFIG.particleCount * 3);
-    const sizes = new Float32Array(this.CONFIG.particleCount);
-    const colorObj = new THREE.Color();
+    const [inner, outer] = this.CONFIG.particleRadius;
 
     for (let i = 0; i < this.CONFIG.particleCount; i++) {
       const i3 = i * 3;
 
-      const r = Math.random() * 60 + 20;
+      const r = Math.random() * (outer - inner) + inner;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
 
@@ -174,15 +180,12 @@ export class SpaceScene {
       this.positions[i3] = x; this.positions[i3 + 1] = y; this.positions[i3 + 2] = z;
       this.originalPositions[i3] = x; this.originalPositions[i3 + 1] = y; this.originalPositions[i3 + 2] = z;
 
-      colorObj.set(this.CONFIG.baseColor);
-      colors[i3] = colorObj.r; colors[i3 + 1] = colorObj.g; colors[i3 + 2] = colorObj.b;
-
-      sizes[i] = Math.random();
+      const star = this.CONFIG.starColors[i % this.CONFIG.starColors.length];
+      colors[i3] = star.r; colors[i3 + 1] = star.g; colors[i3 + 2] = star.b;
     }
 
     this.geometry.setAttribute("position", new THREE.BufferAttribute(this.positions, 3));
     this.geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    this.geometry.setAttribute("size", new THREE.BufferAttribute(sizes, 1));
 
     // sprite texture
     const canvas = document.createElement("canvas");
@@ -214,18 +217,17 @@ export class SpaceScene {
     this.gltfLoader.load(
       this.modelUrl,
       (gltf) => {
+        // Bọc model để gốc luôn nằm giữa đáy, dù file GLB đặt gốc ở đâu.
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+        model.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
+
         if (this.activeModel) this.modelGroup.remove(this.activeModel);
-        this.activeModel = gltf.scene;
-
-        const box = new THREE.Box3().setFromObject(this.activeModel);
-        const size = new THREE.Vector3();
-        box.getSize(size);
-
-        const maxDim = Math.max(size.x, size.y, size.z);
-        const scaleFactor = 35 / maxDim;
-
-        this.activeModel.scale.setScalar(scaleFactor);
-        this.activeModel.position.y = -10;
+        this.activeModel = new THREE.Group();
+        this.activeModel.add(model);
+        this.activeModel.scale.setScalar(this.modelSize / Math.max(size.x, size.y, size.z));
+        this.activeModel.position.y = this.modelY;
 
         this.activeModel.traverse((node) => {
           if (node.isMesh && node.material) {
@@ -249,6 +251,7 @@ export class SpaceScene {
     this.audioEl.loop = true;
     this.audioEl.src = this.musicUrl;
     this.audioEl.volume = 0.75;
+    this.audioEl.muted = localStorage.getItem(MUTE_KEY) === "1";
     // expose BGM for UI modules (ducking, etc.)
     window.__ENGSTUDIO_BGM__ = this.audioEl;
     window.dispatchEvent(new CustomEvent("engstudio:bgm", { detail: { audio: this.audioEl } }));
@@ -283,11 +286,18 @@ export class SpaceScene {
           window.dispatchEvent(new CustomEvent("engstudio:bgm", { detail: { audio: this.audioEl } }));
 
           document.removeEventListener("pointerdown", unlock, true);
+          document.removeEventListener("keydown", unlock, true);
         } catch {}
       };
       document.addEventListener("pointerdown", unlock, true);
       document.addEventListener("keydown", unlock, true);
     }
+  }
+
+  get muted() { return localStorage.getItem(MUTE_KEY) === "1"; }
+  set muted(on) {
+    localStorage.setItem(MUTE_KEY, on ? "1" : "0");
+    if (this.audioEl) this.audioEl.muted = on;
   }
 
   _onResize() {
@@ -296,6 +306,13 @@ export class SpaceScene {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.composer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  // Xoay và nhún theo nhạc. Cảnh nào đặt model theo toạ độ thì phải ghi đè hàm này.
+  _animateModel(step) {
+    this.modelGroup.rotation.y += 0.005 * step;
+    const s = 1 + this.bass * 0.2;
+    this.modelGroup.scale.lerp(this._tmpVec3.set(s, s, s), 0.1 * step);
   }
 
   // hook for subclass
@@ -326,14 +343,7 @@ export class SpaceScene {
       this.treble = (t / 78) / 255;
     }
 
-    // Model animation
-    if (this.activeModel) {
-      this.modelGroup.rotation.y += 0.005 * step;
-
-      const targetScale = 1 + this.bass * 0.2;
-      this._tmpVec3.set(targetScale, targetScale, targetScale);
-      this.modelGroup.scale.lerp(this._tmpVec3, 0.1 * step);
-    }
+    if (this.activeModel) this._animateModel(step);
 
     this._postUpdate(dt, step);
 
@@ -403,9 +413,10 @@ export class SpaceScene {
 
       if (!handOk || !isPinching) {
         const flash = this.treble * 0.5;
-        c[i3]     += (this.CONFIG.baseColor.r + flash - c[i3]) * 0.1 * step;
-        c[i3 + 1] += (this.CONFIG.baseColor.g + flash - c[i3 + 1]) * 0.1 * step;
-        c[i3 + 2] += (this.CONFIG.baseColor.b + flash - c[i3 + 2]) * 0.1 * step;
+        const star = this.CONFIG.starColors[i % this.CONFIG.starColors.length];
+        c[i3]     += (star.r + flash - c[i3]) * 0.1 * step;
+        c[i3 + 1] += (star.g + flash - c[i3 + 1]) * 0.1 * step;
+        c[i3 + 2] += (star.b + flash - c[i3 + 2]) * 0.1 * step;
       }
     }
 

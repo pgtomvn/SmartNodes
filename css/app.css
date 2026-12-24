@@ -1,0 +1,182 @@
+/* Giao diện chung của trang chủ và Code Blocks: đồ chơi ấm áp trong không gian. */
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap');
+
+:root {
+  --space: #1b1840;
+  --panel: rgba(43, 38, 100, 0.88);
+  --line: rgba(255, 255, 255, 0.14);
+  --text: #fffaf2;
+  --soft: #cfc9f2;
+  --coral: #ff7a4d;
+  --sun: #ffd166;
+  --teal: #3ddbd9;
+  --mint: #7be495;
+  --ink: #2a2150;
+  --title: 'Baloo 2', sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0; overflow: hidden; user-select: none;
+  background: var(--space); color: var(--text);
+  font: 500 16px/1.45 'Be Vietnam Pro', sans-serif;
+}
+h1, h2, p { margin: 0; }
+h1, h2, .btn, .code-block { font-family: var(--title); }
+
+#canvas-container { position: fixed; inset: 0; z-index: 1; }
+
+/* ---------- nút và panel ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 60px; padding: 8px 20px;
+  border: 0; border-radius: 20px;
+  background: #4a4299; color: var(--text);
+  font-size: 19px; font-weight: 700; text-decoration: none; cursor: pointer;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.28);
+  transition: transform .12s, filter .12s;
+}
+.btn.primary { background: var(--coral); color: var(--ink); }
+.btn.huge { min-height: 96px; padding: 12px 52px; font-size: 32px; border-radius: 32px; }
+.btn.round { width: 60px; padding: 0; font-size: 24px; }
+.btn:hover, .btn.vhover { transform: translateY(-2px) scale(1.03); filter: brightness(1.12); }
+.btn:focus-visible { outline: 4px solid var(--teal); outline-offset: 3px; }
+.btn[aria-pressed="true"] { background: var(--mint); color: var(--ink); }
+
+.panel { background: var(--panel); border: 2px solid var(--line); border-radius: 26px; }
+
+/* ---------- con trỏ tay ---------- */
+#virtual-cursor {
+  position: fixed; z-index: 100; display: none; pointer-events: none;
+  width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border: 5px solid var(--sun); border-radius: 50%;
+  background: rgba(255, 209, 102, 0.22); box-shadow: 0 0 0 3px rgba(27, 24, 64, 0.65);
+  transition: scale .1s, background .1s;
+}
+#virtual-cursor.clicking { scale: 0.7; background: var(--sun); }
+
+#output-canvas { position: fixed; inset: 0; z-index: 90; pointer-events: none; transform: scaleX(-1); display: none; }
+body.debug #output-canvas { display: block; }
+
+/* ---------- camera ---------- */
+.camera-box { display: grid; gap: 8px; }
+#video-feed {
+  width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transform: scaleX(-1);
+  border: 3px solid var(--line); border-radius: 20px; background: #100e2b;
+}
+.hand-status { font-size: 16px; font-weight: 600; line-height: 1.3; min-height: 63px; text-align: center; }
+
+.camera-gate {
+  position: fixed; inset: 0; z-index: 80; display: none; place-items: center; padding: 24px;
+  background: rgba(20, 17, 52, 0.86);
+}
+.camera-gate.show { display: grid; }
+.gate-card, .win-card {
+  width: min(560px, 100%); padding: 36px; text-align: center;
+  display: grid; gap: 14px; justify-items: center;
+  background: #322c78; border: 3px solid var(--line); border-radius: 36px;
+}
+.gate-card h2, .win-card h2 { font-size: 34px; line-height: 1.15; }
+.gate-card p, .win-card p { font-size: 18px; color: var(--soft); }
+.gate-icon { font-size: 68px; line-height: 1; }
+.camera-gate.busy .gate-icon { animation: wave 1s ease-in-out infinite alternate; }
+@keyframes wave { from { rotate: -14deg; } to { rotate: 14deg; } }
+
+/* ---------- trang chủ ---------- */
+.home-ui {
+  position: fixed; inset: 0; z-index: 10; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: 6vh 24px 7vh; text-align: center; transition: opacity .4s;
+}
+.home-ui h1 { font-size: clamp(52px, 8vw, 96px); font-weight: 800; line-height: 1; color: var(--sun); }
+.tagline { font-size: 22px; margin-top: 8px; margin-bottom: auto; }
+.home-ui .btn { pointer-events: auto; }
+.home .camera-box { position: fixed; right: 20px; bottom: 20px; z-index: 11; width: 210px; }
+.leaving .home-ui { opacity: 0; }
+
+/* ---------- Code Blocks ---------- */
+.game {
+  position: fixed; inset: 0; z-index: 10; pointer-events: none;
+  display: grid; gap: 12px; padding: 12px;
+  grid-template: "head head head" auto "palette view side" minmax(0, 1fr) "dock dock dock" auto / 280px minmax(0, 1fr) 184px;
+}
+.game > .panel, .side > * { pointer-events: auto; }
+
+.game-head { grid-area: head; display: flex; align-items: center; gap: 18px; padding: 8px 14px; }
+.mission { flex: 1; min-width: 0; }
+.mission h1 { font-size: 24px; line-height: 1.2; color: var(--sun); }
+.mission p { font-size: 16px; line-height: 1.35; }
+#level-list { display: flex; gap: 12px; }
+.level-pip {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  background: #4a4299; color: var(--text); font: 700 22px var(--title); text-decoration: none;
+}
+.level-pip[aria-current], .level-pip.vhover { background: var(--sun); color: var(--ink); }
+
+.palette { grid-area: palette; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; min-height: 0; }
+.palette h2 { font-size: 20px; line-height: 1.2; }
+.palette-content { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(58px, 104px); gap: 10px; }
+
+.code-block {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 18px; background: var(--block); color: var(--ink);
+  font-size: 17px; font-weight: 700; line-height: 1.1; text-align: center; cursor: grab;
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.16), 0 3px 0 rgba(0, 0, 0, 0.25);
+  transition: transform .12s, filter .12s;
+}
+.code-block.vhover { transform: scale(1.05); filter: brightness(1.1); }
+.block-icon { font-size: 24px; line-height: 1.1; }
+.code-block.ghost { position: fixed; left: -60px; top: -42px; z-index: 95; width: 120px; height: 84px; pointer-events: none; transform: rotate(-4deg) scale(1.05); }
+
+#viewport-3d { grid-area: view; position: relative; }
+#game-message {
+  position: absolute; left: 50%; bottom: 10px; translate: -50%; width: max-content; max-width: 100%;
+  padding: 10px 20px; border-radius: 18px; background: var(--sun); color: var(--ink); font-size: 18px; font-weight: 600; text-align: center;
+}
+#game-message:empty { display: none; }
+
+.side { grid-area: side; display: flex; flex-direction: column; gap: 12px; }
+.side .btn { font-size: 17px; padding: 8px; }
+
+.dock { grid-area: dock; display: flex; align-items: stretch; gap: 14px; padding: 12px 14px; }
+.sequence-slots { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); grid-auto-rows: 80px; gap: 10px; align-content: center; }
+.cmd-slot {
+  position: relative; display: grid; border: 3px dashed rgba(255, 255, 255, 0.28); border-radius: 20px;
+  transition: scale .12s, border-color .12s, background .12s;
+}
+.cmd-slot::before { content: attr(data-number); position: absolute; inset: 0; display: grid; place-items: center; font: 700 24px var(--title); color: rgba(255, 255, 255, 0.28); }
+.cmd-slot .code-block { position: relative; font-size: 16px; }
+.cmd-slot.drag-hover { scale: 1.06; border-color: var(--teal); background: rgba(61, 219, 217, 0.2); }
+.cmd-slot.running { border: 3px solid #fff; scale: 1.08; }
+.cmd-slot.bumped { border-color: #ff5c7a; animation: shake .35s; }
+@keyframes shake { 25% { translate: -6px; } 50% { translate: 6px; } 75% { translate: -4px; } }
+
+#trash-zone {
+  flex: 0 0 96px; display: grid; place-content: center; justify-items: center;
+  border: 3px dashed rgba(255, 122, 77, 0.6); border-radius: 22px; font-size: 16px; font-weight: 600;
+  transition: scale .12s, background .12s;
+}
+#trash-zone span { font-size: 30px; line-height: 1.2; }
+#trash-zone.drag-hover { scale: 1.06; background: rgba(255, 122, 77, 0.35); }
+.run-buttons { flex: 0 0 158px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+
+#mission-overlay { position: fixed; inset: 0; z-index: 70; display: none; place-items: center; padding: 24px; background: rgba(20, 17, 52, 0.6); }
+#mission-overlay.show { display: grid; }
+.win-card { background: #fff3dc; border-color: var(--sun); color: var(--ink); }
+.win-card p { color: #5a4f86; }
+.win-stars { font-size: 52px; line-height: 1; }
+.win-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 8px; }
+.win-actions .btn:not(.primary) { background: #d9d0f7; color: var(--ink); }
+
+@media (max-width: 1180px) {
+  .game { grid-template-columns: 250px minmax(0, 1fr) 164px; }
+  .sequence-slots { grid-auto-rows: 66px; }
+  .code-block { font-size: 16px; }
+  .block-icon { font-size: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; transition: none !important; }
+}

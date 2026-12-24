@@ -1,9 +1,29 @@
 // js/handCursor.js
+// Camera + MediaPipe -> con trỏ ảo. Mọi trang dùng chung file này.
+import { isFist, isPinching } from "./gesture.js";
+
+const MP_HANDS = "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/";
+const MP_DRAWING = "https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js";
+const FIRST_RESULT_TIMEOUT = 40_000;
+const LOST_GRACE_MS = 350; // mất dấu tay ngắn hơn mức này thì coi như tay vẫn còn
+
+const named = (name, message = name) => Object.assign(new Error(message), { name });
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const deadzone = (curr, next, dz) => (Math.abs(next - curr) < dz ? curr : next);
+
+function loadScript(src) {
+  return new Promise((ok, fail) => {
+    const s = Object.assign(document.createElement("script"), { src, crossOrigin: "anonymous", onload: ok });
+    s.onerror = () => { s.remove(); fail(named("TrackerLoadError", `Không tải được ${src}`)); };
+    document.head.appendChild(s);
+  });
+}
+
 export const HandCursor = (() => {
   const state = {
     started: false,
     isHandDetected: false,
-    lastHandLabel: "",
     controlHand: null,
 
     cursorX: window.innerWidth / 2,
@@ -12,18 +32,15 @@ export const HandCursor = (() => {
     targetY: window.innerHeight / 2,
 
     isPinching: false,
-    isClicking: false,
 
-    // ✅ NEW: dùng cho SpaceScene particles
-    hand3D: null,     // {x,y,z}
-    isFist: false,    // nắm tay (black hole mode)
+    // dùng cho các hạt trong SpaceScene
+    hand3D: null,
+    isFist: false,
   };
 
   let cfg = {
     mirrorX: true,
     controlHandUser: "Right",
-    mpVersion: "0.4.1675469240",
-
     maxNumHands: 2,
     modelComplexity: 0,
     minDetectionConfidence: 0.7,
@@ -31,54 +48,27 @@ export const HandCursor = (() => {
 
     smoothing: 0.28,
     deadzonePx: 2,
-    pinchThreshold: 0.05,
 
-    // ✅ NEW: giống index
-    fistThreshold: 0.25,      // giống FIST_THRESHOLD ở index
-    handAnchorIndex: 9,       // giống index dùng landmark 9
+    handAnchorIndex: 9,
     hand3DScaleX: 180,
     hand3DScaleY: 120,
 
     showPreview: true,
-    previewShowClass: "show",
-
-    debugDraw: true,
-
+    debugDraw: false,
     hoverSelectors: [".tile", ".back-btn", "button", "a"],
-    vhoverClass: "vhover",
 
-    videoId: "video-feed",
-    cursorId: "virtual-cursor",
-    debugCanvasId: "output-canvas",
-    statusElId: "track-display",
-
-    enablePinchClick: true,
-
-    // chống rung pinch
-    pinchOnThreshold: 0.05,
-    pinchOffThreshold: 0.065,
+    onLost: null, // gọi khi camera hoặc bộ nhận tay ngừng giữa chừng
   };
 
   let videoEl, cursorEl, debugCanvas, debugCtx, statusEl;
-  let hands = null;
-  let stream = null;
-  let busy = false;
-  let rafId = 0;
-  let lastHoverEl = null;
-  let fatal = false;
+  let hands = null, stream = null, lastHoverEl = null;
+  let session = 0;       // tăng mỗi lần bật hoặc tắt, để vòng lặp cũ tự dừng
+  let lastSeen = 0;
+  let starting = null;   // { ok, fail } trong lúc chờ khung hình đầu tiên
 
-  function desiredMediapipeLabel() {
-    if (!cfg.mirrorX) return cfg.controlHandUser;
-    return cfg.controlHandUser === "Right" ? "Left" : "Right";
-  }
-
-  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const applyDeadzone = (curr, next, dz) => (Math.abs(next - curr) < dz ? curr : next);
-
-  function setStatus(text, color = "#00ff88") {
+  function setStatus(text, color) {
     if (!statusEl) return;
-    statusEl.innerText = text;
+    statusEl.textContent = text;
     statusEl.style.color = color;
   }
 
@@ -89,286 +79,192 @@ export const HandCursor = (() => {
   }
 
   function drawDebug(results) {
-    if (!cfg.debugDraw) return;
-    if (!debugCtx || !debugCanvas) return;
-    if (typeof drawConnectors !== "function" || typeof drawLandmarks !== "function") return;
-
-    debugCtx.save();
+    if (!cfg.debugDraw || !debugCtx || typeof drawConnectors !== "function") return;
     debugCtx.clearRect(0, 0, debugCanvas.width, debugCanvas.height);
-
-    const lms = results.multiHandLandmarks ?? [];
-    for (const landmarks of lms) {
+    for (const landmarks of results.multiHandLandmarks ?? []) {
       drawConnectors(debugCtx, landmarks, HAND_CONNECTIONS, { lineWidth: 2 });
       drawLandmarks(debugCtx, landmarks, { lineWidth: 1 });
     }
-    debugCtx.restore();
   }
 
-  function closestMatch(el) {
-    if (!el) return null;
-    const sel = cfg.hoverSelectors.join(",");
-    return el.closest?.(sel) || null;
+  function hover(el) {
+    if (lastHoverEl === el) return;
+    lastHoverEl?.classList.remove("vhover");
+    el?.classList.add("vhover");
+    lastHoverEl = el;
   }
 
-  function updateVHover(x, y) {
-    if (!cursorEl || cursorEl.style.display === "none") return;
-
-    cursorEl.style.visibility = "hidden";
+  function click(x, y) {
     const raw = document.elementFromPoint(x, y);
-    cursorEl.style.visibility = "visible";
-
-    const hit = closestMatch(raw);
-
-    if (lastHoverEl && lastHoverEl !== hit) lastHoverEl.classList.remove(cfg.vhoverClass);
-    if (hit) {
-      hit.classList.add(cfg.vhoverClass);
-      lastHoverEl = hit;
-    } else {
-      lastHoverEl = null;
-    }
-  }
-
-  function pickClickableTarget(x, y) {
-    cursorEl.style.visibility = "hidden";
-    const raw = document.elementFromPoint(x, y);
-    cursorEl.style.visibility = "visible";
-    if (!raw) return null;
-
-    return raw.closest?.("button,a,.tile,.back-btn") || closestMatch(raw) || raw;
-  }
-
-  function triggerVirtualClick(x, y) {
-    const target = pickClickableTarget(x, y);
+    const target = raw?.closest("button,a,.tile,.back-btn") || raw;
     if (!target) return;
-
     const opts = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y };
-    target.dispatchEvent(new MouseEvent("mousedown", opts));
-    target.dispatchEvent(new MouseEvent("mouseup", opts));
-    target.dispatchEvent(new MouseEvent("click", opts));
+    for (const type of ["mousedown", "mouseup", "click"]) target.dispatchEvent(new MouseEvent(type, opts));
     target.focus?.();
   }
 
-  function onResults(results) {
-    const lms = results.multiHandLandmarks ?? [];
-    const handed = results.multiHandedness ?? [];
-
+  function releaseHand() {
     state.controlHand = null;
     state.isHandDetected = false;
-    state.lastHandLabel = "";
-    state.hand3D = null;     // ✅ reset
-    state.isFist = false;    // ✅ reset
+    state.isPinching = false;
+    state.hand3D = null;
+    state.isFist = false;
+    cursorEl?.classList.remove("clicking");
+    if (cursorEl) cursorEl.style.display = "none";
+    hover(null);
+  }
 
-    if (lms.length > 0) {
-      const want = desiredMediapipeLabel();
-      let idx = handed.findIndex((h) => (h.classification?.[0]?.label || "") === want);
-      if (idx === -1) idx = 0;
+  // MediaPipe tính nhãn trên ảnh chưa lật, nên tay phải của người chơi mang nhãn "Left".
+  function pickHand(results) {
+    const list = results.multiHandLandmarks ?? [], labels = results.multiHandedness ?? [];
+    const other = { Right: "Left", Left: "Right" };
+    const want = cfg.mirrorX ? other[cfg.controlHandUser] : cfg.controlHandUser;
+    const i = labels.findIndex((h) => h.classification?.[0]?.label === want);
+    return list[Math.max(i, 0)] ?? null;
+  }
 
-      state.controlHand = lms[idx] ?? null;
-      state.isHandDetected = !!state.controlHand;
-      state.lastHandLabel = handed[idx]?.classification?.[0]?.label || "Unknown";
-    }
+  function onResults(results) {
+    starting?.ok();
+    drawDebug(results);
 
-    if (!state.isHandDetected || !state.controlHand) {
-      if (cursorEl) cursorEl.style.display = "none";
-      setStatus("NO HAND", "#aaa");
-      drawDebug(results);
+    const h = pickHand(results);
+    const now = performance.now();
+    if (!h) {
+      if (state.isHandDetected && now - lastSeen < LOST_GRACE_MS) return;
+      releaseHand();
+      setStatus("Đưa tay phải lên trước camera", "#FFD166");
       return;
     }
+    lastSeen = now;
+    state.controlHand = h;
+    state.isHandDetected = true;
 
-    const h = state.controlHand;
-
-    // ✅ NEW: hand3D giống index (landmark 9)
-    const anchor = h[cfg.handAnchorIndex] || h[9] || h[0];
-    const normX = cfg.mirrorX ? (0.5 - anchor.x) : (anchor.x - 0.5);
-    const normY = (0.5 - anchor.y);
+    const anchor = h[cfg.handAnchorIndex];
     state.hand3D = {
-      x: normX * cfg.hand3DScaleX,
-      y: normY * cfg.hand3DScaleY,
+      x: (cfg.mirrorX ? 0.5 - anchor.x : anchor.x - 0.5) * cfg.hand3DScaleX,
+      y: (0.5 - anchor.y) * cfg.hand3DScaleY,
       z: 0,
     };
 
-    // ✅ NEW: fist detection giống index (12 ↔ 0)
-    const dFist = Math.hypot(h[12].x - h[0].x, h[12].y - h[0].y);
-    state.isFist = dFist < cfg.fistThreshold;
+    const video = { width: videoEl.videoWidth || 640, height: videoEl.videoHeight || 480 };
+    state.isFist = isFist(h, video);
 
-    // cursor mapping (landmark 8)
-    const rawX = (cfg.mirrorX ? (1 - h[8].x) : h[8].x) * window.innerWidth;
-    const rawY = h[8].y * window.innerHeight;
-
-    const clampedX = clamp(rawX, 0, window.innerWidth);
-    const clampedY = clamp(rawY, 0, window.innerHeight);
-
-    state.targetX = applyDeadzone(state.targetX, clampedX, cfg.deadzonePx);
-    state.targetY = applyDeadzone(state.targetY, clampedY, cfg.deadzonePx);
-
+    const rawX = (cfg.mirrorX ? 1 - h[8].x : h[8].x) * window.innerWidth;
+    state.targetX = deadzone(state.targetX, clamp(rawX, 0, window.innerWidth), cfg.deadzonePx);
+    state.targetY = deadzone(state.targetY, clamp(h[8].y * window.innerHeight, 0, window.innerHeight), cfg.deadzonePx);
     state.cursorX = lerp(state.cursorX, state.targetX, cfg.smoothing);
     state.cursorY = lerp(state.cursorY, state.targetY, cfg.smoothing);
 
-    if (cursorEl) {
-      cursorEl.style.left = `${state.cursorX}px`;
-      cursorEl.style.top = `${state.cursorY}px`;
-      cursorEl.style.display = "block";
-    }
+    cursorEl.style.left = `${state.cursorX}px`;
+    cursorEl.style.top = `${state.cursorY}px`;
+    cursorEl.style.display = "block";
+    hover(document.elementFromPoint(state.cursorX, state.cursorY)?.closest(cfg.hoverSelectors.join(",")) ?? null);
 
-    updateVHover(state.cursorX, state.cursorY);
+    const was = state.isPinching;
+    state.isPinching = isPinching(h, video, was);
+    cursorEl.classList.toggle("clicking", state.isPinching);
+    if (state.isPinching && !was) click(state.cursorX, state.cursorY);
 
-    // pinch
-    const dPinch = Math.hypot(h[8].x - h[4].x, h[8].y - h[4].y);
-    state.isPinching = dPinch < cfg.pinchThreshold;
-
-    if (state.isPinching) {
-      cursorEl?.classList.add("clicking");
-      if (!state.isClicking) {
-        state.isClicking = true;
-        triggerVirtualClick(state.cursorX, state.cursorY);
-      }
-    } else {
-      cursorEl?.classList.remove("clicking");
-      state.isClicking = false;
-    }
-
-    // ✅ Status giống index vibe
-    if (state.isFist) setStatus(`MODE: BLACK HOLE (mp:${state.lastHandLabel})`, "#ff0055");
-    else if (state.isPinching) setStatus(`MODE: INTERACT / CLICK (mp:${state.lastHandLabel})`, "#ffff00");
-    else setStatus(`MODE: HOVER (mp:${state.lastHandLabel})`, "#00ff88");
-
-    drawDebug(results);
+    setStatus(state.isPinching ? "Đang giữ" : "Đã thấy tay. Chụm ngón cái và ngón trỏ để bấm", "#7BE495");
   }
 
-  async function waitVideoReady() {
-    if (!videoEl) return;
-    if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) return;
-    await new Promise((res) => {
-      const done = () => {
-        videoEl.removeEventListener("loadeddata", done);
-        videoEl.removeEventListener("loadedmetadata", done);
-        res();
-      };
-      videoEl.addEventListener("loadeddata", done, { once: true });
-      videoEl.addEventListener("loadedmetadata", done, { once: true });
-    });
-  }
-
-  async function preflightAssets(base) {
-    const mustHave = ["hands_solution_packed_assets.data", "hands_solution_simd_wasm_bin.wasm"];
-    for (const f of mustHave) {
-      try {
-        const r = await fetch(base + f, { method: "HEAD", cache: "no-store" });
-        if (!r.ok) throw new Error("bad status");
-      } catch (e) {
-        setStatus(`MP ASSET FAIL: ${f}`, "#ff0055");
-        fatal = true;
-        throw e;
-      }
-    }
-  }
-
-  async function start(options = {}) {
-    if (state.started) return;
-    cfg = { ...cfg, ...options };
-
-    videoEl = document.getElementById(cfg.videoId);
-    cursorEl = document.getElementById(cfg.cursorId);
-    debugCanvas = document.getElementById(cfg.debugCanvasId);
-    debugCtx = debugCanvas ? debugCanvas.getContext("2d") : null;
-    statusEl = document.getElementById(cfg.statusElId);
-
-    if (!videoEl || !cursorEl) throw new Error("Missing #video-feed or #virtual-cursor.");
-
-    resizeDebugCanvas();
-    window.addEventListener("resize", resizeDebugCanvas);
-
-    if (cfg.showPreview) videoEl.classList.add(cfg.previewShowClass);
-    videoEl.style.pointerEvents = "none";
-
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: 640, height: 480 },
-      audio: false,
-    });
-
+  async function openCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) throw named("InsecureContextError");
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    stream.getVideoTracks()[0].addEventListener("ended", () => lose(named("CameraLostError")));
     videoEl.srcObject = stream;
     videoEl.muted = true;
     videoEl.playsInline = true;
     await videoEl.play();
-    await waitVideoReady();
+  }
 
-    const base = `https://cdn.jsdelivr.net/npm/@mediapipe/hands@${cfg.mpVersion}/`;
-    await preflightAssets(base);
+  async function openTracker() {
+    for (const f of ["hands_solution_packed_assets.data", "hands_solution_simd_wasm_bin.wasm"]) {
+      const ok = await fetch(MP_HANDS + f, { method: "HEAD" }).then((r) => r.ok, () => false);
+      if (!ok) throw named("TrackerLoadError", `Không tải được ${f}`);
+    }
+    if (typeof window.Hands !== "function") await loadScript(`${MP_HANDS}hands.js`);
+    if (cfg.debugDraw && typeof window.drawConnectors !== "function") await loadScript(MP_DRAWING);
 
-    hands = new Hands({ locateFile: (file) => base + file });
-
+    hands = new window.Hands({ locateFile: (file) => MP_HANDS + file });
     hands.setOptions({
       maxNumHands: cfg.maxNumHands,
       modelComplexity: cfg.modelComplexity,
       minDetectionConfidence: cfg.minDetectionConfidence,
       minTrackingConfidence: cfg.minTrackingConfidence,
     });
-
     hands.onResults(onResults);
+  }
 
-    state.started = true;
-    setStatus("CAMERA ON - SHOW RIGHT HAND", "#00ff88");
+  async function pump(mine) {
+    if (mine !== session) return;
+    try {
+      await hands.send({ image: videoEl });
+    } catch (e) {
+      console.error("Nhận tay bị lỗi:", e);
+      if (mine === session) lose(named("TrackerLoadError", e?.message));
+      return;
+    }
+    if (mine !== session) return;
+    if (videoEl.requestVideoFrameCallback) videoEl.requestVideoFrameCallback(() => pump(mine));
+    else requestAnimationFrame(() => pump(mine));
+  }
 
-    const loop = async () => {
-      if (!state.started || !hands || !videoEl || fatal) return;
+  function lose(error) {
+    if (starting) return starting.fail(error);
+    if (!state.started) return;
+    const { onLost } = cfg;
+    stop();
+    onLost?.(error);
+  }
 
-      if (videoEl.requestVideoFrameCallback) {
-        videoEl.requestVideoFrameCallback(async () => {
-          if (!state.started || busy || fatal) return loop();
-          busy = true;
-          try {
-            await hands.send({ image: videoEl });
-          } catch (e) {
-            console.error("hands.send failed:", e);
-            setStatus("MEDIAPIPE ERROR", "#ff0055");
-            fatal = true;
-          } finally {
-            busy = false;
-            loop();
-          }
-        });
-      } else {
-        rafId = requestAnimationFrame(loop);
-        if (busy || fatal) return;
-        busy = true;
-        try {
-          await hands.send({ image: videoEl });
-        } catch (e) {
-          console.error("hands.send failed:", e);
-          setStatus("MEDIAPIPE ERROR", "#ff0055");
-          fatal = true;
-        } finally {
-          busy = false;
-        }
-      }
-    };
+  // Hoàn tất khi MediaPipe đã xử lý xong khung hình đầu tiên. Lỗi thì dọn sạch để gọi lại được.
+  async function start(options = {}) {
+    if (state.started) return;
+    cfg = { ...cfg, ...options };
 
-    loop();
+    videoEl = document.getElementById("video-feed");
+    cursorEl = document.getElementById("virtual-cursor");
+    statusEl = document.getElementById("track-display");
+    debugCanvas = document.getElementById("output-canvas");
+    debugCtx = debugCanvas?.getContext("2d") ?? null;
+    if (!videoEl || !cursorEl) throw new Error("Thiếu #video-feed hoặc #virtual-cursor.");
+    resizeDebugCanvas();
+    window.addEventListener("resize", resizeDebugCanvas);
+
+    const mine = ++session;
+    let timer;
+    try {
+      await openCamera();
+      await openTracker();
+      state.started = true;
+      videoEl.classList.toggle("show", cfg.showPreview);
+      const ready = new Promise((ok, fail) => {
+        starting = { ok, fail };
+        timer = setTimeout(() => fail(named("TrackerLoadError", "Bộ nhận tay không phản hồi")), FIRST_RESULT_TIMEOUT);
+      });
+      pump(mine);
+      await ready;
+    } catch (e) {
+      stop();
+      throw e;
+    } finally {
+      clearTimeout(timer);
+      starting = null;
+    }
   }
 
   function stop() {
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = 0;
-
-    if (stream) {
-      for (const t of stream.getTracks()) t.stop();
-      stream = null;
-    }
-
-    fatal = false;
+    session++;
+    window.removeEventListener("resize", resizeDebugCanvas);
+    for (const t of stream?.getTracks() ?? []) t.stop();
+    stream = null;
+    hands = null;
     state.started = false;
-    state.isHandDetected = false;
-    state.controlHand = null;
-    state.hand3D = null;
-    state.isFist = false;
-
-    if (cursorEl) cursorEl.style.display = "none";
-    if (videoEl) videoEl.classList.remove(cfg.previewShowClass);
-
-    if (lastHoverEl) lastHoverEl.classList.remove(cfg.vhoverClass);
-    lastHoverEl = null;
-
-    setStatus("STOPPED", "#aaa");
+    videoEl?.classList.remove("show");
+    if (videoEl) videoEl.srcObject = null;
+    releaseHand();
+    setStatus("Camera đang tắt", "#aaa");
   }
 
   return { state, start, stop };

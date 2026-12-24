@@ -1,306 +1,111 @@
+// js/blockSystem.js
+// Kho khối, các ô lệnh và thao tác kéo thả bằng tay.
 import { HandCursor } from "./handCursor.js";
 
+const DROP_MARGIN = 28; // tay hay rung, nên thả gần ô cũng tính
+
 export class BlockSystem {
-  constructor(scene, opts = {}) {
-    this.scene = scene;
-    this.mission = opts.mission;
-    this.level = opts.level || 1;
+  // onEdit: gọi khi người chơi bắt đầu thay đổi chương trình.
+  constructor(mission, { onEdit } = {}) {
+    this.onEdit = onEdit;
+    this.types = new Map(mission.blocks.map((b) => [b.id, b]));
+    this.commands = Array(mission.slotCount).fill(null); // nguồn dữ liệu duy nhất của chương trình
+    this.dragging = null; // { cmd, from, ghost }
+    this.wasPinching = false;
 
-    this.slots = [];
-    this.commandSequence = [];
-
-    this.dragging = null;
-    this.ghostEl = null;
-    this.isPinching = false;
-
-    
-    this.hoverSlotIndex = null;
-    this.hoverTrash = false;
-
-    this.slotRects = [];
-    this._needsRectRefresh = true;
-
-    this.readoutEl = document.getElementById("sequence-readout");
-    this.trashEl = document.getElementById("trash-zone");
-
-    this.searchEl = document.getElementById("block-search");
-    this.loopToggle = document.getElementById("loop-toggle");
-    this.speedRange = document.getElementById("speed-range");
-    this.speedVal = document.getElementById("speed-val");
-
-    this.intervalMs = 1000;
-    this.loop = false;
-
-    this._initUI();
-    this._bindUI();
-
-    this._loop = this._loop.bind(this);
-    requestAnimationFrame(this._loop);
-  }
-
-  _initUI() {
-    this.blockTypes = this.mission?.blocks || [];
-
-    this.paletteContainer = document.querySelector(".palette-content");
-    this._renderPalette("");
-
-    const slotCount = this.mission?.slotCount ?? 8;
-    this.commandSequence = Array(slotCount).fill(null);
-
-    const slotContainer = document.querySelector(".sequence-slots");
-    slotContainer.innerHTML = "";
-    this.slots = [];
-    for (let i = 0; i < slotCount; i++) {
-      const slot = document.createElement("div");
-      slot.className = "cmd-slot";
+    this.trash = document.getElementById("trash-zone");
+    document.querySelector(".palette-content").replaceChildren(...mission.blocks.map((b) => this._block(b.id)));
+    this.slots = this.commands.map((_, i) => {
+      const slot = Object.assign(document.createElement("div"), { className: "cmd-slot" });
       slot.dataset.index = i;
-      slotContainer.appendChild(slot);
-      this.slots.push(slot);
-    }
-
-    document.getElementById("btn-run")?.addEventListener("click", () => this.runSequence());
-    document.getElementById("btn-clear")?.addEventListener("click", () => this.clearSequence());
-
-    this._syncReadout();
-    this._needsRectRefresh = true;
-  }
-
-  _bindUI() {
-    const markRectsDirty = () => (this._needsRectRefresh = true);
-    window.addEventListener("resize", markRectsDirty);
-    document.addEventListener("scroll", markRectsDirty, true);
-
-    this.searchEl?.addEventListener("input", () => {
-      this._renderPalette(this.searchEl.value || "");
-      this._needsRectRefresh = true;
+      slot.dataset.number = i + 1;
+      return slot;
     });
+    document.querySelector(".sequence-slots").replaceChildren(...this.slots);
 
-    this.loopToggle?.addEventListener("change", () => {
-      this.loop = !!this.loopToggle.checked;
-    });
-
-    const updateSpeed = () => {
-      const v = parseFloat(this.speedRange?.value || "1");
-      this.speedVal.textContent = `${v.toFixed(2)}x`;
-      this.intervalMs = Math.round(1000 / v);
-    };
-    this.speedRange?.addEventListener("input", updateSpeed);
-    updateSpeed();
+    const loop = () => { requestAnimationFrame(loop); this._tick(); };
+    requestAnimationFrame(loop);
   }
 
-  _renderPalette(q) {
-    if (!this.paletteContainer) return;
-    const query = (q || "").trim().toLowerCase();
-
-    const filtered = !query
-      ? this.blockTypes
-      : this.blockTypes.filter(b => {
-          const hay = `${b.id} ${b.label} ${(b.tags || []).join(" ")}`.toLowerCase();
-          return hay.includes(query);
-        });
-
-    this.paletteContainer.innerHTML = "";
-    filtered.forEach(type => {
-      const el = document.createElement("div");
-      el.className = "code-block";
-      el.dataset.cmd = type.id;
-      el.style.borderColor = type.color;
-      el.innerHTML =
-        `<span class="block-icon">${type.label.split(" ")[0]}</span>
-         <span class="block-label">${type.label.split(" ").slice(1).join(" ")}</span>`;
-      this.paletteContainer.appendChild(el);
-    });
+  _block(id) {
+    const { icon, label, color } = this.types.get(id);
+    const el = Object.assign(document.createElement("div"), { className: "code-block" });
+    el.dataset.cmd = id;
+    el.style.setProperty("--block", color);
+    el.append(Object.assign(document.createElement("span"), { className: "block-icon", textContent: icon }),
+      Object.assign(document.createElement("span"), { className: "block-label", textContent: label }));
+    return el;
   }
 
-  _cacheSlotRects() {
-    this.slotRects = this.slots.map(s => {
-      const r = s.getBoundingClientRect();
-      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-    });
-    this._needsRectRefresh = false;
+  // Mọi thay đổi đều đi qua đây, nên ô lệnh trên màn hình luôn khớp với chương trình sẽ chạy.
+  _set(index, cmd) {
+    this.commands[index] = cmd;
+    this.slots[index].replaceChildren(...(cmd ? [this._block(cmd)] : []));
   }
 
-  _getSlotIndexAt(x, y) {
-    for (let i = 0; i < this.slotRects.length; i++) {
-      const r = this.slotRects[i];
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return i;
-    }
-    return null;
+  clear() { this._cancel(); this.commands.forEach((_, i) => this._set(i, null)); }
+
+  highlight(index, type) {
+    this.slots.forEach((s, i) => { s.classList.toggle("running", i === index); s.classList.toggle("bumped", i === index && type === "blocked"); });
   }
 
-  _getTrashHover(x, y) {
-    if (!this.trashEl) return false;
-    const r = this.trashEl.getBoundingClientRect();
-    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-  }
+  _tick() {
+    const s = HandCursor.state;
+    if (!s.isHandDetected) { this._cancel(); this.wasPinching = false; return; }
+    const { cursorX: x, cursorY: y, isPinching } = s;
+    if (isPinching && !this.wasPinching) this._grab(x, y);
+    else if (!isPinching && this.wasPinching) this._drop(x, y);
+    this.wasPinching = isPinching;
 
-  _setGhostPos(x, y) {
-    if (!this.ghostEl) return;
-    const ox = 22, oy = 22;
-    this.ghostEl.style.transform = `translate3d(${x - ox}px, ${y - oy}px, 0) scale(1.05)`;
-  }
-
-  _setHoverSlot(idx) {
-    if (this.hoverSlotIndex === idx) return;
-    if (this.hoverSlotIndex !== null) this.slots[this.hoverSlotIndex]?.classList.remove("drag-hover");
-    this.hoverSlotIndex = idx;
-    if (this.hoverSlotIndex !== null) this.slots[this.hoverSlotIndex]?.classList.add("drag-hover");
-  }
-
-  _setTrashHover(on) {
-    if (this.hoverTrash === on) return;
-    this.hoverTrash = on;
-    this.trashEl?.classList.toggle("hover", on);
-  }
-
-  _loop() {
-    requestAnimationFrame(this._loop);
-
-    const state = HandCursor.state;
-    if (!state?.isHandDetected) return;
-
-    if (this._needsRectRefresh) this._cacheSlotRects();
-
-    if (state.isPinching && !this.isPinching) this._onPinchStart(state.cursorX, state.cursorY);
-    else if (!state.isPinching && this.isPinching) this._onPinchEnd(state.cursorX, state.cursorY);
-    this.isPinching = state.isPinching;
-
-    if (this.dragging && this.ghostEl) {
-      this._setGhostPos(state.cursorX, state.cursorY);
-      this._setHoverSlot(this._getSlotIndexAt(state.cursorX, state.cursorY));
-      this._setTrashHover(this._getTrashHover(state.cursorX, state.cursorY));
-    }
-  }
-
-  _onPinchStart(x, y) {
-    const el = document.elementFromPoint(x, y);
-    if (!el) return;
-
-    const paletteBlock = el.closest(".palette-content .code-block");
-    if (paletteBlock) {
-      this._startDragging({
-        cmd: paletteBlock.dataset.cmd,
-        html: paletteBlock.innerHTML,
-        color: paletteBlock.style.borderColor || "#00f0ff",
-        fromIndex: null
-      }, x, y);
-      return;
-    }
-
-    const slot = el.closest(".cmd-slot");
-    if (slot && slot.classList.contains("filled")) {
-      const idx = parseInt(slot.dataset.index, 10);
-      const block = slot.querySelector(".code-block");
-      if (!block) return;
-
-      this._startDragging({
-        cmd: block.dataset.cmd,
-        html: block.innerHTML,
-        color: block.style.borderColor || "#00f0ff",
-        fromIndex: idx
-      }, x, y);
-
-      this._clearSlot(idx, { keepModel: true });
-      this._syncReadout();
-    }
-  }
-
-  _startDragging(payload, x, y) {
-    this.dragging = payload;
-
-    this.ghostEl = document.createElement("div");
-    this.ghostEl.className = "code-block ghost";
-    this.ghostEl.dataset.cmd = payload.cmd;
-    this.ghostEl.style.borderColor = payload.color;
-    this.ghostEl.innerHTML = payload.html;
-    document.body.appendChild(this.ghostEl);
-
-    this._setGhostPos(x, y);
-    this._setHoverSlot(null);
-    this._setTrashHover(false);
-  }
-
-  _onPinchEnd(x, y) {
     if (!this.dragging) return;
-
-    const dropSlotIdx = this._getSlotIndexAt(x, y);
-    const dropTrash = this._getTrashHover(x, y);
-
-    if (dropTrash) {
-      this._finishDrag();
-      this._syncReadout();
-      return;
-    }
-
-    if (dropSlotIdx !== null) {
-      this._fillSlot(dropSlotIdx, this.dragging.cmd, this.dragging.html, this.dragging.color);
-      this._finishDrag();
-      this._syncReadout();
-      return;
-    }
-
-    if (this.dragging.fromIndex !== null) {
-      this._fillSlot(this.dragging.fromIndex, this.dragging.cmd, this.dragging.html, this.dragging.color);
-    }
-
-    this._finishDrag();
-    this._syncReadout();
+    this.dragging.ghost.style.translate = `${x}px ${y}px`;
+    this._mark(this._targetAt(x, y));
   }
 
-  _finishDrag() {
-    this._setHoverSlot(null);
-    this._setTrashHover(false);
-    this.ghostEl?.remove();
-    this.ghostEl = null;
+  _targetAt(x, y) {
+    const gap = (el) => { const r = el.getBoundingClientRect(); return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); };
+    const [best] = [this.trash, ...this.slots].map((el) => ({ el, d: gap(el) })).sort((a, b) => a.d - b.d);
+    return best.d <= DROP_MARGIN ? best.el : null;
+  }
+
+  _mark(target) { for (const el of [this.trash, ...this.slots]) el.classList.toggle("drag-hover", el === target); }
+
+  _grab(x, y) {
+    const block = document.elementFromPoint(x, y)?.closest(".palette-content .code-block, .cmd-slot .code-block");
+    if (!block) return;
+    this.onEdit?.();
+    const cmd = block.dataset.cmd, slot = block.closest(".cmd-slot"), from = slot ? Number(slot.dataset.index) : null;
+    if (from !== null) this._set(from, null);
+    const ghost = this._block(cmd);
+    ghost.classList.add("ghost");
+    ghost.style.translate = `${x}px ${y}px`;
+    document.body.append(ghost);
+    this.dragging = { cmd, from, ghost };
+  }
+
+  _drop(x, y) {
+    if (!this.dragging) return;
+    const target = this._targetAt(x, y);
+    if (!target) return this._cancel();
+    const { cmd, from } = this._finish();
+    if (target === this.trash) return;
+    const index = Number(target.dataset.index), replaced = this.commands[index];
+    this._set(index, cmd);
+    if (from !== null && replaced) this._set(from, replaced); // thả lên ô đã có khối thì đổi chỗ
+  }
+
+  _finish() {
+    const d = this.dragging;
+    d.ghost.remove();
     this.dragging = null;
+    this._mark(null);
+    return d;
   }
 
-  _fillSlot(index, cmd, html, color) {
-    const slot = this.slots[index];
-    if (!slot) return;
-
-    slot.innerHTML = "";
-    const newBlock = document.createElement("div");
-    newBlock.className = "code-block mini";
-    newBlock.dataset.cmd = cmd;
-    newBlock.style.borderColor = color;
-    newBlock.innerHTML = html;
-    slot.appendChild(newBlock);
-
-    slot.classList.add("filled");
-    this.commandSequence[index] = cmd;
-  }
-
-  _clearSlot(index, { keepModel = false } = {}) {
-    const slot = this.slots[index];
-    if (!slot) return;
-    slot.innerHTML = "";
-    slot.classList.remove("filled");
-    if (!keepModel) this.commandSequence[index] = null;
-  }
-
-  _syncReadout() {
-    if (!this.readoutEl) return;
-    const seq = this.commandSequence
-      .map((c, i) => (c ? `${String(i + 1).padStart(2, "0")}. ${c}` : null))
-      .filter(Boolean);
-    this.readoutEl.textContent = seq.length ? seq.join("\n") : "—";
-  }
-
-  runSequence() {
-    const cmds = this.commandSequence.filter(Boolean);
-    if (!cmds.length) return;
-
-    this.scene.executeSequence(cmds, {
-      intervalMs: this.intervalMs,
-      loop: this.loop
-    });
-  }
-
-  clearSequence() {
-    this.commandSequence = Array(this.commandSequence.length).fill(null);
-    this.slots.forEach(s => { s.innerHTML = ""; s.classList.remove("filled"); });
-    this._syncReadout();
-    this.scene.resetDrone();
+  // Thả ra ngoài hoặc mất dấu tay: khối về chỗ cũ.
+  _cancel() {
+    if (!this.dragging) return;
+    const { cmd, from } = this._finish();
+    if (from !== null) this._set(from, cmd);
   }
 }

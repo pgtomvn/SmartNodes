@@ -1,370 +1,202 @@
+// js/codeScene.js
+// Vẽ sân chơi và diễn lại từng bước mà programEngine tính ra. Không tự quyết định luật chơi.
 import * as THREE from "three";
 import { SpaceScene } from "./spaceScene.js";
+import { startState } from "./programEngine.js";
+
+const CELL = 15;
+const FLOOR_Y = -10;
+const COLORS = { floorA: 0x3b3588, floorB: 0x2f2a70, rock: 0x9b7bff, start: 0x3ddbd9, star: 0xffd166, clear: 0x7be495, blocked: 0xff5c7a };
+const DELTA = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+
+function starShape(outer, inner) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? inner : outer, a = Math.PI / 2 + (i * Math.PI) / 5;
+    s[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
+  }
+  s.closePath();
+  return s;
+}
+const starGeometry = (outer, depth) =>
+  new THREE.ExtrudeGeometry(starShape(outer, outer * 0.5), { depth, bevelSize: outer * 0.08, bevelThickness: outer * 0.08, bevelSegments: 2 }).center();
 
 export class CodeScene extends SpaceScene {
-  constructor(opts = {}) {
-    super(opts);
-
-    this.level = opts.level || 1;
-    this.mission = opts.mission || null;
-
-    this.grid = null;
-    this.stepSize = 15;
-
-    this.targetPosition = new THREE.Vector3(0, -10, 0);
+  // viewport: phần tử HTML mà sân chơi phải nằm gọn bên trong.
+  constructor({ mission, viewport, ...opts }) {
+    super({
+      particleCount: 1400, particleRadius: [160, 420], starColors: ["#ffffff", "#ffd166", "#3ddbd9", "#ff8fb8"],
+      background: 0x1b1840, modelSize: CELL * 0.95, modelY: FLOOR_Y,
+      bloomStrength: 0.35, bloomRadius: 0.5, bloomThreshold: 0.8, pixelRatioCap: 1.25,
+      ...opts,
+    });
+    this.mission = mission;
+    this.viewport = viewport;
+    this.stepSize = CELL;
+    this.floorY = FLOOR_Y;
+    this.targetPosition = new THREE.Vector3();
     this.targetRotation = 0;
-
-    // Arena
-    this.obstacleSet = new Set(); // "x,z"
-    this.obstacleMeshes = [];
-    this.goalCell = this.mission?.arena?.goal || null;
-    this.goalMesh = null;
-
-    // Sensor state
-    this._scanBlocked = false;
-
-    // Execution control
-    this._execToken = null;
-
-    // Lasers
-    this.lasers = [];
+    this.effect = null;   // { type, t, duration }: chuyển động thêm, tự hết
+    this.shots = [];
+    this._base = new THREE.Vector3();
+    this._yaw = 0;
   }
 
   _initThree() {
     super._initThree();
-
-    this.grid = new THREE.GridHelper(300, 30, 0xff0055, 0x00f0ff);
-    this.grid.position.y = -10;
-    this.grid.material.transparent = true;
-    this.grid.material.opacity = 0.2;
-    this.scene.add(this.grid);
-
-    // Build arena for level >=2
+    this.scene.fog = null;
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x4a3fa0, 2.2));
     this._buildArena();
+    this.reset();
   }
+
+  _animateModel() {} // rồng đứng đúng ô, không xoay theo cả nhóm
+
+  _at(x, z, y = FLOOR_Y) { return new THREE.Vector3(x * CELL, y, z * CELL); }
 
   _buildArena() {
-    // cleanup old
-    this.obstacleMeshes.forEach(m => this.scene.remove(m));
-    this.obstacleMeshes = [];
-    this.obstacleSet.clear();
-    if (this.goalMesh) this.scene.remove(this.goalMesh);
-    this.goalMesh = null;
-
-    const arena = this.mission?.arena;
-    if (!arena) return;
-
-    // Obstacles
-    const obs = arena.obstacles || [];
-    if (obs.length) {
-      const geo = new THREE.BoxGeometry(this.stepSize * 0.9, 12, this.stepSize * 0.9);
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0x00f0ff,
-        transparent: true,
-        opacity: 0.18,
-        emissive: new THREE.Color(0x001118),
-        emissiveIntensity: 1.0
-      });
-
-      obs.forEach(cell => {
-        const key = `${cell.x},${cell.z}`;
-        this.obstacleSet.add(key);
-
-        const mesh = new THREE.Mesh(geo, mat);
-        const wp = this._cellToWorld(cell.x, cell.z);
-        mesh.position.set(wp.x, -4, wp.z);
-
-        // outline
-        const edges = new THREE.EdgesGeometry(geo);
-        const line = new THREE.LineSegments(
-          edges,
-          new THREE.LineBasicMaterial({ color: 0xff0055, transparent: true, opacity: 0.35 })
-        );
-        mesh.add(line);
-
-        this.scene.add(mesh);
-        this.obstacleMeshes.push(mesh);
-      });
-    }
-
-    // Goal beacon
-    if (arena.goal) {
-      this.goalCell = arena.goal;
-      const g = new THREE.TorusKnotGeometry(3.2, 1.0, 80, 12);
-      const m = new THREE.MeshStandardMaterial({
-        color: 0xffee55,
-        emissive: new THREE.Color(0xffee55),
-        emissiveIntensity: 1.3
-      });
-      this.goalMesh = new THREE.Mesh(g, m);
-
-      const wp = this._cellToWorld(arena.goal.x, arena.goal.z);
-      this.goalMesh.position.set(wp.x, -2, wp.z);
-      this.scene.add(this.goalMesh);
-    }
-  }
-
-  _cellToWorld(cx, cz) {
-    return { x: cx * this.stepSize, z: cz * this.stepSize };
-  }
-
-  _worldToCell(x, z) {
-    return { x: Math.round(x / this.stepSize), z: Math.round(z / this.stepSize) };
-  }
-
-  _isBlockedCell(cx, cz) {
-    return this.obstacleSet.has(`${cx},${cz}`);
-  }
-
-  _getForwardCell() {
-    const angle = this.targetRotation;
-    const dx = Math.round(Math.sin(angle));
-    const dz = Math.round(Math.cos(angle));
-    const cur = this._worldToCell(this.targetPosition.x, this.targetPosition.z);
-    return { x: cur.x + dx, z: cur.z + dz };
-  }
-
-  _postUpdate(dt, step) {
-    // Character follow
-    if (this.activeModel) {
-      this.activeModel.position.lerp(this.targetPosition, 0.1 * step);
-
-      const currentRot = this.activeModel.rotation.y;
-      let diff = this.targetRotation - currentRot;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      this.activeModel.rotation.y += diff * 0.1 * step;
-    }
-
-    // Goal animate
-    if (this.goalMesh) {
-      this.goalMesh.rotation.x += 0.01 * step;
-      this.goalMesh.rotation.y += 0.02 * step;
-      const s = 1 + this.bass * 0.25;
-      this.goalMesh.scale.lerp(new THREE.Vector3(s, s, s), 0.12 * step);
-    }
-
-    // Laser update
-    for (let i = this.lasers.length - 1; i >= 0; i--) {
-      const l = this.lasers[i];
-      l.mesh.position.addScaledVector(l.velocity, step);
-      l.life -= 0.02 * step;
-      l.mesh.scale.z = Math.max(0, l.life) * 5;
-      l.mesh.material.opacity = Math.max(0, l.life);
-      if (l.life <= 0) {
-        this.scene.remove(l.mesh);
-        this.lasers.splice(i, 1);
-      }
-    }
-
-    // Win check
-    if (this.goalCell) {
-      const c = this._worldToCell(this.targetPosition.x, this.targetPosition.z);
-      if (c.x === this.goalCell.x && c.z === this.goalCell.z) {
-        window.dispatchEvent(new CustomEvent("mission:complete", { detail: { level: this.level } }));
-        this.goalCell = null; // prevent spam
-      }
-    }
-  }
-
-  // ---- PROGRAM EXECUTION (Level 2 logic) ----
-  async executeSequence(commands, opts = {}) {
-    if (!this.activeModel) return;
-
-    // cancel previous run
-    if (this._execToken) this._execToken.cancel = true;
-    const token = { cancel: false };
-    this._execToken = token;
-
-    const intervalMs = Math.max(220, opts.intervalMs ?? 900);
-    const loop = !!opts.loop;
-
-    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-    const history = [];
-
-    const runOnce = async () => {
-      for (let i = 0; i < commands.length; i++) {
-        if (token.cancel) return;
-
-        const cmd = commands[i];
-
-        // IF gate: affects the next command only
-        if (cmd === "IF_CLEAR") {
-          if (this._scanBlocked) i++; // skip next command
-          continue;
-        }
-
-        // Repeat last N executed commands (excluding repeat itself)
-        if (cmd === "REPEAT_2" || cmd === "REPEAT_3") {
-          const n = cmd === "REPEAT_2" ? 2 : 3;
-          const tail = history.slice(-n);
-          for (const h of tail) {
-            if (token.cancel) return;
-            await this.executeCommand(h);
-            await sleep(intervalMs);
-          }
-          continue;
-        }
-
-        await this.executeCommand(cmd);
-        history.push(cmd);
-        await sleep(intervalMs);
-      }
+    const { bounds: b, start, goal, obstacles } = this.mission.arena;
+    const add = (geometry, material, position) => {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.copy(position);
+      this.scene.add(mesh);
+      return mesh;
     };
 
-    await runOnce();
-    if (token.cancel) return;
+    const tile = new THREE.BoxGeometry(CELL * 0.95, 1.5, CELL * 0.95);
+    const tiles = [COLORS.floorA, COLORS.floorB].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.8 }));
+    for (let x = b.minX; x <= b.maxX; x++)
+      for (let z = b.minZ; z <= b.maxZ; z++) add(tile, tiles[(x + z) & 1], this._at(x, z, FLOOR_Y - 0.75));
 
-    if (loop && !token.cancel) {
-      await sleep(300);
-      if (!token.cancel) this.executeSequence(commands, opts);
+    const rock = new THREE.DodecahedronGeometry(CELL * 0.46);
+    const rockMaterial = new THREE.MeshStandardMaterial({ color: COLORS.rock, roughness: 0.9, flatShading: true });
+    for (const o of obstacles) {
+      const mesh = add(rock, rockMaterial, this._at(o.x, o.z, FLOOR_Y + CELL * 0.26));
+      mesh.scale.y = 0.75;
+      mesh.rotation.y = o.x * 1.7 + o.z * 0.9;
+    }
+
+    const pad = add(new THREE.RingGeometry(CELL * 0.33, CELL * 0.42, 40), new THREE.MeshBasicMaterial({ color: COLORS.start }), this._at(start.x, start.z, FLOOR_Y + 0.1));
+    pad.rotation.x = -Math.PI / 2;
+
+    this.goalMesh = add(starGeometry(CELL * 0.4, CELL * 0.14),
+      new THREE.MeshStandardMaterial({ color: COLORS.star, emissive: COLORS.star, emissiveIntensity: 0.45, roughness: 0.4 }), this._at(goal.x, goal.z, FLOOR_Y + CELL * 0.5));
+
+    this.scanMesh = add(new THREE.BoxGeometry(CELL * 0.95, 0.6, CELL * 0.95), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }), this._at(0, 0, FLOOR_Y + 0.4));
+  }
+
+  // Đặt camera sau lưng rồng, nhìn chéo xuống, lùi vừa đủ để cả sân nằm trong khung.
+  _fitCamera() {
+    const { camera } = this, { bounds: b } = this.mission.arena;
+    const W = window.innerWidth, H = window.innerHeight, view = this.viewport.getBoundingClientRect();
+    const center = this._at((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2);
+    const corners = [];
+    for (const x of [b.minX - 0.5, b.maxX + 0.5]) for (const z of [b.minZ - 0.5, b.maxZ + 0.5]) for (const y of [FLOOR_Y, FLOOR_Y + CELL * 0.8]) corners.push(this._at(x, z, y));
+    const angle = THREE.MathUtils.degToRad(54), back = new THREE.Vector3(0, Math.sin(angle), -Math.cos(angle));
+
+    camera.fov = 38;
+    camera.setViewOffset(W, H, W / 2 - (view.left + view.width / 2), H / 2 - (view.top + view.height / 2), W, H);
+    const limitX = (view.width / W) * 0.94, limitY = (view.height / H) * 0.94;
+    const shiftX = ((view.left + view.width / 2) / W) * 2 - 1, shiftY = 1 - ((view.top + view.height / 2) / H) * 2;
+    for (let d = 60; d <= 700; d += 4) {
+      camera.position.copy(center).addScaledVector(back, d);
+      camera.lookAt(center);
+      camera.updateMatrixWorld();
+      camera.updateProjectionMatrix();
+      if (corners.every((c) => { const p = c.clone().project(camera); return Math.abs(p.x - shiftX) <= limitX && Math.abs(p.y - shiftY) <= limitY; })) return;
     }
   }
 
-  async executeCommand(cmd) {
-    if (!this.activeModel) return;
-
-    switch (cmd) {
-      case "SCAN": {
-        const f = this._getForwardCell();
-        this._scanBlocked = this._isBlockedCell(f.x, f.z);
-        this._flashScan(this._scanBlocked);
-        break;
-      }
-
-      case "MOVE_FWD": {
-        const f = this._getForwardCell();
-        if (this._isBlockedCell(f.x, f.z)) {
-          this._flashBlocked();
-          break;
-        }
-        const wp = this._cellToWorld(f.x, f.z);
-        this.targetPosition.x = wp.x;
-        this.targetPosition.z = wp.z;
-        break;
-      }
-
-      case "MOVE_BACK": {
-        // back = forward with +PI
-        const angle = this.targetRotation + Math.PI;
-        const dx = Math.round(Math.sin(angle));
-        const dz = Math.round(Math.cos(angle));
-        const cur = this._worldToCell(this.targetPosition.x, this.targetPosition.z);
-        const nx = cur.x + dx;
-        const nz = cur.z + dz;
-
-        if (this._isBlockedCell(nx, nz)) {
-          this._flashBlocked();
-          break;
-        }
-        const wp = this._cellToWorld(nx, nz);
-        this.targetPosition.x = wp.x;
-        this.targetPosition.z = wp.z;
-        break;
-      }
-
-      case "TURN_LEFT":
-        this.targetRotation += Math.PI / 2;
-        break;
-
-      case "TURN_RIGHT":
-        this.targetRotation -= Math.PI / 2;
-        break;
-
-      case "LASER":
-        this.fireLaser();
-        break;
-
-      case "COLOR":
-        this.setRandomColor();
-        break;
-
-      case "DANCE":
-        this.doDance();
-        break;
-    }
+  _onResize() {
+    super._onResize();
+    if (this.camera) this._fitCamera();
   }
 
-  _flashBlocked() {
-    // quick red pulse on grid
-    if (!this.grid) return;
-    const mat = this.grid.material;
-    mat.opacity = 0.55;
-    setTimeout(() => (mat.opacity = 0.2), 120);
+  reset() {
+    const { x, z, dir } = startState(this.mission);
+    this.targetPosition.copy(this._at(x, z));
+    this.targetRotation = this._yaw = (dir * Math.PI) / 2;
+    this._base.copy(this.targetPosition);
+    this.effect = null;
   }
 
-  _flashScan(blocked) {
-    if (!this.grid) return;
-    const mat = this.grid.material;
-    mat.opacity = blocked ? 0.45 : 0.30;
-    setTimeout(() => (mat.opacity = 0.2), 120);
+  // Diễn một bước do runProgram trả về.
+  play(step) {
+    this.targetPosition.copy(this._at(step.x, step.z));
+    // Đi theo góc gần nhất, để quay trái từ hướng 3 về 0 không xoay ngược ba vòng.
+    const turn = (step.dir * Math.PI) / 2 - this.targetRotation;
+    this.targetRotation += Math.atan2(Math.sin(turn), Math.cos(turn));
+
+    if (step.type === "blocked") this._start("bump", 0.45);
+    else if (step.cmd === "SCAN") this._showScan(step);
+    else if (step.cmd === "DANCE") this._start("dance", 0.9);
+    else if (step.cmd === "COLOR") this._recolor();
+    else if (step.cmd === "LASER") this._shoot();
   }
 
-  fireLaser() {
-    if (!this.activeModel) return;
+  celebrate() { this._start("celebrate", 1.4); }
 
-    const geo = new THREE.CylinderGeometry(0.5, 0.5, 4, 8);
-    geo.rotateX(Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xff0055, transparent: true, opacity: 1 });
-    const mesh = new THREE.Mesh(geo, mat);
+  _start(type, duration) { this.effect = { type, t: 0, duration }; }
 
-    mesh.position.copy(this.activeModel.position);
-    mesh.position.y += 5;
-
-    const speed = 2.0;
-    const angle = this.activeModel.rotation.y;
-    const vx = Math.sin(angle) * speed;
-    const vz = Math.cos(angle) * speed;
-
-    this.scene.add(mesh);
-    this.lasers.push({ mesh, velocity: new THREE.Vector3(vx, 0, vz), life: 1.0 });
+  _showScan({ x, z, dir, blocked }) {
+    const [dx, dz] = DELTA[dir];
+    this.scanMesh.position.copy(this._at(x + dx, z + dz, FLOOR_Y + 0.4));
+    this.scanMesh.material.color.set(blocked ? COLORS.blocked : COLORS.clear);
+    this.scanMesh.material.opacity = 0.85;
   }
 
-  setRandomColor() {
-    if (!this.activeModel) return;
-    const hue = Math.random();
-    const color = new THREE.Color().setHSL(hue, 1, 0.5);
-
-    this.activeModel.traverse((node) => {
-      if (node.isMesh && node.material) {
-        if (!node.userData.matCloned) {
-          node.material = node.material.clone();
-          node.userData.matCloned = true;
-        }
-        node.material.emissive.set(color);
-        node.material.emissiveIntensity = 1.0;
-      }
+  _recolor() {
+    const color = new THREE.Color().setHSL(Math.random(), 0.9, 0.55);
+    this.activeModel?.traverse((n) => {
+      if (!n.isMesh) return;
+      if (!n.userData.ownMaterial) { n.material = n.material.clone(); n.userData.ownMaterial = true; }
+      n.material.emissive.copy(color);
+      n.material.emissiveIntensity = 0.7;
     });
   }
 
-  doDance() {
-    this.targetRotation += Math.PI * 2;
-    const oldY = this.targetPosition.y;
-    this.targetPosition.y += 10;
-    setTimeout(() => (this.targetPosition.y = oldY), 500);
+  _shoot() {
+    this._shotGeometry ??= starGeometry(CELL * 0.16, CELL * 0.06);
+    const mesh = new THREE.Mesh(this._shotGeometry, new THREE.MeshBasicMaterial({ color: COLORS.star, transparent: true }));
+    mesh.position.copy(this._base).setY(FLOOR_Y + CELL * 0.45);
+    this.scene.add(mesh);
+    this.shots.push({ mesh, life: 1, dx: Math.sin(this.targetRotation), dz: Math.cos(this.targetRotation) });
   }
 
-  resetDrone() {
-    if (this._execToken) this._execToken.cancel = true;
+  _postUpdate(dt, step) {
+    const follow = Math.min(1, 0.12 * step);
+    this._base.lerp(this.targetPosition, follow);
+    this._yaw += (this.targetRotation - this._yaw) * follow;
 
-    this.targetPosition.set(0, -10, 0);
-    this.targetRotation = 0;
-    this._scanBlocked = false;
-
+    let lift = 0, spin = 0, push = 0;
+    if (this.effect) {
+      const e = this.effect;
+      e.t += dt;
+      const p = Math.min(1, e.t / e.duration);
+      if (e.type === "dance") { spin = p * Math.PI * 2; lift = Math.sin(p * Math.PI) * CELL * 0.5; }
+      if (e.type === "celebrate") { spin = p * Math.PI * 2; lift = Math.abs(Math.sin(p * Math.PI * 2)) * CELL * 0.6; }
+      if (e.type === "bump") push = Math.sin(p * Math.PI) * CELL * 0.22;
+      if (p >= 1) this.effect = null;
+    }
     if (this.activeModel) {
-      this.activeModel.position.copy(this.targetPosition);
-      this.activeModel.rotation.y = 0;
-      this.activeModel.traverse(n => {
-        if (n.isMesh && n.material) {
-          n.material.emissive.setHex(0x222244);
-          n.material.emissiveIntensity = 0.4;
-        }
-      });
+      this.activeModel.position.set(this._base.x + Math.sin(this._yaw) * push, this._base.y + lift, this._base.z + Math.cos(this._yaw) * push);
+      this.activeModel.rotation.y = this._yaw + spin;
     }
 
-    // rebuild arena (restore goal)
-    this.goalCell = this.mission?.arena?.goal || null;
-    this._buildArena();
+    this.goalMesh.rotation.y += 0.02 * step;
+    this.goalMesh.position.y = FLOOR_Y + CELL * (0.5 + 0.06 * Math.sin(this.time * 4));
+    this.scanMesh.material.opacity = Math.max(0, this.scanMesh.material.opacity - 0.02 * step);
+
+    this.shots = this.shots.filter((s) => {
+      s.mesh.position.x += s.dx * 1.6 * step;
+      s.mesh.position.z += s.dz * 1.6 * step;
+      s.mesh.rotation.y += 0.2 * step;
+      s.life -= 0.025 * step;
+      s.mesh.material.opacity = Math.max(0, s.life);
+      if (s.life > 0) return true;
+      this.scene.remove(s.mesh);
+      s.mesh.material.dispose();
+      return false;
+    });
   }
 }
-
