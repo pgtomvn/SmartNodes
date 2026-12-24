@@ -20,19 +20,19 @@
 
   <div class="game">
     <header class="game-head">
-      <a class="sign back controls" href="map.html"><span data-i18n="nav.map"></span></a>
+      <a class="sign controls" href="map.html"><img class="icon" src="assets/ui/map.svg" alt=""><span data-i18n="nav.map"></span></a>
       <div class="speech">
         <h1 id="mission-title"></h1>
         <p id="mission-text" aria-live="polite"></p>
       </div>
       <div class="tools controls">
-        <button class="tool lang-switch" type="button"><img class="icon" src="assets/ui/icons/globe.webp" alt=""><span data-lang-name="short"></span></button>
+        <button class="tool lang-switch" type="button"><img class="icon" src="assets/ui/globe.svg" alt=""><span data-lang-name="short"></span></button>
         <button id="btn-sound" class="tool" type="button"></button>
       </div>
     </header>
 
-    <section class="vine" data-i18n-aria="palette">
-      <div class="vine-blocks"></div>
+    <section class="shelf" data-i18n-aria="palette">
+      <div class="shelf-blocks"></div>
       <p class="bin-note" data-i18n="bin"></p>
     </section>
 
@@ -55,18 +55,18 @@
 
     <footer class="dock">
       <div class="worms"></div>
-      <div class="controls"><button id="btn-run" class="stroke" type="button"></button></div>
+      <div class="controls"><button id="btn-run" class="cta" type="button"></button></div>
     </footer>
   </div>
 
   <div id="mission-overlay" role="dialog" aria-labelledby="win-title">
-    <div class="win-stars"><img class="art" src="assets/ui/icons/star.webp" alt=""><img class="art" src="assets/ui/icons/star.webp" alt=""><img class="art" src="assets/ui/icons/star.webp" alt=""></div>
+    <div class="win-stars"><img class="icon" src="assets/ui/star.svg" alt=""><img class="icon" src="assets/ui/star.svg" alt=""><img class="icon" src="assets/ui/star.svg" alt=""></div>
     <h2 id="win-title" data-i18n="win.title"></h2>
     <p id="win-text"></p>
     <div class="win-actions">
-      <a class="sign back" href="map.html"><span data-i18n="nav.map"></span></a>
-      <button id="btn-retry" class="tool" type="button"><img class="icon" src="assets/ui/icons/loop.webp" alt=""><span data-i18n="win.retry"></span></button>
-      <a id="btn-next-level" class="stroke" href="#"><span></span></a>
+      <a class="sign" href="map.html"><img class="icon" src="assets/ui/map.svg" alt=""><span data-i18n="nav.map"></span></a>
+      <button id="btn-retry" class="tool" type="button"><img class="icon" src="assets/ui/retry.svg" alt=""><span data-i18n="win.retry"></span></button>
+      <a id="btn-next-level" class="cta" href="#"><img class="icon" src="assets/ui/next.svg" alt=""><span></span></a>
     </div>
   </div>
 

@@ -3,7 +3,7 @@ import { HandCursor } from "./handCursor.js";
 import { CodeScene } from "./codeScene.js";
 import { BlockSystem } from "./blockSystem.js";
 import { Program } from "./program.js";
-import { art, icon, setLabel } from "./icons.js";
+import { icon, setLabel } from "./icons.js";
 import { setAria, setText } from "./i18n.js";
 import { requireCamera } from "./cameraGate.js";
 import { LEVELS, levelFrom, nextLevel, randomLevel } from "./missions.js";
@@ -30,6 +30,7 @@ const say = (text = level.task) => {
   $("mission-text").parentElement.classList.toggle("news", text !== level.task);
 };
 say();
+document.body.dataset.theme = level.chapter.id;
 
 window.addEventListener("pageshow", (e) => e.persisted && location.reload());
 await requireCamera({ auto: true, onLost: () => stop(), hand: { debugDraw: debug } });
@@ -132,9 +133,9 @@ async function win() {
   const next = nextLevel(key), more = key === "random" ? "win.another" : "win.next";
   setText($("win-text"), !next && key !== "random" && stars === 3 ? "win.all" : stars === 3 ? "win.best"
     : { vi: `Bạn dùng ${used} khối. Có cách chỉ cần ${level.par} khối đấy!`, en: `You used ${used} blocks. There is a way with only ${level.par}!` });
-  for (const [i, star] of [...document.querySelectorAll(".win-stars .art")].entries()) star.classList.toggle("dim", i >= stars);
+  for (const [i, star] of [...document.querySelectorAll(".win-stars .icon")].entries()) star.classList.toggle("dim", i >= stars);
   $("btn-next-level").hidden = !next && key !== "random";
-  setText($("btn-next-level").firstElementChild, more);
+  setText($("btn-next-level").lastElementChild, more);
   $("btn-next-level").setAttribute("href", `code.html?level=${key === "random" ? "random" : next}`);
   $("mission-overlay").classList.add("show");
 }
@@ -181,12 +182,12 @@ $("btn-hint").addEventListener("click", () => {
 
 /* ---------- đồ vật ---------- */
 const paintTools = () => {
-  setLabel($("btn-speed"), art(SPEEDS[speed].art), SPEEDS[speed].label);
+  setLabel($("btn-speed"), icon(SPEEDS[speed].art), SPEEDS[speed].label);
   setLabel($("btn-sound"), icon(scene.muted ? "mute" : "sound"));
   setAria($("btn-sound"), scene.muted ? "sound.on" : "sound.off");
 };
-setLabel($("btn-hint"), art("firefly"), "hint");
-setLabel($("btn-step"), art("step"), "step");
+setLabel($("btn-hint"), icon("hint"), "hint");
+setLabel($("btn-step"), icon("step"), "step");
 setLabel($("btn-clear"), icon("clean"), "clear");
 $("btn-speed").addEventListener("click", () => { speed = (speed + 1) % SPEEDS.length; paintTools(); });
 $("btn-sound").addEventListener("click", () => { scene.muted = !scene.muted; paintTools(); });

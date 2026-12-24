@@ -1,9 +1,9 @@
 // js/quality.js - tự hạ chất lượng hình khi máy vẽ không kịp. Chỉ hạ, không tự nâng lại, để hình không nhấp nháy.
 export const LEVELS = [
-  { ratio: 1.5, samples: 4, bloom: true },
-  { ratio: 1, samples: 2, bloom: true },
-  { ratio: 0.8, samples: 0, bloom: false },
-  { ratio: 0.55, samples: 0, bloom: false },
+  { ratio: 1.5, samples: 4 },
+  { ratio: 1, samples: 2 },
+  { ratio: 0.8, samples: 0 },
+  { ratio: 0.55, samples: 0 },
 ];
 const SLOW_MS = 30; // chậm hơn khoảng 33 khung hình mỗi giây thì hạ một mức
 const WARMUP = 5, WINDOW = 1200;

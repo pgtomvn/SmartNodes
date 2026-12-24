@@ -134,7 +134,7 @@ export const HandCursor = (() => {
     if (!h) {
       if (state.isHandDetected && now - lastSeen < LOST_GRACE_MS) return;
       releaseHand();
-      setStatus("hand.none", "#9a5a12");
+      setStatus("hand.none", "var(--hot, #9a5a12)");
       return;
     }
     const smooth = follow(cfg.followRate, state.isHandDetected ? (now - lastSeen) / 1000 : 0.033);
@@ -168,7 +168,7 @@ export const HandCursor = (() => {
     cursorEl.classList.toggle("clicking", state.isPinching);
     if (state.isPinching && !was) click(state.cursorX, state.cursorY);
 
-    setStatus(state.isPinching ? "hand.holding" : "hand.seen", "#2b7a78");
+    setStatus(state.isPinching ? "hand.holding" : "hand.seen", "var(--ink, #2b7a78)");
   }
 
   async function openCamera() {
@@ -267,7 +267,7 @@ export const HandCursor = (() => {
     videoEl?.classList.remove("show");
     if (videoEl) videoEl.srcObject = null;
     releaseHand();
-    setStatus("hand.off", "#4d7480");
+    setStatus("hand.off", "var(--soft, #4d7480)");
   }
 
   return { state, start, stop };

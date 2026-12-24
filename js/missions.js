@@ -51,7 +51,7 @@ const WALK = ["MOVE_FWD", "TURN_LEFT", "TURN_RIGHT"];
 // answer: một lời giải tốt; 3 sao khi dùng không nhiều khối hơn nó. broken: chương trình sai cho sẵn ở màn sửa lỗi.
 export const CHAPTERS = [
   {
-    id: "meadow", title: say("Đồng cỏ nắng", "Sunny Meadow"), idea: say("Thứ tự", "Order"),
+    id: "meadow", title: say("Trạm Khởi Hành", "Launch Planet"), idea: say("Thứ tự", "Order"),
     levels: [
       {
         title: say("Bước đầu tiên", "First steps"), task: say("Đưa mình tới ngôi sao nhé! Chụm vào mũi tên để thêm lệnh.", "Take me to the star! Pinch an arrow to add a command."),
@@ -69,14 +69,14 @@ export const CHAPTERS = [
         maps: [["*. ", "^g#"]], blocks: WALK, slots: 8, answer: { main: code("R F L F L F") },
       },
       {
-        title: say("Sâu bị nhầm", "Mixed-up caterpillar"), task: say("Chương trình này sai một chỗ. Chạy thử rồi sửa giúp mình!", "This program has one mistake. Run it, then fix it!"),
+        title: say("Đoàn tàu nhầm lệnh", "Mixed-up train"), task: say("Chương trình này sai một chỗ. Chạy thử rồi sửa giúp mình!", "This program has one mistake. Run it, then fix it!"),
         hint: say("Xem mình đi lệch từ bước nào. Bấm Bước để xem từng bước một.", "Watch where I first go wrong. Press Step to go one move at a time."),
         maps: [[".*.", ".#.", ".^."]], blocks: WALK, slots: 8, broken: { main: code("L F R F R F") }, answer: { main: code("L F R F F R F") },
       },
     ],
   },
   {
-    id: "hill", title: say("Đồi ốc sên", "Snail Hill"), idea: say("Vòng lặp", "Loops"),
+    id: "hill", title: say("Hành tinh Ốc Sên", "Snail Planet"), idea: say("Vòng lặp", "Loops"),
     levels: [
       {
         title: say("Đường dài", "The long road"), task: say("Xa quá! Ốc Lặp làm lại những gì nó cõng. Chụm vào số trên vỏ để đổi số lần.", "So far! The Loop Snail repeats what it carries. Pinch the number on its shell to change it."),
@@ -101,7 +101,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: "forest", title: say("Rừng nấm", "Mushroom Forest"), idea: say("Nếu… thì…", "If… then…"),
+    id: "forest", title: say("Hành tinh Nấm", "Mushroom Planet"), idea: say("Nếu… thì…", "If… then…"),
     levels: [
       {
         title: say("Sao ở đâu đó", "Somewhere, a star"), task: say("Có hai con đường, dài ngắn khác nhau. Một chương trình phải đi được cả hai!", "Two paths, different lengths. One program must work on both!"),
@@ -126,7 +126,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: "night", title: say("Đêm tinh thể", "Crystal Night"), idea: say("Hàm", "Functions"),
+    id: "night", title: say("Hành tinh Pha Lê", "Crystal Planet"), idea: say("Hàm", "Functions"),
     levels: [
       {
         title: say("Cuốn sách phép", "The spell book"), task: say("Viết một điệu bước vào sách, rồi gọi sách mỗi khi cần.", "Write a move into the book, then call the book whenever you need it."),
@@ -161,12 +161,12 @@ export const LEVELS = Object.fromEntries(CHAPTERS.flatMap((chapter, c) => chapte
 const ORDER = Object.keys(LEVELS);
 export const nextLevel = (key) => ORDER[ORDER.indexOf(key) + 1] ?? null;
 
-// Màn lấy từ đường link. "random" là đảo bí ẩn; không hợp lệ thì về màn 1-1.
+// Màn lấy từ đường link. "random" là hành tinh bí ẩn; không hợp lệ thì về màn 1-1.
 export function levelFrom(value) {
   return value === "random" || Object.hasOwn(LEVELS, value ?? "") ? value : "1-1";
 }
 
-/* ---------- đảo bí ẩn ---------- */
+/* ---------- hành tinh bí ẩn ---------- */
 function randomFrom(seed) { // mulberry32: cùng số thì ra cùng dãy
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -185,8 +185,8 @@ export function randomLevel(seed) {
     const path = solveFlat([arena], WALK, 12);
     if (!path || path.length < 7) continue;
     return {
-      key: "random", chapter: { id: "mystery", title: say("Đảo bí ẩn", "Mystery Island") }, title: say("Đảo bí ẩn", "Mystery Island"),
-      task: say("Đảo này mỗi lần một khác. Nhặt hết tinh thể rồi tới ngôi sao!", "This island is new every time. Get the crystals, then the star!"),
+      key: "random", chapter: { id: "mystery", title: say("Hành tinh Bí Ẩn", "Mystery Planet") }, title: say("Hành tinh Bí Ẩn", "Mystery Planet"),
+      task: say("Hành tinh này mỗi lần một khác. Nhặt hết tinh thể rồi tới ngôi sao!", "This planet is new every time. Get the crystals, then the star!"),
       hint: say("Chia đường đi thành từng đoạn: tới tinh thể trước, rồi tới sao.", "Split the trip: crystals first, then the star."),
       arenas: [arena], blocks: [...WALK, "LOOP", "COLOR", "DANCE"], slots: 12, par: path.length, answer: { main: path.map((c) => makeBlock(c)) },
     };

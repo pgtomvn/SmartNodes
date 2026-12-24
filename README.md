@@ -16,20 +16,20 @@ The camera is required: the game waits on a help screen until it can see a hand.
 ## How to play
 
 1. Hold up your right hand and point. The cursor follows your index finger.
-2. Pick an island and a level on the map. The first level of every island is always open.
-3. Pinch a block on the vine and let go: it flies into the glowing spot on the caterpillar. To put it somewhere else, keep pinching and drag.
-4. Drop a block back on the vine to remove it. Pinch a snail's shell to change how many times it repeats.
+2. Pick a planet and a level on the map. The first level of every planet is always open.
+3. Pinch a block on the left and let go: it flies into the glowing spot on the rocket train. To put it somewhere else, keep pinching and drag.
+4. Drop a block back on the left to remove it. Pinch a snail's shell to change how many times it repeats.
 5. Press **Run**, or **Step** to go one move at a time.
 
-| Island | Idea |
+| Planet | Idea |
 |---|---|
-| Sunny Meadow | Commands run in order |
-| Snail Hill | Loops |
-| Mushroom Forest | Conditions: one program has to work on two different paths |
-| Crystal Night | Functions |
-| Mystery Island | A new random map every time |
+| Launch Planet | Commands run in order |
+| Snail Planet | Loops |
+| Mushroom Planet | Conditions: one program has to work on two different paths |
+| Crystal Planet | Functions |
+| Mystery Planet | A new random map every time |
 
-The last level of each island starts with a broken program to fix. Stars are saved in the browser on this computer.
+The last level of each planet starts with a broken program to fix. Stars are saved in the browser on this computer.
 
 Press the globe to switch language. Add `?debug` to the address to see the tracked hand.
 
@@ -43,15 +43,16 @@ Press the globe to switch language. Add `?debug` to the address to see the track
 | `js/codeApp.js`, `js/blockSystem.js` | The level page, and building programs by hand |
 | `js/mapApp.js`, `js/main.js` | The map page and the home page |
 | `js/codeScene.js`, `js/mapScene.js`, `js/homeScene.js`, `js/toyScene.js` | The three 3D scenes and what they share |
-| `js/themes.js` | Sky and light for each island |
+| `js/themes.js` | Colours, light and decorations for each planet |
 | `js/toyDragon.js`, `js/motion.js` | Dragon animation and springs |
-| `js/paint.js`, `js/quality.js` | Hand-painted material; lowers image quality on slow computers |
+| `js/toyKit.js`, `js/vinyl.js` | Every toy in the scenes, built from simple shapes; the glossy plastic material |
+| `js/quality.js` | Lowers image quality on slow computers |
 | `js/handCursor.js`, `js/gesture.js`, `js/cameraGate.js` | Hand tracking, and the screen that requires a camera |
 | `js/i18n.js`, `js/sfx.js` | Interface text in both languages; sound effects made in code |
 | `tools/art/` | Scripts that generate the models and pictures |
 | `language.html` | Older English activity, no longer linked from the home page |
 
-To add a level, add a map and an `answer` to `js/missions.js`. The tests check that the answer wins, fits in the block limit, and (except on the first island) that a plain list of commands cannot win.
+To add a level, add a map and an `answer` to `js/missions.js`. The tests check that the answer wins, fits in the block limit, and (except on the first planet) that a plain list of commands cannot win.
 
 ## Test
 
@@ -64,13 +65,16 @@ The browser tests look for an installed Chrome or Edge; set `CHROME_BIN` if your
 
 ## Rebuild the art
 
-Only needed if you change something in `tools/art`. Needs Python 3.
+Only needed if you change something in `tools/art`.
 
 ```bash
-pip install numpy scipy scikit-image fast-simplification pillow
-python tools/art/models.py
-node tools/art/render.mjs && python tools/art/brush.py
+node tools/art/icons.mjs         # icons
+
+pip install numpy scipy scikit-image fast-simplification
+python tools/art/models.py      # dragon
 ```
+
+For the logo, run `npm start`, open `http://localhost:8000/tools/art/logo.html`, and save the picture as `assets/ui/logo.webp`.
 
 ## Privacy
 

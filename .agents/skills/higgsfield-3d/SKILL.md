@@ -7,11 +7,13 @@ description: Use when creating, replacing or checking 3D models (GLB) or concept
 
 Có ba đường, chọn theo thứ tự này:
 
-1. **Sửa `tools/art/models.py`.** Miễn phí, chạy vài giây, đúng tông màu sẵn. Đủ cho hầu hết đồ vật.
+1. **Thêm vào `js/toyKit.js`.** Dựng bằng khối cơ bản, không cần file. Đủ cho hầu hết đồ vật. Rồng thì sửa `tools/art/models.py`.
 2. **Codex với Blender**, theo brief. Dùng khi cần tạc kỹ hơn.
 3. **Higgsfield.** Tuỳ chọn, tốn credit. Phần còn lại của skill nói về đường này.
 
-Model phải có màu vẽ vào đỉnh (`COLOR_0`). Shader trong `js/paint.js` chưa đọc texture, nên model có texture cần nướng màu vào đỉnh trong Blender trước.
+Phong cách: đồ chơi nhựa bóng, mỗi vùng một màu phẳng. Bảng màu ở `docs/briefs/3d/README.md`.
+
+Model phải có màu vẽ vào đỉnh (`COLOR_0`). Shader trong `js/vinyl.js` chưa đọc texture, nên model có texture cần nướng màu vào đỉnh trong Blender trước.
 
 Mỗi model bắt đầu từ một brief trong `docs/briefs/3d/` và chỉ được nhận khi `check-glb.mjs` báo đạt.
 

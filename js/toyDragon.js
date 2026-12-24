@@ -3,7 +3,7 @@
 // mỗi bộ phận là một node riêng, tâm xoay đặt tại khớp.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { paint, setHue } from "./paint.js";
+import { setHue, vinyl } from "./vinyl.js";
 import { Spring, follow } from "./motion.js";
 
 export const HEIGHT = 1.36;
@@ -12,9 +12,9 @@ const POSES = ["walk", "wave", "bump", "dance", "celebrate", "air"];
 
 export class ToyDragon {
   // light: ánh sáng chung của cảnh (createLight).
-  constructor(light, scale = 0.05) {
+  constructor(light) {
     this.root = new THREE.Group();
-    this.skin = paint(light, { scale, stroke: 0.3 });
+    this.skin = vinyl(light, { gloss: 0.6 });
     this.parts = null;
     this.t = 0;
     this.weights = Object.fromEntries(POSES.map((p) => [p, 0]));
@@ -31,18 +31,21 @@ export class ToyDragon {
     const parts = {};
     scene.traverse((n) => { parts[n.name] = n; if (n.isMesh) n.material = this.skin; });
 
-    const eye = new THREE.SphereGeometry(1, 28, 18), uv = eye.attributes.uv, p = eye.attributes.position;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 2 + 0.5, p.getY(i) / 2 + 0.5);
-    const map = new THREE.TextureLoader().load("assets/textures/eye.webp");
-    map.colorSpace = THREE.SRGBColorSpace;
-    const material = new THREE.MeshBasicMaterial({ map });
+    // Mắt: lòng trắng, con ngươi to và hai đốm sáng.
+    const ball = new THREE.SphereGeometry(1, 28, 18), shade = (c) => new THREE.MeshBasicMaterial({ color: c });
+    const white = shade(0xffffff), dark = shade(0x1c1f4d), glint = shade(0xffffff);
     this.eyes = [-1, 1].map((side) => {
-      const mesh = new THREE.Mesh(eye, material);
-      mesh.position.set(side * 0.146, 0.277, 0.196);
-      mesh.rotation.y = side * 0.42;
-      mesh.scale.set(0.083, 0.102, 0.06);
-      parts.Head.add(mesh);
-      return mesh;
+      const eye = new THREE.Group();
+      eye.position.set(side * 0.146, 0.277, 0.2);
+      eye.rotation.y = side * 0.36;
+      for (const [m, r, x, y, z] of [[white, [0.094, 0.108, 0.062], 0, 0, 0], [dark, [0.066, 0.08, 0.03], -side * 0.01, 0, 0.044], [glint, [0.022, 0.024, 0.01], -0.022, 0.032, 0.07], [glint, [0.011, 0.012, 0.008], 0.024, -0.03, 0.069]]) {
+        const mesh = new THREE.Mesh(ball, m);
+        mesh.position.set(x, y, z);
+        mesh.scale.set(...r);
+        eye.add(mesh);
+      }
+      parts.Head.add(eye);
+      return eye;
     });
     this.parts = parts;
     this.root.add(scene);
@@ -66,7 +69,7 @@ export class ToyDragon {
     if (t > this.nextBlink + 0.16) this.nextBlink = t + (sin(t * 91) > 0.5 ? 0.12 : 2 + 2.4 * abs(sin(t * 37)));
     const shut = t > this.nextBlink ? sin(((t - this.nextBlink) / 0.16) * PI) : 0;
     const joy = 0.35 * w.celebrate;
-    for (const e of this.eyes) e.scale.y = 0.102 * max(0.08, 1 - max(shut, joy) );
+    for (const e of this.eyes) e.scale.y = max(0.08, 1 - max(shut, joy));
 
     this.squash.target = crouch * 0.2;
     const q = this.squash.update(dt) + 0.012 * sin(t * 2.6);

@@ -8,7 +8,7 @@ Ba file nhạc hiện tại là của C418, chưa có giấy phép. Bạn đã c
 
 ```
 Bản 1, trang chủ và bản đồ (thay soundtrack.mp3):
-Warm cozy instrumental for a children's storybook game, sunny forest morning, soft marimba and kalimba melody, light acoustic guitar, gentle glockenspiel sparkles, brushed percussion, 88 BPM, major key, curious and welcoming, no vocals, seamless loop, 90 seconds
+Bright playful instrumental for a children's toy space adventure, small friendly planets and shooting stars, soft marimba and kalimba melody, light acoustic guitar, gentle glockenspiel sparkles, brushed percussion, 88 BPM, major key, curious and welcoming, no vocals, seamless loop, 90 seconds
 
 Bản 2, màn chơi (thay soundtrack3.mp3):
 Calm thinking music for a children's puzzle game, soft felt piano, warm pads, sparse kalimba, very light pulse, 72 BPM, major key with gentle suspended chords, unobtrusive, leaves room for sound effects, no vocals, no drums, seamless loop, 120 seconds

@@ -165,7 +165,7 @@ Google đã [ngừng hỗ trợ bản MediaPipe Hands cũ từ 01/03/2023](https
 | Chuyển động | Lò xo giảm chấn, không phụ thuộc tốc độ khung hình. Rồng nhún lấy đà, nhảy theo cung, lún khi chạm đất; đuôi và cánh trễ theo thân |
 | Bố cục | Mọi ô lệnh luôn thấy hết từ 1024 px trở lên. Camera 3D nhìn chéo 52°, tự căn vừa sân |
 | Mục tiêu bấm bằng tay | Nút từ 62 px, khối và ô lệnh từ 56 px |
-| Chữ | Baloo 2 cho tiêu đề, Be Vietnam Pro cho nội dung, nhỏ nhất 16 px |
+| Chữ | Lexend, nhỏ nhất 16 px |
 | Giảm chuyển động | Tôn trọng cài đặt của hệ điều hành |
 
 Kỹ thuật tham khảo: [Illustrative Rendering in Team Fortress 2](https://www.cs.princeton.edu/courses/archive/fall07/cos597B/papers/mitchell-team-fortress.pdf) về cách bẻ ánh sáng, [Spring-It-On](https://theorangeduck.com/page/spring-roll-call) về lò xo, và [hướng dẫn vẽ texture cho game](https://www.merustack.com/en/blog/hand-painted-texture) về sáng tối và nhiệt độ màu.

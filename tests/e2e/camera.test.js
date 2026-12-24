@@ -46,7 +46,7 @@ test("trang chủ -> bản đồ -> màn chơi, tất cả bằng tay", async ()
   await page.until("location.pathname.endsWith('/map.html')", "sang bản đồ", 8000);
   await page.until(`!${gate} && document.body.classList.contains("placed") && document.body.classList.contains("ready")`, "bản đồ sẵn sàng");
   await page.pinchOn('.stone[data-level="1-2"]'); // chưa mở: chỉ nhắc, không chuyển trang
-  await page.until("/chưa nở/i.test(document.getElementById('map-title').textContent)", "nhắc màn còn khoá");
+  await page.until("/còn khoá/i.test(document.getElementById('map-title').textContent)", "nhắc màn còn khoá");
   assert.ok(await page.evaluate("location.pathname.endsWith('/map.html')"));
   await page.pinchOn('.stone[data-level="2-1"]').catch(() => {});
   await page.until("location.href.endsWith('/code.html?level=2-1')", "vào màn 2-1", 8000);

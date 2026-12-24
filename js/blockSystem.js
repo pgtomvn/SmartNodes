@@ -1,15 +1,15 @@
 // js/blockSystem.js
-// Chương trình là một chú sâu, mỗi đốt mang một lệnh. Khối treo trên dây leo.
+// Chương trình là một đoàn tàu tên lửa, mỗi toa là một lệnh. Các lệnh có sẵn nằm trên kệ.
 // Chụm nhanh vào khối: khối tự bay vào chỗ đang sáng. Chụm rồi kéo: đặt vào đúng chỗ mình muốn.
 import { HandCursor } from "./handCursor.js";
 import { Spring } from "./motion.js";
-import { art } from "./icons.js";
+import { icon } from "./icons.js";
 import { setAria, setText } from "./i18n.js";
 import { BLOCKS } from "./missions.js";
 import { CONTAINERS } from "./programEngine.js";
 
 const DRAG_START = 26;  // tay di chuyển quá mức này mới tính là kéo, vì tay thường xê dịch khi chụm
-const REACH = 46;       // thả gần chú sâu cũng tính
+const REACH = 46;       // thả gần đoàn tàu cũng tính
 const SIZES = [84, 80, 76, 72, 68, 64, 60, 56, 52, 48];
 
 const div = (className, ...children) => { const el = document.createElement("div"); el.className = className; el.append(...children); return el; };
@@ -23,10 +23,10 @@ export class BlockSystem {
     this.active = "main";  // danh sách nhận khối khi chụm nhanh
     this.wasPinching = false;
 
-    this.vine = document.querySelector(".vine");
+    this.shelf = document.querySelector(".shelf");
     this.dock = document.querySelector(".dock");
-    this.vine.querySelector(".vine-blocks").replaceChildren(...program.level.blocks.map((cmd, i) => {
-      const label = document.createElement("span"), el = div("hang", art(BLOCKS[cmd].art), label);
+    this.shelf.querySelector(".shelf-blocks").replaceChildren(...program.level.blocks.map((cmd, i) => {
+      const label = document.createElement("span"), el = div("hang", icon(BLOCKS[cmd].art), label);
       setText(label, BLOCKS[cmd].label);
       el.dataset.cmd = cmd;
       el.style.setProperty("--i", i);
@@ -54,7 +54,7 @@ export class BlockSystem {
     for (const worm of this.worms) {
       const root = worm.dataset.root, seeds = div("seeds");
       for (let i = 0; i < this.program.room(root); i++) seeds.append(document.createElement("i"));
-      worm.replaceChildren(div("worm-head", art(root === "main" ? "head" : "book")), this._list(root, root), seeds);
+      worm.replaceChildren(div("worm-head", icon(root === "main" ? "head" : "book")), this._list(root, root), seeds);
     }
     if (freshId) this.dock.querySelector(`[data-id="${freshId}"]`)?.classList.add("fresh");
     this._fit();
@@ -73,13 +73,13 @@ export class BlockSystem {
   }
 
   _segment(block, root) {
-    const { cmd, id } = block, picture = art(BLOCKS[cmd].art);
+    const { cmd, id } = block, picture = icon(BLOCKS[cmd].art);
     let el;
     if (CONTAINERS.has(cmd)) {
       const shell = div("shell", picture);
       if (cmd === "LOOP") shell.append(Object.assign(document.createElement("b"), { className: "times", textContent: block.times }));
       el = div(`nest ${BLOCKS[cmd].art}`, shell, this._list(id, root));
-      if (cmd !== "IF_BLOCKED") el.append(div("nest-head", art("snailhead")));
+      if (cmd !== "IF_BLOCKED") el.append(div("nest-head", icon("snailhead")));
     } else el = div("seg", picture);
     el.dataset.id = id;
     el.dataset.cmd = cmd;
@@ -87,7 +87,7 @@ export class BlockSystem {
     return el;
   }
 
-  // Chọn cỡ đốt lớn nhất mà cả chú sâu vẫn nằm vừa trên cành.
+  // Chọn cỡ đốt lớn nhất mà cả đoàn tàu vẫn nằm vừa trên đường ray.
   _fit() {
     const max = window.innerHeight < 860 || this.worms.length > 1 ? 72 : 84;
     for (const size of SIZES) {
@@ -117,8 +117,8 @@ export class BlockSystem {
   // Khối gây ra lỗi lắc nhẹ, để người chơi biết nhìn vào đâu.
   mark(id) { this.dock.querySelector(`[data-id="${id}"]`)?.classList.add("bumped"); }
 
-  // Gợi ý nấc ba: các khối cần dùng sáng lên trên dây leo.
-  glow(cmds) { for (const el of this.vine.querySelectorAll(".hang")) el.classList.toggle("glow", cmds.has(el.dataset.cmd)); }
+  // Gợi ý nấc ba: các khối cần dùng sáng lên trên kệ.
+  glow(cmds) { for (const el of this.shelf.querySelectorAll(".hang")) el.classList.toggle("glow", cmds.has(el.dataset.cmd)); }
 
   /* ---------- tay ---------- */
   _tick(dt) {
@@ -151,7 +151,7 @@ export class BlockSystem {
     this.onEdit?.();
     const size = parseFloat(getComputedStyle(this.dock).getPropertyValue("--s"));
     let block, from = null, ghost;
-    if (cmd) { block = this.program.create(cmd); ghost = div("ghost", art(BLOCKS[cmd].art)); }
+    if (cmd) { block = this.program.create(cmd); ghost = div("ghost", icon(BLOCKS[cmd].art)); }
     else {
       const picture = this.dock.querySelector(`[data-id="${id}"]`).cloneNode(true);
       from = this.program.remove(id);
@@ -163,7 +163,7 @@ export class BlockSystem {
     document.body.append(ghost);
     this.dragging = { block, from, ghost, target: null, x: new Spring(x, { frequency: 6 }), y: new Spring(y, { frequency: 6 }), tilt: new Spring(0, { frequency: 2.6, damping: 0.35 }), size: new Spring(0.8, { frequency: 3, damping: 0.4 }) };
     this.dragging.size.target = 1.1;
-    this.vine.classList.toggle("bin", !!from);
+    this.shelf.classList.toggle("bin", !!from);
     this._swing(0, x, y);
   }
 
@@ -179,25 +179,30 @@ export class BlockSystem {
     d.ghost.style.transform = `rotate(${d.tilt.update(dt) - 3}deg) scale(${d.size.update(dt)})`;
   }
 
-  // Chỗ sẽ rơi xuống: { list, index }, "bin" khi trả khối về dây leo, hoặc null.
+  // Chỗ sẽ rơi xuống: { list, index }, "bin" khi trả khối về kệ, hoặc null.
   _targetAt(x, y) {
     const inside = (r, mx, my) => x >= r.left - mx && x <= r.right + mx && y >= r.top - my && y <= r.bottom + my;
-    if (this.dragging.from && inside(this.vine.getBoundingClientRect(), 0, 0)) return "bin";
+    if (this.dragging.from && inside(this.shelf.getBoundingClientRect(), 0, 0)) return "bin";
     const gap = (r) => Math.max(r.top - y, 0, y - r.bottom);
     const worm = this.worms.map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => inside(r, REACH, REACH)).sort((a, b) => gap(a.r) - gap(b.r))[0];
     if (!worm) return null;
     // querySelectorAll đi từ ngoài vào trong, nên phần tử cuối cùng khớp là danh sách sâu nhất.
-    const lists = [...worm.el.querySelectorAll(".list")], list = lists.slice(1).filter((l) => inside(l.getBoundingClientRect(), 0, REACH)).at(-1) ?? lists[0];
+    // Từ nửa sau của vỏ ốc trở đi là "vào trong ốc".
+    const holds = (l) => { const shell = l.parentElement.firstElementChild.getBoundingClientRect(), r = l.getBoundingClientRect(); return inside({ left: shell.left + shell.width / 2, right: r.right, top: r.top, bottom: r.bottom }, 0, REACH); };
+    const lists = [...worm.el.querySelectorAll(".list")], list = lists.slice(1).filter(holds).at(-1) ?? lists[0];
     const index = [...list.children].filter((c) => c.dataset.id && (({ left, width }) => left + width / 2 < x)(c.getBoundingClientRect())).length;
     return { list: list.dataset.list, index };
   }
 
   _aim(x, y) {
+    // Đo khi không có khe trống, nếu không chính khe đó đẩy các khối đi và làm lệch chỗ rơi.
+    if (this.gap) this.gap.hidden = true;
     const d = this.dragging, target = this._targetAt(x, y);
+    if (this.gap) this.gap.hidden = false;
     d.target = target;
     d.refused = target?.list ? this.program.refuse(target.list, d.block) : null;
     d.ghost.classList.toggle("no", !!d.refused);
-    this.vine.classList.toggle("drag-hover", target === "bin");
+    this.shelf.classList.toggle("drag-hover", target === "bin");
     const place = target?.list && !d.refused ? `${target.list}/${target.index}` : null;
     if (place === d.place) return;
     d.place = place;
@@ -225,7 +230,7 @@ export class BlockSystem {
     }
   }
 
-  // Chụm nhanh: khối bay từ dây leo vào chỗ đang sáng. Vừa thêm ốc hay nấm thì khối sau sẽ chui vào trong nó.
+  // Chụm nhanh: khối bay từ kệ vào chỗ đang sáng. Vừa thêm ốc hay nấm thì khối sau sẽ chui vào trong nó.
   _add(cmd, source) {
     const block = this.program.create(cmd), refused = this.program.refuse(this.active, block);
     if (refused) return this._refuse(refused);
@@ -235,8 +240,10 @@ export class BlockSystem {
     if (block.body) this.active = block.id;
     this.render(block.id);
     const el = this.dock.querySelector(`[data-id="${block.id}"]`), to = el.getBoundingClientRect();
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-      el.animate([{ translate: `${from.left - to.left}px ${from.top - to.top}px`, scale: 1.3 }, { translate: `${(from.left - to.left) * 0.4}px ${(from.top - to.top) * 0.7 - 70}px`, scale: 1.2, offset: 0.5 }, { translate: "0 0", scale: 1 }], { duration: 420, easing: "ease-in-out" });
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.style.pointerEvents = "none"; // khối đang bay không được che cú chụm kế tiếp
+      el.animate([{ translate: `${from.left - to.left}px ${from.top - to.top}px`, scale: 1.3 }, { translate: `${(from.left - to.left) * 0.4}px ${(from.top - to.top) * 0.7 - 70}px`, scale: 1.2, offset: 0.5 }, { translate: "0 0", scale: 1 }], { duration: 420, easing: "ease-in-out" }).onfinish = () => { el.style.pointerEvents = ""; };
+    }
     this.onSound?.("drop");
   }
 
@@ -260,7 +267,7 @@ export class BlockSystem {
     this.gap?.remove();
     this.gap = this.dragging = null;
     this.dock.classList.remove("placing");
-    this.vine.classList.remove("bin", "drag-hover");
+    this.shelf.classList.remove("bin", "drag-hover");
     return d;
   }
 

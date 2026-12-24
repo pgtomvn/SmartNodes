@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { ToyScene } from "./toyScene.js";
-import { halo, paint, pollen, shadowBlob } from "./paint.js";
+import { halo, shadowBlob, vinyl } from "./vinyl.js";
 import { Spring, clamp01, easeInOut, easeOut, follow } from "./motion.js";
 import { DELTA, startState } from "./programEngine.js";
 import { THEMES } from "./themes.js";
@@ -18,9 +18,8 @@ export class CodeScene extends ToyScene {
   // viewport: phần tử HTML mà sân chơi phải nằm gọn bên trong.
   constructor({ level, viewport, ...opts }) {
     const theme = THEMES[level.chapter.id];
-    super({ particleCount: 600, particleRadius: [260, 460], modelSize: CELL * 1.12, modelY: FLOOR_Y, pixelRatioCap: 1.25, strokeScale: 0.042, dragonStroke: 0.075, place: ["clearing", "world"], sky: theme.sky,
-      light: { sun: [0.5, 0.78, -0.4], fogRange: [170, 520], dapple: 0.4, ...theme.light }, // camera ở phía -Z nên nắng chiếu từ phía đó
-      ...opts });
+    super({ theme, modelSize: CELL * 1.12, modelY: FLOOR_Y, pixelRatioCap: 1.25, light: { sun: [0.5, 0.78, -0.4] }, // camera ở phía -Z nên nắng chiếu từ phía đó
+      clear: [[0, 0, 0.24, 1], [0.28, 0, 0.72, 0.13], [0.85, 0, 1, 1]], planets: [["Planet", 0.77, 0.2, 0.07, 0.35], ["Moon", 0.27, 0.22, 0.04], ["Planet2", 0.25, 0.76, 0.05, 0.2]], ...opts });
     this.level = level;
     this.arenaIndex = 0;
     // Khung chung đủ chỗ cho mọi con đường của màn, nên camera và bãi cỏ không phải dựng lại khi đổi đường.
@@ -49,18 +48,13 @@ export class CodeScene extends ToyScene {
     this.shadow = shadowBlob(CELL * 1.05, 0.5);
     this.scanMesh = new THREE.Mesh(new RoundedBoxGeometry(CELL * 0.9, 0.5, CELL * 0.9, 3, 0.25), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
     this.scene.add(this.goalMesh, this.shadow, this.scanMesh);
-    this.baseMaterial = paint(this.light, { color: 0xc99a6c, painted: false, scale: 0.03 });
-    this.starMaterial = paint(this.light, { scale: 0.07, glow: 0x6a4408 });
-    this.gemMaterial = paint(this.light, { scale: 0.08, glow: 0x0c3a3a, stroke: 0.25 });
-    this.wallMaterial = paint(this.light, { scale: 0.05, glow: 0x3a1030, stroke: 0.3 });
+    this.starMaterial = vinyl(this.light, { glow: 0x2a1a00 });
+    this.gemMaterial = vinyl(this.light, { gloss: 1, glow: 0x02201f });
     this.trailMaterial = new THREE.MeshBasicMaterial({ color: 0xffe07a, transparent: true, opacity: 0.95 });
     this.reset();
-    this.ready = this.kit.then((kit) => {
-      this.shapes = kit;
-      this.starGeometry = kit.Star;
-      this._buildClearing(kit, this.size.x * CELL, this.size.z * CELL);
-      this._buildArena(kit);
-    });
+    this.starGeometry = this.kit.get("Star");
+    this._buildPlatform(this.size.x * CELL, this.size.z * CELL);
+    this._buildArena();
   }
 
   // Sân nhỏ hơn khung chung thì nằm giữa khung.
@@ -69,7 +63,7 @@ export class CodeScene extends ToyScene {
     return new THREE.Vector3((x + (this.size.x - 1 - b.maxX) / 2) * CELL, y, (z + (this.size.z - 1 - b.maxZ) / 2) * CELL);
   }
 
-  _buildArena(kit) {
+  _buildArena() {
     const { tiles, rocks, crystals, gems, start, goal } = this.arena;
     const cell = (key) => key.split(",").map(Number);
     const group = (this.arenaGroup = new THREE.Group());
@@ -83,13 +77,11 @@ export class CodeScene extends ToyScene {
       this.pieces.push({ object, scale: object.scale.clone(), y: object.position.y, delay: 0.1 + 0.06 * Math.hypot(x - start.x, z - start.z) + extra });
       return object;
     };
-    const model = (name, size = CELL) => this._put(kit, name, [0, 0, 0], size, 0, group);
+    const model = (name, size = CELL) => this._put(name, [0, 0, 0], size, 0, group);
 
-    const block = (this._block ??= new RoundedBoxGeometry(CELL * 1.03, 5, CELL * 1.03, 3, 1.6));
     for (const [i, key] of [...tiles].entries()) {
       const [x, z] = cell(key), tile = model((x + z) & 1 ? "TileA" : "TileB");
-      add(new THREE.Mesh(block, this.baseMaterial), x, z, 0, -3.9);
-      tile.rotation.y = ((x * 7 + z * 13) % 4) * (Math.PI / 2);
+      tile.material = this.matte;
       add(tile, x, z);
       if (!rocks.has(key)) continue;
       const rock = model(`Rock${(i % 3) + 1}`, CELL * 0.98);
@@ -100,13 +92,13 @@ export class CodeScene extends ToyScene {
 
     this.walls = new Map([...crystals].map((key, i) => {
       const [x, z] = cell(key), mesh = model("Wall", CELL * 0.98);
-      mesh.material = this.wallMaterial;
+      mesh.material = this.gemMaterial;
       mesh.rotation.y = i * 2.1;
       add(shadowBlob(CELL * 1.2, 0.4), x, z, 0.45, 0.12);
       return [key, { mesh: add(mesh, x, z, 0.4), gone: 0, full: CELL * 0.98 }];
     }));
     this.gems = new Map([...gems].map((key) => {
-      const [x, z] = cell(key), mesh = model("Gem", CELL * 0.95), glow = halo(1.9, 0x7ff5ea, { strength: 0.3 });
+      const [x, z] = cell(key), mesh = model("Gem", CELL * 0.95), glow = halo(1.5, 0x7ff5ea, 0.45);
       mesh.material = this.gemMaterial;
       mesh.add(glow);
       add(shadowBlob(CELL * 0.55, 0.35), x, z, 0.4, 0.12);
@@ -122,12 +114,12 @@ export class CodeScene extends ToyScene {
     // Ngôi sao đích và quầng sáng quanh nó.
     this.goalMesh.clear();
     this.goalMesh.position.copy(this._at(gx, gz));
-    this.star = new THREE.Mesh(kit.Star, this.starMaterial);
-    this.star.scale.setScalar(CELL * 1.02);
+    this.star = new THREE.Mesh(this.starGeometry, this.starMaterial);
+    this.star.scale.setScalar(CELL * 1.15);
     this.star.position.y = CELL * 0.62;
     this.star.rotation.set(-0.7, Math.PI, 0, "YXZ"); // ngửa mặt lên phía camera
     add(this.star, gx, gz, 0.6, 0, this.goalMesh);
-    this.halo = halo(CELL * 2.4, 0xffc860, { rays: 0.4, strength: 0.42 });
+    this.halo = halo(CELL * 2.3, 0xffe27a, 0.75);
     this.halo.position.y = CELL * 0.62;
     this.goalMesh.add(this.halo);
     this._sync(startState(this.arena));
@@ -136,15 +128,14 @@ export class CodeScene extends ToyScene {
   // Đổi sang con đường khác của cùng màn: sân cũ lặn xuống, sân mới trồi lên.
   async showArena(index) {
     if (index === this.arenaIndex && !this._sinking) return this.reset();
-    await this.ready;
     const token = (this._sinking = {});
     if (!this.calm) await new Promise((r) => setTimeout(r, 380));
     if (this._sinking !== token) return;
     this._sinking = null;
     this.scene.remove(this.arenaGroup);
-    this.arenaGroup.traverse((o) => { if (o.material?.isShaderMaterial && ![this.material, this.plant, this.baseMaterial, this.gemMaterial, this.wallMaterial].includes(o.material)) o.material.dispose(); });
+    this.arenaGroup.traverse((o) => { if (o.material?.isShaderMaterial && ![this.material, this.matte, this.gemMaterial].includes(o.material)) o.material.dispose(); });
     this.arenaIndex = index;
-    this._buildArena(this.shapes);
+    this._buildArena();
     this.reset();
   }
 
@@ -153,7 +144,7 @@ export class CodeScene extends ToyScene {
     for (const [items, taken, color] of [[this.gems, gems, 0x9ffcf0], [this.walls, broken, 0xffb3dc]])
       for (const [key, item] of items ?? []) {
         const gone = taken.includes(key);
-        if (gone && !item.gone && lively) this.burst(item.mesh.position.clone().setY(FLOOR_Y + CELL * 0.4), { count: 12, color, size: 1.9, speed: 26, up: 24, gravity: 30, geometry: items === this.gems ? null : this.shapes.Gem, life: 0.8 });
+        if (gone && !item.gone && lively) this.burst(item.mesh.position.clone().setY(FLOOR_Y + CELL * 0.4), { count: 12, color, size: 1.9, speed: 26, up: 24, gravity: 30, geometry: items === this.gems ? null : this.kit.get("Gem"), life: 0.8 });
         item.gone = gone ? 1 : 0;
       }
     this.awake = !this.gems || gems.length === this.gems.size; // nhặt đủ tinh thể thì ngôi sao mới tỏa sáng
@@ -162,7 +153,6 @@ export class CodeScene extends ToyScene {
   // Gợi ý: những đốm sáng dọc theo đường đi của lời giải mẫu.
   showTrail(steps) {
     this._clearTrail();
-    if (!this.shapes) return;
     const { x, z } = this.arena.start;
     let from = this._at(x, z);
     this.trail = [];
@@ -180,36 +170,28 @@ export class CodeScene extends ToyScene {
 
   _clearTrail() { for (const dot of this.trail ?? []) this.scene.remove(dot); this.trail = null; }
 
-  // Bãi cỏ quanh sân: bụi cây, cỏ, hoa, nấm, đèn lồng. Chỉ để trang trí, luôn nằm ngoài các ô.
-  _buildClearing(kit, w, d) {
-    const y = FLOOR_Y - 2.6;
-    const g = new THREE.Group();
-    g.position.set(((this.size.x - 1) / 2) * CELL, 0, ((this.size.z - 1) / 2) * CELL);
+  // Bệ đồ chơi tròn dưới sân, đồ trang trí xếp quanh mép và luôn nằm ngoài các ô.
+  _buildPlatform(w, d) {
+    const g = new THREE.Group(), top = FLOOR_Y - 0.3 * CELL, a = w / 2 + CELL * 1.75, b = d / 2 + CELL * 1.6;
+    g.position.set(((this.size.x - 1) / 2) * CELL, top, ((this.size.z - 1) / 2) * CELL);
     this.scene.add(g);
-    const X = w / 2, Z = d / 2;
-    this._put(kit, "Clearing", [0, y, 0], 1, 0, g).scale.set(X + CELL * 4.6, CELL * 5, Z + CELL * 4.2);
-
-    // [tên, bên (±1 theo X), khoảng cách tới mép sân, vị trí dọc -1..1, cỡ, xoay]; tính theo ô.
-    for (const [name, side, gap, along, size, turn] of [
-      ["Bush", 1, 1.5, 0.95, 1.9, 0], ["Bush", 1, 2.3, 0.3, 1.7, 1], ["Bush", -1, 1.6, 0.9, 2, 2], ["Bush", -1, 2.2, 0.1, 1.8, 3], ["Bush", -1, 1.9, -0.95, 1.6, 4], ["Bush", 1, 2.1, -0.9, 1.7, 5],
-      ["Stump", 1, 1.25, -0.42, 1.1, 0.5], ["Rock1", -1, 0.8, 0.3, 0.75, 3], ["Rock3", 1, 0.75, 0.3, 0.7, 5],
-      ["Mushroom", 1, 0.62, -0.08, 0.7, 0], ["Mushroom", 1, 1, 0.08, 0.48, 2], ["Mushroom", -1, 0.75, -0.6, 0.75, 1], ["Crystal", -1, 1.1, -0.35, 0.8, 1], ["Fern", 1, 0.8, 0.72, 0.9, 4],
-      ["Grass", -1, 0.45, -0.25, 0.7, 1], ["Grass", -1, 0.5, 0.85, 0.75, 2], ["Grass", 1, 0.45, -0.85, 0.75, 3], ["Grass", 1, 1.4, 0.05, 0.9, 5], ["Grass", -1, 1.3, 0.6, 0.95, 0],
-      ["Flower", -1, 0.65, 0.62, 1, 0], ["Flower", 1, 0.6, -0.55, 1, 1], ["Flower", -1, 1.25, -0.75, 1.1, 2], ["Flower", 1, 1.35, 0.5, 1.1, 3], ["Flower", -1, 1.4, 0.05, 1, 4],
-    ]) this._put(kit, name, [side * (X + gap * CELL), y - 0.6, along * Z], size * CELL, turn, g);
-    for (let i = 0; i < 9; i++) { // hàng phía xa, sau lưng sân
-      const x = (i / 8 - 0.5) * 2 * (X + CELL * 1.6), name = ["Bush", "Flower", "Bush", "Grass", "Bush", "Flower", "Mushroom", "Bush", "Bush"][i];
-      this._put(kit, name, [x, y - 0.6, Z + CELL * (0.75 + ((i * 5) % 3) * 0.3)], CELL * (name === "Bush" ? 1.45 : 0.85), i * 1.7, g);
+    for (const [name, color, gloss] of [["Disc", this.theme.disc, 0.3], ["Rim", this.theme.rim, 1]]) {
+      const mesh = this._put(name, [0, 0, 0], 1, 0, g);
+      mesh.material = vinyl(this.light, { color, gloss });
+      mesh.scale.set(a, CELL * 4.6, b);
     }
-
-    for (const [side, along] of [[1, 0.62], [-1, -0.28]]) {
-      const at = [side * (X + CELL * 0.72), y - 0.5, along * Z], size = CELL * 1.25;
-      this._put(kit, "Post", at, size, side > 0 ? Math.PI : 0, g); // móc đèn vươn về phía sân
-      this._lantern(kit, [at[0] - side * 0.44 * size, at[1] + 1.6 * size, at[2]], CELL * 1.4, g);
-    }
-    const dust = pollen(this.light, 22, [w + CELL * 4, CELL * 2.4, d + CELL * 3], 1.5);
-    dust.position.y = FLOOR_Y + CELL * 1.7;
-    g.add(dust);
+    const place = (name, angle, far, size, turn) => {
+      const x = Math.cos(angle) * a * far, z = Math.sin(angle) * b * far;
+      if (Math.abs(x) < w / 2 + size * 0.42 && Math.abs(z) < d / 2 + size * 0.42) return;
+      this._put(name, [x, 0, z], size, turn, g);
+      const shade = shadowBlob(size * 1.05, 0.4);
+      shade.position.set(x - size * 0.1, 0.1, z + size * 0.08); // lệch về phía xa đèn
+      g.add(shade);
+    };
+    const { big, small } = this.theme, deg = Math.PI / 180;
+    // +Z là phía xa: đồ to đứng sau và hai bên, phía gần chỉ có đồ thấp để không che sân.
+    [28, 58, 122, 152].forEach((n, i) => place(big[i], n * deg, 0.84, CELL * (1.02 + 0.1 * (i % 2)), Math.PI + (i % 2 ? 0.5 : -0.4)));
+    [3, 43, 90, 137, 177, 215, 246, 292, 325].forEach((n, i) => place(small[(i * 3) % small.length], n * deg, 0.85, CELL * (0.6 + 0.12 * (i % 2)), i * 1.3));
   }
 
   // Đặt camera sau lưng rồng, nhìn chéo xuống, lùi vừa đủ để cả sân nằm trong khung.
@@ -254,6 +236,7 @@ export class CodeScene extends ToyScene {
     super._onResize();
     if (!this.camera) return;
     this._fitCamera();
+    this._layoutSky(); // góc nhìn vừa đổi
     this._arrived = false;
   }
 
@@ -302,7 +285,6 @@ export class CodeScene extends ToyScene {
     this._focus.target = 1;
     this.targetRotation = Math.PI + 0.2; // quay mặt về phía người chơi
     this._yaw.target = this.targetRotation;
-    if (!this.starGeometry) return;
     const at = this._base.clone().setY(FLOOR_Y + CELL * 0.7);
     for (const [i, color] of [0xffffff, 0x8ff5ee, 0xffb0c8].entries())
       this.burst(at, { count: 7, color, geometry: this.starGeometry, size: 4.5 - i * 0.6, speed: 24 + i * 8, up: 34, gravity: 46, life: 1.3 });
@@ -324,8 +306,7 @@ export class CodeScene extends ToyScene {
   }
 
   _shoot() {
-    if (!this.starGeometry) return;
-    const mesh = new THREE.Mesh(this.starGeometry, paint(this.light, { scale: 0.12, glow: 0x6a4408 }));
+    const mesh = new THREE.Mesh(this.starGeometry, vinyl(this.light, { glow: 0x2a1a00 }));
     mesh.position.copy(this._base).setY(FLOOR_Y + CELL * 0.5);
     this.scene.add(mesh);
     this.dragon.kick(0.25);
@@ -394,8 +375,11 @@ export class CodeScene extends ToyScene {
       const t = this.calm ? 0 : this.time;
       this.star.rotation.y = Math.PI + 0.35 * Math.sin(t * 1.9);
       this.star.rotation.z = 0.08 * Math.sin(t * 2.7);
-      if (!this.pieces.length) this.star.position.y = CELL * (0.62 + 0.05 * Math.sin(t * 3.3));
-      this.halo.material.uniforms.uTime.value = t * 1.6;
+      if (!this.pieces.length) { // thắng thì sao vừa bay lên vừa thu nhỏ, nhường chỗ cho hàng sao trên cùng
+        const won = clamp01(this._focus.value);
+        this.star.position.y = CELL * (0.62 + 1.1 * won + 0.05 * Math.sin(t * 3.3));
+        this.star.scale.setScalar(CELL * 1.15 * Math.max(0.001, 1 - won * 1.05));
+      }
       this.halo.visible = this.awake;
       this.starMaterial.uniforms.uColor.value.setScalar(this.awake ? 1 : 0.78);
       if (!this.pieces.length) {

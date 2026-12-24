@@ -12,11 +12,11 @@ export function requireCamera({ auto = false, onLost, hand = {} } = {}) {
   gate.setAttribute("role", "dialog");
   gate.setAttribute("aria-live", "polite");
   gate.innerHTML = `
-    <button class="tool lang-switch" type="button"><img class="icon" src="assets/ui/icons/globe.webp" alt=""><span data-lang-name="full"></span></button>
-    <div class="gate-hand"><img class="icon" src="assets/ui/icons/hand.webp" alt=""><img class="icon" src="assets/ui/icons/pinch.webp" alt=""></div>
+    <button class="tool lang-switch" type="button"><img class="icon" src="assets/ui/globe.svg" alt=""><span data-lang-name="full"></span></button>
+    <div class="gate-hand"><img class="icon" src="assets/ui/hand.svg" alt=""><img class="icon" src="assets/ui/pinch.svg" alt=""></div>
     <h2 id="gate-title"></h2>
     <p id="gate-help"></p>
-    <button id="camera-start" class="stroke" type="button"><span></span></button>`;
+    <button id="camera-start" class="cta" type="button"><img class="icon" src="assets/ui/play.svg" alt=""><span></span></button>`;
   document.body.appendChild(gate);
   translatePage();
   const [title, help, button] = ["#gate-title", "#gate-help", "#camera-start"].map((s) => gate.querySelector(s));
@@ -24,7 +24,7 @@ export function requireCamera({ auto = false, onLost, hand = {} } = {}) {
   const show = (t, h, label) => {
     setText(title, t);
     setText(help, h);
-    setText(button.firstElementChild, label || "");
+    setText(button.lastElementChild, label || "");
     button.hidden = !label;
     gate.classList.toggle("busy", !label);
     gate.classList.add("show");

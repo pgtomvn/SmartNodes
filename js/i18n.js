@@ -9,16 +9,16 @@ const TEXT = {
   "home.play": ["Bắt đầu chơi", "Start playing"],
 
   "nav.home": ["Về nhà", "Home"], "nav.map": ["Bản đồ", "Map"],
-  "map.title": ["Chọn một hòn đảo", "Pick an island"], "map.page": ["SmartNodes - Bản đồ", "SmartNodes - Map"],
-  "map.locked": ["Nụ hoa này chưa nở. Chơi xong màn trước đã nhé!", "This bud is still closed. Finish the level before it first!"],
-  "map.mystery": ["Đảo bí ẩn", "Mystery Island"], "map.mystery.help": ["Mỗi lần một khác", "New every time"],
+  "map.title": ["Chọn một hành tinh", "Pick a planet"], "map.page": ["SmartNodes - Bản đồ", "SmartNodes - Map"],
+  "map.locked": ["Màn này còn khoá. Chơi xong màn trước đã nhé!", "Still locked. Finish the level before it first!"],
+  "map.mystery": ["Hành tinh Bí Ẩn", "Mystery Planet"], "map.mystery.help": ["Mỗi lần một khác", "New every time"],
   "palette": ["Khối lệnh", "Blocks"], "program": ["Chương trình", "Program"], "magicbook": ["Sách phép", "Spell book"], "bin": ["Thả vào đây để bỏ", "Drop here to remove"],
   "run": ["Chạy", "Run"], "stop": ["Dừng", "Stop"], "clear": ["Làm lại", "Start over"], "step": ["Bước", "Step"], "hint": ["Gợi ý", "Hint"],
   "speed.slow": ["Chậm", "Slow"], "speed.normal": ["Vừa", "Medium"], "speed.fast": ["Nhanh", "Fast"],
   "sound.on": ["Bật âm thanh", "Turn sound on"], "sound.off": ["Tắt âm thanh", "Turn sound off"],
   "arenas": ["Các con đường của màn này", "The paths in this level"],
 
-  "say.empty": ["Mình chưa có lệnh nào. Chụm vào một khối trên dây leo nhé!", "I have no commands yet. Pinch a block on the vine!"],
+  "say.empty": ["Mình chưa có lệnh nào. Chụm vào một khối bên trái nhé!", "I have no commands yet. Pinch a block on the left!"],
   "say.hollow": ["Bên trong còn trống. Cho mình một lệnh vào đó nhé!", "It's empty inside. Put a command in there!"],
   "say.full": ["Hết chỗ rồi! Thử tìm cách dùng ít khối hơn xem.", "No room left! Can you do it with fewer blocks?"],
   "say.selfbook": ["Sách không thể tự gọi chính nó đâu!", "The book can't call itself!"],
@@ -31,7 +31,7 @@ const TEXT = {
   "say.blocks": ["Bạn sẽ cần những khối đang sáng.", "You will need the glowing blocks."],
 
   "win.title": ["Giỏi quá!", "Great job!"], "win.best": ["Gọn gàng tuyệt vời! Không thừa một khối nào.", "Beautifully neat! Not one block wasted."],
-  "win.all": ["Bạn đã vượt qua tất cả các màn!", "You finished every level!"], "win.retry": ["Chơi lại", "Play again"], "win.next": ["Màn tiếp theo", "Next level"], "win.another": ["Đảo khác", "Another island"],
+  "win.all": ["Bạn đã vượt qua tất cả các màn!", "You finished every level!"], "win.retry": ["Chơi lại", "Play again"], "win.next": ["Màn tiếp theo", "Next level"], "win.another": ["Hành tinh khác", "Another planet"],
 
   "hand.off": ["Camera đang tắt", "Camera is off"], "hand.none": ["Đưa tay phải lên trước camera", "Hold your right hand up to the camera"],
   "hand.holding": ["Đang giữ", "Holding"], "hand.seen": ["Đã thấy tay. Chụm ngón cái và ngón trỏ để bấm", "I see your hand. Pinch thumb and finger to press"],

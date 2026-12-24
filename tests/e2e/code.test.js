@@ -32,7 +32,7 @@ async function openLevel(key) {
     CodeScene.prototype._postUpdate = function (...a) { window.__scene = this; return _postUpdate.apply(this, a); };
     CodeScene.prototype.play = function (step, ...a) { window.__ran.push(step.cmd); return play.call(this, step, ...a); };
   })()`);
-  await page.until("window.__scene?.shapes && document.body.classList.contains('ready')", `vào màn ${key}`);
+  await page.until("window.__scene?.arenaGroup && window.__scene.dragon.parts && document.body.classList.contains('ready')", `vào màn ${key}`);
 }
 const gap = () => page.evaluate(`(() => { const s = window.__scene, V = s.targetPosition.constructor;
   const a = s.activeModel.getWorldPosition(new V()), b = s.goalMesh.getWorldPosition(new V()); return Math.hypot(a.x - b.x, a.z - b.z) / s.stepSize; })()`);
@@ -70,7 +70,7 @@ async function clearAll() {
   for (let i = 0; i < 12; i++) {
     const sel = await page.evaluate(`(() => { const e = document.querySelector(".worm > .list > [data-id]"); return e && (e.classList.contains("nest") ? '[data-id="' + e.dataset.id + '"] > .shell' : '[data-id="' + e.dataset.id + '"]'); })()`);
     if (!sel) return;
-    await page.drag(sel, ".vine");
+    await page.drag(sel, ".shelf");
   }
 }
 
@@ -80,7 +80,7 @@ test("thao tác: chụm nhanh thì khối tự vào chương trình, lần lư�
   assert.deepEqual(await shown(), ["MOVE_FWD", "TURN_LEFT"]);
 });
 
-test("thao tác: kéo để chèn vào giữa, đổi chỗ, và trả về dây leo để bỏ", async () => {
+test("thao tác: kéo để chèn vào giữa, đổi chỗ, và trả về kệ để bỏ", async () => {
   const first = await page.center(nth(1)), second = await page.center(nth(2)), from = await page.center(hang("TURN_RIGHT"));
   await page.hand(from, false); await page.hand(from, true);
   await page.hand({ x: (first.x + second.x) / 2, y: first.y }, true);
@@ -89,7 +89,7 @@ test("thao tác: kéo để chèn vào giữa, đổi chỗ, và trả về dây
   await page.drag(nth(3), nth(1)); // thả ngay giữa đốt đầu: đứng trước hoặc sau nó đều được, nhưng không nhân đôi
   assert.equal((await shown()).length, 3);
   assert.notEqual((await shown())[2], "TURN_LEFT");
-  await page.drag(nth(1), ".vine");
+  await page.drag(nth(1), ".shelf");
   assert.equal((await shown()).length, 2);
 });
 
@@ -198,7 +198,7 @@ for (const [w, h] of [[1024, 768], [1366, 768], [1920, 1080]])
           if (px < view.l || px > view.r || py < view.t || py > view.b) outside.push([x, z, Math.round(px), Math.round(py)]);
         }
         const small = [], covered = [], off = [];
-        for (const e of document.querySelectorAll(".seg, .shell, .spot, .hang, .controls button, .sign.back, .path-dot")) {
+        for (const e of document.querySelectorAll(".seg, .shell, .spot, .hang, .controls button, .sign, .path-dot")) {
           if (e.closest("#mission-overlay")) continue;
           const q = box(e), name = e.id || e.dataset.cmd || e.className;
           if (q.w < 55.5 || q.h < 55.5) small.push(name + " " + Math.round(q.w) + "x" + Math.round(q.h));

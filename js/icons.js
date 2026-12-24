@@ -1,9 +1,7 @@
-// js/icons.js - hình vẽ tay trong assets/ui
+// js/icons.js - biểu tượng trong assets/ui (vẽ bằng tools/art/icons.mjs)
 import { setText } from "./i18n.js";
 
-const image = (className, src) => Object.assign(document.createElement("img"), { className, src, alt: "", draggable: false });
-export const icon = (id) => image("icon", `assets/ui/icons/${id}.webp`);
-export const art = (id) => image("art", `assets/ui/blocks/${id}.webp`);
+export const icon = (id) => Object.assign(document.createElement("img"), { className: "icon", src: `assets/ui/${id}.svg`, alt: "", draggable: false });
 
 // Thay nội dung của nút bằng một hình và chữ (khoá i18n hoặc { vi, en }).
 export function setLabel(el, picture, text) {

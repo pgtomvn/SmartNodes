@@ -17,7 +17,7 @@ Tôi không tìm được nghiên cứu nào chốt thứ tự dạy tốt nhấ
 
 ## 2. Màn học
 
-Mỗi chương là một hòn đảo, 4 màn, màn cuối là màn sửa lỗi. Tổng cộng 16 màn cộng đảo bí ẩn.
+Mỗi chương là một hành tinh, 4 màn, màn cuối là màn sửa lỗi. Tổng cộng 16 màn cộng hành tinh bí ẩn.
 
 | Chương | Khái niệm | Khối mới | Bối cảnh |
 |---|---|---|---|
@@ -50,18 +50,19 @@ Luật mới: **tinh thể** phải nhặt hết mới tính tới sao; **pha l�
 
 Nguyên tắc: **mỗi thứ là một đồ vật có hình riêng**, không phải một ô chữ nhật bo góc. Chữ đặt thẳng lên cảnh, có viền màu để đọc được.
 
-| Thành phần | Trước | Sau |
-|---|---|---|
-| Chọn màn | Nút tròn 1, 2 | Bản đồ 3D: bốn hòn đảo bay, mỗi màn là một phiến đá, rồng đứng ở màn đang chơi |
-| Khối lệnh | Ô bo góc có icon | Đồ vật có hình riêng: mũi tên, ốc sên, cây nấm, sách phép, đũa sao |
-| Kho khối | Thẻ kem | Dây leo, các khối treo như quả |
-| Chương trình | Hàng ô vuông | Chú sâu: đầu là chỗ bắt đầu, mỗi đốt mang một lệnh. Thân ốc kéo dài để cõng nhóm lệnh lặp |
-| Nhiệm vụ và thông báo | Thẻ tiêu đề | Bong bóng lời nói hình đám mây của rồng |
-| Camera | Khung vuông | Gương hình giọt nước |
-| Nút | Viên thuốc | Nét cọ (nút chính), biển gỗ hình mũi tên (đi lại), đồ vật tự do (công cụ) |
-| Thắng màn | Hộp thoại | Camera bay lại gần rồng, sao bay lên trời, chữ lớn đặt thẳng lên cảnh |
-| Bật camera | Hộp thoại | Chữ và bàn tay lớn trên nền mờ |
-| Ba bước hướng dẫn | Ba thẻ giống nhau | Ba miếng cắt khác nhau: đám mây, chiếc lá, viên sỏi |
+Phong cách đã chọn: **đồ chơi nhựa bóng giữa không gian, có hành tinh và sao**. Font Lexend. Mỗi vùng một màu phẳng, khối tròn phồng, vệt đèn studio.
+
+| Thành phần | Hình dạng |
+|---|---|
+| Logo | Chữ nhựa bóng dựng 3D, chữ "o" là hành tinh có vành, sao băng bay qua |
+| Bầu trời | Màu chuyển nhẹ theo từng hành tinh, có hành tinh, mặt trăng và sao đồ chơi quay chậm |
+| Chọn màn | Bốn hành tinh trên bệ tròn viền màu, mỗi màn là một phiến trắng, rồng đứng ở màn đang chơi |
+| Khối lệnh | Bi nhựa màu cho lệnh đi, hình riêng cho lệnh đặc biệt: sao, nấm, đũa, sách, giọt màu, nốt nhạc |
+| Chương trình | Đoàn tàu trên đường ray: tên lửa kéo, mỗi toa một lệnh. Vòng lặp là viên bi vàng ghi số lần |
+| Nhiệm vụ và thông báo | Chữ đặt thẳng lên trời, có viền |
+| Camera | Ô cửa kính tròn của tàu vũ trụ |
+| Nút | Bi nhựa có biểu tượng, chữ đứng bên cạnh hoặc bên dưới |
+| Thắng màn | Camera bay lại gần rồng, sao bay lên trời, chữ lớn đặt thẳng lên cảnh |
 
 Vẫn giữ: mục tiêu từ 56 px, chữ từ 16 px, thấy hết ở 1024, 1366 và 1920 px, tôn trọng cài đặt giảm chuyển động.
 
@@ -72,25 +73,12 @@ Vẫn giữ: mục tiêu từ 56 px, chữ từ 16 px, thấy hết ở 1024, 13
 | Bước | Nội dung | Xong khi |
 |---|---|---|
 | 1 | `programEngine.js` mới, `missions.js` 16 màn, bộ sinh màn ngẫu nhiên | Unit test chứng minh ba điều ở mục 2 |
-| 2 | Hình vẽ: khối, sâu, dây leo, mảnh cắt, nền chiều, nền chạng vạng, nền đêm | Script trong `tools/art` dựng lại được |
+| 2 | Hình vẽ (sau đó vẽ lại toàn bộ theo phong cách ở mục 4) | Script trong `tools/art` dựng lại được |
 | 3 | `blockSystem.js` mới và giao diện màn chơi | Test trình duyệt: chụm nhanh, chèn, đưa vào ốc, bỏ đi, mất dấu tay |
 | 4 | Cảnh màn chơi: bốn bối cảnh, tinh thể, pha lê, hai bản đồ, cảnh thắng | Mỗi chương thắng được bằng tay giả lập |
 | 5 | Bản đồ đảo, trang chủ, màn bật camera | Đi hết luồng trang chủ → bản đồ → màn → màn kế |
 | 6 | Âm thanh, gợi ý, chạy từng bước | Có test cho gợi ý và chạy từng bước. Âm thanh chưa có test, cần nghe thử |
 | 7 | Brief 3D cho agent khác, tài liệu | Dán prompt là giao được |
-
-## 5b. Đang chờ chọn: phong cách mới
-
-Bạn thấy font và hình hiện tại chưa hiện đại. Bốn hướng để chọn, cùng một màn chơi: [bảng phong cách](bang-phong-cach.webp).
-
-| # | Hướng | Game tham khảo | Font |
-|---|---|---|---|
-| 1 | Đồ chơi bóng mịn | Astro Bot | Lexend |
-| 2 | Khối phẳng tối giản | Monument Valley, Alto's Odyssey | Quicksand |
-| 3 | Đảo low-poly tươi | Alba, Animal Crossing | M PLUS Rounded 1c |
-| 4 | Thiên hà phát sáng | Sky, Super Mario Galaxy | Nunito |
-
-Đổi phong cách chỉ thay hình, màu, font và chất liệu. Luật chơi, màn học và thao tác tay giữ nguyên.
 
 ## 6. Để sau
 
