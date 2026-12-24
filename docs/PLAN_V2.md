@@ -17,7 +17,7 @@ Tôi không tìm được nghiên cứu nào chốt thứ tự dạy tốt nhấ
 
 ## 2. Màn học
 
-Mỗi chương là một hòn đảo, 4 màn, màn cuối là màn sửa lỗi.
+Mỗi chương là một hòn đảo, 4 màn, màn cuối là màn sửa lỗi. Tổng cộng 16 màn cộng đảo bí ẩn.
 
 | Chương | Khái niệm | Khối mới | Bối cảnh |
 |---|---|---|---|
@@ -28,6 +28,8 @@ Mỗi chương là một hòn đảo, 4 màn, màn cuối là màn sửa lỗi.
 | Đảo bí ẩn | Ôn tập | Tất cả khối cơ bản, có Đổi màu và Nhảy múa | Bản đồ ngẫu nhiên, luôn giải được |
 
 Luật mới: **tinh thể** phải nhặt hết mới tính tới sao; **pha lê** chặn đường, dùng Phép sao để phá; sân có hình tự do thay vì luôn là hình vuông.
+
+**Chương 1 không áp dụng điều thứ ba** vì chương này dạy đúng việc xếp lệnh thẳng hàng.
 
 **Ba điều máy phải kiểm tra được cho mỗi màn:** lời giải mẫu thắng thật; số khối nằm trong giới hạn; và *không thể* thắng bằng cách chỉ xếp lệnh thẳng hàng trong giới hạn đó (chương 2, 3, 4).
 
@@ -65,6 +67,8 @@ Vẫn giữ: mục tiêu từ 56 px, chữ từ 16 px, thấy hết ở 1024, 13
 
 ## 5. Các bước làm
 
+**Trạng thái: cả 7 bước đã xong.** Còn thiếu một việc máy không làm thay được: thử với bàn tay thật và trẻ thật.
+
 | Bước | Nội dung | Xong khi |
 |---|---|---|
 | 1 | `programEngine.js` mới, `missions.js` 16 màn, bộ sinh màn ngẫu nhiên | Unit test chứng minh ba điều ở mục 2 |
@@ -72,7 +76,7 @@ Vẫn giữ: mục tiêu từ 56 px, chữ từ 16 px, thấy hết ở 1024, 13
 | 3 | `blockSystem.js` mới và giao diện màn chơi | Test trình duyệt: chụm nhanh, chèn, đưa vào ốc, bỏ đi, mất dấu tay |
 | 4 | Cảnh màn chơi: bốn bối cảnh, tinh thể, pha lê, hai bản đồ, cảnh thắng | Mỗi chương thắng được bằng tay giả lập |
 | 5 | Bản đồ đảo, trang chủ, màn bật camera | Đi hết luồng trang chủ → bản đồ → màn → màn kế |
-| 6 | Âm thanh, gợi ý, chạy từng bước | Có test |
+| 6 | Âm thanh, gợi ý, chạy từng bước | Có test cho gợi ý và chạy từng bước. Âm thanh chưa có test, cần nghe thử |
 | 7 | Brief 3D cho agent khác, tài liệu | Dán prompt là giao được |
 
 ## 6. Để sau
@@ -80,3 +84,11 @@ Vẫn giữ: mục tiêu từ 56 px, chữ từ 16 px, thấy hết ở 1024, 13
 - **Trẻ tự xây màn và gửi bạn bằng đường link.** Rất hợp lớp học, nhưng cần luồng thao tác riêng. Nên làm sau khi đã thử chương 1–2 với trẻ.
 - Biến và bộ đếm (chương 5), hai người chơi, vẽ mũi tên trong không khí để thêm lệnh.
 - Hand Landmarker trong Web Worker, và tự lưu thư viện để chạy khi mất mạng.
+
+## 7. Khi thử với trẻ, nên quan sát
+
+1. Trẻ có tự phát hiện chụm nhanh là thêm khối không, hay cứ kéo?
+2. Ở màn 2-2, trẻ cho ốc cõng cả bốn lệnh hay chỉ một? Đây là lỗi hiểu hay gặp nhất về vòng lặp.
+3. Ở màn 3-2, trẻ có đọc được "Nếu bị chặn" không, hay cần giải thích bằng lời?
+4. Sau bao lâu thì mỏi tay?
+5. Màn nào phải bấm Gợi ý tới nấc ba? Màn đó cần một màn đệm phía trước.

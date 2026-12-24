@@ -4,6 +4,8 @@ Audit ngày 24/12/2026, tại commit `a2c8e75`. Mục 1–4 mô tả ứng dụn
 
 ## 0. Quyết định và tiến độ
 
+> Màn học, tính năng và giao diện hiện tại nằm ở [PLAN_V2.md](PLAN_V2.md). Chỗ nào hai file khác nhau thì theo PLAN_V2.
+
 | Câu hỏi (mục 7) | Bạn đã chốt |
 |---|---|
 | Người dùng | Trẻ 7–10 tuổi, ở nhà và ở lớp |
@@ -18,7 +20,7 @@ Audit ngày 24/12/2026, tại commit `a2c8e75`. Mục 1–4 mô tả ứng dụn
 
 **Đã xong:** lỗi 1, 2, 5, 7 ở mục 2.3; màn 1 có đích; luật chơi tách khỏi 3D; bộ giải kiểm tra mọi màn; giao diện, model và chuyển động mới; tự hạ chất lượng hình trên máy yếu.
 
-**Chưa làm:** lỗi 3 và 4 (thuộc phần Speaking); Hand Landmarker; màn mới; thử với bàn tay thật và trẻ em thật. Lỗi 6 không còn áp dụng vì camera là bắt buộc.
+**Chưa làm:** lỗi 3 và 4 (thuộc phần Speaking); Hand Landmarker; thử với bàn tay thật và trẻ em thật. Lỗi 6 không còn áp dụng vì camera là bắt buộc.
 
 **Cách đọc nhãn.** `[verified]`: đọc thấy trong code hoặc đo được khi chạy. `[assumed]`: suy đoán, cần bạn xác nhận.
 

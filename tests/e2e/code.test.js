@@ -206,6 +206,7 @@ for (const [w, h] of [[1024, 768], [1366, 768], [1920, 1080]])
           const hit = document.elementFromPoint(q.l + q.w / 2, q.t + q.h / 2);
           if (!e.contains(hit)) covered.push(name + " bởi " + (hit?.id || hit?.className));
         }
+        for (const e of document.querySelectorAll(".game :is(.seg, .shell, .hang, .tool) > img")) if (box(e).w < 40) small.push("hình " + e.getAttribute("src") + " " + Math.round(box(e).w));
         return { outside, small, covered, off };
       })()`);
       await page.shot(`layout-${w}-${key}`);

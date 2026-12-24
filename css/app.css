@@ -199,7 +199,7 @@ body.debug #output-canvas { display: block; }
 .worm-head .art { animation: nod 2.8s ease-in-out infinite; transform-origin: 50% 80%; filter: drop-shadow(0 3px 2px var(--shade)); }
 @keyframes nod { 50% { transform: rotate(5deg) translateY(-2px); } }
 .list { display: flex; align-items: center; }
-.seg { position: relative; flex: none; width: var(--s); height: var(--s); padding: 0 8%; display: grid; align-content: start; cursor: grab; transition: transform .35s var(--spring); }
+.seg { position: relative; flex: none; width: var(--s); height: var(--s); padding: 0 calc(var(--s) * .08); display: grid; align-content: start; cursor: grab; transition: transform .35s var(--spring); }
 .seg::before { content: ""; position: absolute; inset: 34% -5% -8%; z-index: -1; background: url('../assets/ui/blocks/grub.webp') center / 118% 128% no-repeat; }
 .seg:nth-child(even)::before { filter: hue-rotate(-14deg) brightness(1.06); }
 .dock, .worm, .ghost { isolation: isolate; }

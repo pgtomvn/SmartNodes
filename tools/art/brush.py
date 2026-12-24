@@ -202,16 +202,6 @@ def eye():
     save(c, ROOT / "assets/textures/eye.webp", 88)
 
 
-def paper():
-    """Giấy màu nước cho thẻ và nút: gần như phẳng, chỉ loang rất nhẹ. Lặp liền mạch."""
-    N = 384
-    soft = lambda sy, sx: (lambda a: a / a.std())(gaussian_filter(rng.normal(size=(N, N)), (sy, sx), mode="wrap"))
-    c = np.full((N, N, 1), .5) + soft(36, 48)[..., None] * .03
-    for _ in range(2): layer(c, c.copy(), 34, 17, 1.2 * soft(40, 60), .5, 2.8, .012, wrap=True, relief=.01)
-    c = c + soft(.8, .8)[..., None] * .012
-    save(np.repeat(c, 3, -1), ROOT / "assets/textures/paper.webp", 70)
-
-
 if __name__ == "__main__":
-    jobs = {"brush": brush_texture, "paper": paper, "eye": eye, "icons": icons, "backdrop": backdrop, "blocks": blocks, "cuts": cuts, **{name: lambda name=name: sky(name) for name in SKIES}}
+    jobs = {"brush": brush_texture, "eye": eye, "icons": icons, "backdrop": backdrop, "blocks": blocks, "cuts": cuts, **{name: lambda name=name: sky(name) for name in SKIES}}
     for name in sys.argv[1:] or jobs: jobs[name]()

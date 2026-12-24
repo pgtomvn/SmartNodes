@@ -9,6 +9,10 @@ Mỗi file trong thư mục này là một việc độc lập, giao được ch
 | 1 | [Rồng con](01-rong-con.md) | Code Blocks, trang chủ | Bạn duyệt ảnh concept |
 | 2 | [Bộ mê cung](02-bo-me-cung.md) | Code Blocks | Dùng cùng phong cách với ảnh concept đã duyệt |
 | 3 | [Vật trang trí trang chủ](03-cong-trang-chu.md) | Trang chủ | Như trên |
+| 4 | [Công trình biểu tượng của bốn đảo](04-bieu-tuong-dao.md) | Bản đồ | Không. **Nên giao trước** vì bản đồ đang phải dùng lại đồ của màn chơi |
+| 5 | [Cây cối theo từng chương](05-cay-theo-chuong.md) | Màn chơi | Không. Hiện bốn chương dùng chung một loại bụi cây |
+
+Brief 4 và 5 có sẵn prompt đầy đủ để dán thẳng cho agent. Nhạc nền có brief riêng: [nhac-nen.md](../nhac-nen.md).
 
 Làm brief 1 đến bước ảnh concept, chờ duyệt, rồi mới làm các phần còn lại. Ảnh đó quyết định phong cách của cả bộ.
 

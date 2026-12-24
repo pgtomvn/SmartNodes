@@ -12,6 +12,8 @@ Các mảnh ghép để dựng mọi màn chơi. Mỗi mảnh là một file ri�
 | `wall.glb` | `Rock1`, `Rock2`, `Rock3` |
 | `start.glb` | `Pad` |
 | `beacon.glb` | `Shrine` (bệ) và `Star` (ngôi sao) |
+| `gem.glb` | `Gem` trong `world.glb`, tinh thể phải nhặt, tâm nằm giữa viên |
+| `crystal-wall.glb` | `Wall` trong `world.glb`, cụm pha lê hồng chặn đường, phá được bằng Phép sao |
 
 ## Danh sách file
 
@@ -21,7 +23,8 @@ Các mảnh ghép để dựng mọi màn chơi. Mỗi mảnh là một file ri�
 | `wall.glb` | Tảng đá không gian, đục hoàn toàn, khác hẳn màu sàn | 0,95 × 0,7 × 0,95 | 600 |
 | `start.glb` | Bệ xuất phát có mũi tên chỉ +Z | 0,9 × 0,15 × 0,9 | 400 |
 | `beacon.glb` | Đích: ngôi sao phát sáng trên bệ thấp | 0,7 × 1,1 × 0,7 | 1.200 |
-| `gem.glb` | Vật phẩm thưởng để nhặt | 0,4 × 0,5 × 0,4 | 300 |
+| `gem.glb` | Tinh thể xanh ngọc phải nhặt, nhìn từ trên xuống khác hẳn ngôi sao | 0,6 × 0,6 × 0,6 | 700 |
+| `crystal-wall.glb` | Cụm pha lê hồng, đầy cả ô để trẻ thấy là không đi qua được | 0,95 × 0,85 × 0,95 | 1.500 |
 
 - Tường thấp hơn rồng (cao 1,2 ô) để không che nhân vật khi camera nhìn chéo từ trên xuống.
 - Tường và sàn phải phân biệt được khi chuyển ảnh sang đen trắng.
@@ -47,6 +50,6 @@ node .agents/skills/higgsfield-3d/scripts/check-glb.mjs assets/models/incoming/b
 
 ## Tiêu chí nghiệm thu
 
-- [ ] Cả năm file báo ĐẠT với số đo của mình.
+- [ ] Cả sáu file báo ĐẠT với số đo của mình.
 - [ ] Xếp 5 × 5 ô sàn cạnh nhau không hở và không chồng.
 - [ ] Trên ảnh chụp chéo từ trên xuống, chỉ ra được mọi ô trống, tường, điểm xuất phát và đích.
