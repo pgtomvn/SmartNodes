@@ -33,7 +33,8 @@ Mình không phải luật sư. Phần này để người rành luật xem nhan
 - [ ] Nhờ người rành luật xem lại, nhất là hồ sơ đánh giá tác động (Điều 21 Luật 2025) và cách xác nhận người đồng ý là ba mẹ. Ô tick hiện nay không kiểm chứng được điều đó.
 - [ ] Chọn nơi đặt trang, xem nơi đó giữ nhật ký truy cập gì và bao lâu, rồi ghi thêm vào chính sách.
 - [ ] Nếu muốn bớt bên thứ ba: tự đặt phông chữ và tệp của bộ nhận tay trên cùng máy chủ với trò chơi. Phần gửi số liệu vẫn còn.
-- [ ] `language.html` là trang cũ, chưa qua bước đồng ý. Gỡ đi hoặc thêm bước đó.
+- [x] Trang Language cũ, chưa qua bước đồng ý: đã gỡ ngày 26/12/2026.
+- [ ] itch.io: [điều khoản](https://itch.io/docs/legal/terms) chỉ cho người trên 13 tuổi dùng, và [trang của họ](https://itch.io/docs/legal/privacy-policy) có cookie và Google Analytics. Trang game ở đó phải nói với người lớn. Gửi cho trẻ thì dùng địa chỉ GitHub Pages hoặc tên miền riêng.
 - [ ] Trường học dùng thì xin ý kiến phụ huynh trước.
 
 ## 4. Khi có sự cố

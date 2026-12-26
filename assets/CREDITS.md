@@ -7,7 +7,6 @@
 | `models/incoming/dragon.glb` | Rồng con bụng trơn, cánh tròn. Blender 4.5, `tools/art/blender/dragon.py`, 24/12/2026 | Của dự án này |
 | `ui/*.svg` | Vẽ bằng `tools/art/icons.mjs` | Của dự án này |
 | Tiếng động | Tạo bằng code trong `js/sfx.js` | Của dự án này |
-| `models/main.glb` | Không rõ. Hình dáng giống một nhân vật Pokémon có sẵn | Chưa có giấy phép. Chỉ còn trang Language dùng |
 | `audio/a-home.ogg` | Juhani Junkala, [Chiptune Adventures](https://opengameart.org/content/4-chiptunes-adventure): Stage Select. Giữ nguyên file gốc, chỉ đổi tên | CC0 |
 | `audio/b-home.ogg` | polosik, [Simple menu loop](https://opengameart.org/node/186484). Giữ nguyên file gốc | CC0 |
 | `audio/p-meadow.ogg` | You're Perfect Studio, [Gone Fishin'](https://opengameart.org/content/gone-fishin), file gốc `gone_fishin_by_memoraphile_CC0_0.mp3`. Cắt đúng một vòng lặp và nén lại | CC0 |
