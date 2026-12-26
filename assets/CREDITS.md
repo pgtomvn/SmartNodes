@@ -19,7 +19,6 @@
 | `audio/p-night.ogg` | CodeManu, [Magic Space](https://opengameart.org/content/magic-space), file gốc `magic space.mp3`. Cắt đúng một vòng lặp và nén lại | CC0 |
 | `audio/p-garden.ogg` | Zane Little Music, [Apple Cider](https://opengameart.org/content/apple-cider), file gốc `apple_cider.ogg`. Cắt đúng một vòng lặp và nén lại | CC0 |
 | `audio/p-mystery.ogg` | Kistol, [Krakatoa](https://opengameart.org/content/krakatoa), file gốc `Krakatoa_0.ogg`. Cắt đúng một vòng lặp và nén lại | CC0 |
-| `audio/soundtrack.mp3`, `soundtrack2.mp3`, `soundtrack3.mp3` | C418, *Minecraft Volume Alpha* (theo thẻ ID3) | Chưa có giấy phép. Không trang nào dùng nữa, chờ xoá |
 | Hình pixel trong `js/pixel/` | Vẽ bằng code | Của dự án này. Font Tiny5 và Handjet (SIL OFL) |
 | `pixel/story/*.png` | Vẽ bằng `tools/art/pixel/story.mjs` | Của dự án này |
 | `pixel/land/*.png` | Vẽ bằng `tools/art/pixel/lands.mjs` | Của dự án này |

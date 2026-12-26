@@ -1,6 +1,6 @@
 # Brief: Nhạc nền gốc
 
-Ba file nhạc hiện tại là của C418, chưa có giấy phép. Bạn đã chọn tạm giữ. Khi muốn phát hành rộng, dùng brief này để thay.
+Ba file nhạc cũ của C418 chưa có giấy phép nên đã bị xoá ngày 26/12/2026. Nhạc đang dùng là các bài CC0 ghi trong `assets/CREDITS.md`. Brief này giữ lại để tham khảo.
 
 **Giao cho:** công cụ tạo nhạc hoặc người soạn nhạc. Trước khi dùng, đọc điều khoản của công cụ xem có cho phép phát hành công khai không, và lưu lại trang đó.
 

@@ -54,7 +54,7 @@ index.html ── main.js (707 dòng: 3D + camera + con trỏ, tự viết riên
 
 ### 2.1 Nhạc có bản quyền đang phát công khai
 
-Thẻ ID3 của ba file trong `assets/audio/` ghi: *C418 - Mice on Venus*, *Haggstrom* và *Sweden*, đều thuộc *Minecraft Volume Alpha*. Trang GitHub Pages đang phục vụ các file này. `[verified]`
+Thẻ ID3 của ba file trong `assets/audio/` ghi: *C418 - Mice on Venus*, *Haggstrom* và *Sweden*, đều thuộc *Minecraft Volume Alpha*. Đã xoá khỏi dự án ngày 26/12/2026. `[verified]`
 
 Tôi không thấy giấy phép nào trong repo, nên coi như chưa được phép dùng. `[assumed]` Xoá file ở commit mới là đủ để trang ngừng phát, nhưng file vẫn nằm trong lịch sử Git. Muốn xoá hẳn thì phải viết lại lịch sử và force push, nên cần bạn quyết định.
 
