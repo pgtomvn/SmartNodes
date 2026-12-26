@@ -1,0 +1,40 @@
+# Mỗi lần main đổi: chạy test, gói game, rồi đẩy lên itch.io.
+# Chỉ chạy khi repo đã có biến ITCH_TARGET (ten-itch/smartnodes) và secret BUTLER_API_KEY. Cách lấy: docs/itch/README.md
+name: itch.io
+
+on:
+  push:
+    branches: [main]
+    paths: ["*.html", "js/**", "css/**", "assets/**", "tools/itch.mjs", ".github/workflows/itch.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch
+  cancel-in-progress: false
+
+jobs:
+  push:
+    if: vars.ITCH_TARGET != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+      - run: npm run itch
+      - name: Đẩy lên itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          TARGET: ${{ vars.ITCH_TARGET }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/butler.zip" https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          "$RUNNER_TEMP/butler/butler" push dist/itch "$TARGET:html5" --userversion "${GITHUB_SHA::7}" --if-changed
