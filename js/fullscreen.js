@@ -4,8 +4,12 @@
 const KEY = "smartnodes_full", LEFT = "smartnodes_left_full";
 const read = (store, key) => { try { return globalThis[store].getItem(key); } catch { return null; } }, write = (store, key, v) => { try { globalThis[store].setItem(key, v); } catch { /* chỉ có tác dụng cho lần mở này */ } };
 
-// Trang vỏ: cửa sổ ngoài cùng, nếu cũng là trang của game.
-const shell = (() => { try { return top.document && top.location.origin === location.origin ? top : window; } catch { return window; } })();
+// Trang vỏ: cửa sổ ngoài cùng còn là trang của game. Trên itch.io, game nằm trong khung của một trang khác nên phải dừng trước trang đó.
+const shell = (() => {
+  let w = window;
+  try { while (w.parent !== w && w.parent.location.origin === location.origin) w = w.parent; } catch { /* trang ngoài thuộc nơi khác */ }
+  return w;
+})();
 let frame = null, asked = false; // frame: khung đang chứa trang chơi, chỉ trang vỏ mới có. asked: vừa bấm thoát trong bảng cài đặt
 
 export const isFull = () => !!shell.document.fullscreenElement;
