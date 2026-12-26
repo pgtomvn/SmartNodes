@@ -1,90 +1,43 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SMARTNODES</title>
-    <link rel="stylesheet" href="css/style.css">
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-            }
-        }
-    </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="app.title">SmartNodes</title>
+  <link rel="icon" href="assets/ui/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/pixel.css">
+  <script>if (sessionStorage.getItem("smartnodes_iris")) document.documentElement.classList.add("arriving"); // trang trước vừa khép vòng tròn</script>
+  <script type="module" src="js/pixel/icons.js"></script>
 </head>
+<body class="home">
+  <div id="canvas-container"></div>
 
-<body>
+  <main class="home-ui">
+    <h1><img class="logo" alt="SmartNodes"></h1>
+    <p class="tagline" data-i18n="home.tagline"></p>
+    <ol class="steps">
+      <li><img class="icon" src="assets/ui/hand.svg" alt=""><b data-i18n="home.step1"></b><span data-i18n="home.step1.help"></span></li>
+      <li><img class="icon" src="assets/ui/pinch.svg" alt=""><b data-i18n="home.step2"></b><span data-i18n="home.step2.help"></span></li>
+      <li><img class="icon" src="assets/ui/forward.svg" alt=""><b data-i18n="home.step3"></b><span data-i18n="home.step3.help"></span></li>
+    </ol>
+    <button id="btn-play" class="cta huge" type="button"><img class="icon" src="assets/ui/play.svg" alt=""><span data-i18n="home.play"></span></button>
+  </main>
 
-    <div id="setup-screen">
-        <div class="loader-ring"></div>
-        <h2 class="title-init">SYSTEM INITIALIZATION</h2>
-        <button class="cyber-btn" id="start-btn">KÍCH HOẠT CAMERA</button>
+  <div class="head-tools">
+    <button id="btn-settings" class="tool" type="button"></button>
+  </div>
+
+  <aside class="corner">
+    <div class="mirror">
+      <video id="video-feed" playsinline muted></video>
     </div>
+    <p id="track-display" class="hand-status" aria-live="polite" data-i18n="hand.off"></p>
+  </aside>
 
-    <div class="hud-layer">
-        <div class="top-bar">
-            <div class="system-status">
-                <h1>SMARTNODES // MAIN</h1>
-                <p>HAND TRACKING: ACTIVE</p>
-            </div>
-        </div>
-        <div class="btm-bar">
-            <div class="track-info">
-                <div class="track-name" id="track-display">WAITING INPUT...</div>
-            </div>
-        </div>
-    </div>
+  <div id="virtual-cursor"></div>
+  <canvas id="output-canvas"></canvas>
 
-    <div id="virtual-cursor"></div>
-
-    <canvas id="output-canvas"></canvas>
-
-    <video id="video-feed" playsinline muted></video>
-
-    <div id="canvas-container"></div>
-
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js"
-        crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js"
-        crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"
-        crossorigin="anonymous"></script>
-
-    <!-- App -->
-    <script type="module" src="js/main.js"></script>
-
-    <!-- PORTAL UI (HOME HUB) -->
-    <div id="portal-ui" class="portals hidden">
-        <button class="portal-btn language" id="btn-language" data-target="language.html" data-mode="language">
-            <div class="portal-icon">🌍</div>
-            <div class="portal-text">
-                <div class="portal-title">LANGUAGE</div>
-                <div class="portal-subtitle">Từ vựng • Nghe • Nói • Trò chơi</div>
-            </div>
-        </button>
-
-        <button class="portal-btn code" id="btn-code" data-target="code.html" data-mode="code">
-            <div class="portal-icon">🧩</div>
-            <div class="portal-text">
-                <div class="portal-title">CODE BLOCKS</div>
-                <div class="portal-subtitle">Tư duy • Lập trình • Thử thách</div>
-            </div>
-        </button>
-    </div>
-
-    <!-- TRANSITION / LOADING OVERLAY -->
-    <div id="transition-overlay">
-        <div class="loader-ring big"></div>
-        <div class="loading-title" id="loading-title">LOADING...</div>
-        <div class="loading-bar">
-            <div class="loading-fill" id="loading-fill"></div>
-        </div>
-        <div class="loading-tip" id="loading-tip">Giữ tay ổn định để chọn chính xác ✨</div>
-    </div>
-
+  <script type="module" src="js/main.js"></script>
 </body>
-
 </html>

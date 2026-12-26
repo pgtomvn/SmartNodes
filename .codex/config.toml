@@ -1,0 +1,10 @@
+# Codex chỉ đọc file này khi bạn đã trust thư mục dự án.
+[mcp_servers.agent-bridge]
+command = "node"
+args = [".agents/skills/agent-bridge/scripts/bridge.mjs"]
+env_vars = ["AGENT_BRIDGE_DEPTH"]
+tool_timeout_sec = 180
+
+[mcp_servers.higgsfield]
+url = "https://mcp.higgsfield.ai/mcp"
+tool_timeout_sec = 600

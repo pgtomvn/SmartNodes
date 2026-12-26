@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "agent-bridge": {
+      "command": "node",
+      "args": [".agents/skills/agent-bridge/scripts/bridge.mjs"],
+      "timeoutSeconds": 180
+    },
+    "higgsfield": {
+      "serverUrl": "https://mcp.higgsfield.ai/mcp",
+      "timeoutSeconds": 600
+    }
+  }
+}

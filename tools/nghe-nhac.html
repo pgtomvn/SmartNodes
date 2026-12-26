@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartNodes - Nghe thử nhạc</title>
+  <link rel="icon" href="../assets/ui/favicon.svg" type="image/svg+xml">
+  <style>
+    :root { --ink: #3a2414; --paper: #fbe7b8; --coral: #ec5a34; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 32px 20px 48px; display: grid; justify-items: center; align-content: start; gap: 26px; color: var(--ink); background: linear-gradient(#2b2f8f, #6f8cec 55%, #e6eefc) fixed; font: 18px/1.45 system-ui, sans-serif; }
+    h1 { margin: 0; font-size: 34px; color: #fff8e2; text-shadow: 3px 3px 0 var(--ink); text-align: center; }
+    body > p { margin: 0; max-width: 40em; color: #fff; text-align: center; }
+    .sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 30px; width: min(980px, 100%); }
+    section { padding: 20px 22px 24px; background: var(--paper); box-shadow: 0 -5px var(--ink), 0 5px var(--ink), -5px 0 var(--ink), 5px 0 var(--ink); }
+    section.chosen { outline: 6px solid #ffd75c; outline-offset: 9px; }
+    h2 { margin: 0 0 2px; font-size: 25px; }
+    section > p { margin: 0 0 14px; }
+    ul { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 10px; }
+    li button { width: 100%; display: flex; align-items: center; gap: 14px; padding: 10px 14px; text-align: left; background: #fff8e2; }
+    li small { display: block; opacity: .8; }
+    button { border: 0; font: inherit; color: inherit; cursor: pointer; box-shadow: 0 0 0 3px var(--ink); }
+    button:hover { background: #fff0a0; }
+    button:focus-visible { outline: 3px solid #2f6fbd; outline-offset: 5px; }
+    li i { flex: none; width: 34px; height: 34px; background: var(--coral); clip-path: polygon(18% 6%, 92% 50%, 18% 94%); }
+    .playing i { clip-path: polygon(14% 14%, 86% 14%, 86% 86%, 14% 86%); }
+    .pick { width: 100%; padding: 13px; font-size: 20px; font-weight: 700; color: #fff; background: var(--coral); }
+    .pick:hover { background: #d9482b; }
+    .chosen .pick { color: var(--ink); background: #ffd75c; }
+  </style>
+</head>
+<body>
+  <h1>Nghe thử nhạc cho SmartNodes</h1>
+  <p>Bấm vào một bài để nghe, bấm lại để dừng. Nhạc trong game cũng to đúng như ở đây.</p>
+  <div class="sets"></div>
+
+  <script type="module">
+    import { LOBBY, PLANETS, TRACKS, playTrack, stopMusic } from "../js/music.js";
+    import { CHAPTERS } from "../js/missions.js";
+    import { isMuted, setMuted } from "../js/sfx.js";
+
+    const make = (tag, props = {}, ...children) => { const el = Object.assign(document.createElement(tag), props); el.append(...children); return el; };
+    const names = { mystery: "Hành tinh Bí Ẩn", ...Object.fromEntries(CHAPTERS.map((c) => [c.id, c.title.vi])) };
+    let playing = null;
+    if (isMuted()) { setMuted(false); document.querySelector("body > p").append(" (Game đang tắt tiếng nên trang này vừa bật lại.)"); }
+
+    const row = (where, track) => {
+      const b = make("button", { type: "button" }, make("i"), make("span", {}, make("b", { textContent: where }), make("small", { textContent: `${TRACKS[track].title} (${TRACKS[track].by})` })));
+      b.addEventListener("click", () => {
+        playing?.classList.remove("playing");
+        if (playing === b) { stopMusic(0.5); playing = null; return; }
+        playing = b;
+        b.classList.add("playing");
+        playTrack(track);
+      });
+      return make("li", {}, b);
+    };
+    const card = (title, note, rows) => make("section", {}, make("h2", { textContent: title }), make("p", { textContent: note }), make("ul", {}, ...rows));
+    document.querySelector(".sets").append(
+      card("Sảnh chờ", "Trang chủ và bản đồ. Hai bài phát luân phiên.", LOBBY.map((t, i) => row(`Bài ${i + 1}`, t))),
+      card("Trong màn chơi", "Mỗi hành tinh một bài.", Object.entries(PLANETS).map(([id, t]) => row(names[id], t))),
+    );
+  </script>
+</body>
+</html>
