@@ -1,53 +1,144 @@
-# SmartNodes
+<p align="center">
+  <a href="https://pgtomvn.github.io/SmartNodes/"><img src="docs/banner.svg" width="100%" alt="SmartNodes: a baby dragon waves from a floating island between the planets"></a>
+</p>
 
-A browser game that teaches 7–10 year olds to program. Children use their own hands, through a webcam, to drag command blocks and guide a baby dragon to a star. The interface is in Vietnamese and English.
+<h3 align="center">Learn to code with your own two hands.</h3>
 
-## Run it
+<p align="center">
+  Hold a hand up to the webcam, pinch a block, drop it on the rocket train,<br>and a baby dragon follows your program to the star.
+</p>
 
-You need [Node.js](https://nodejs.org) 22 or newer, a webcam, and Chrome or Edge. There is nothing to install or build.
+<p align="center">
+  <a href="https://pgtomvn.github.io/SmartNodes/"><b>▶ Play now</b></a> &nbsp;·&nbsp; <a href="https://pgtomvn.itch.io/smartnodes">itch.io</a> &nbsp;·&nbsp; <a href="README.vi.md">Tiếng Việt</a> &nbsp;·&nbsp; <a href="#how-to-play">How to play</a> &nbsp;·&nbsp; <a href="#run-it-yourself">Run it yourself</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/ages-7–10-ec5a34?style=flat-square" alt="Ages 7 to 10">
+  <img src="https://img.shields.io/badge/planets-9-6a4cc0?style=flat-square" alt="9 planets">
+  <img src="https://img.shields.io/badge/levels-32-3f7fe0?style=flat-square" alt="32 levels">
+  <img src="https://img.shields.io/badge/build_step-none-52bd8a?style=flat-square" alt="No build step">
+  <img src="https://img.shields.io/badge/Tiếng_Việt-English-fac83f?style=flat-square" alt="Vietnamese and English">
+</p>
+
+SmartNodes is a browser game that teaches programming to children aged 7 to 10. There is no mouse and no typing: the child's hands are the controller. Nine planets take them from "one step after another" to functions and variables, wrapped in a story about a small dragon a long way from home.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/itch/1-map.png" alt="The map: planets to fly to"></td>
+<td width="50%"><img src="docs/itch/2-planet.png" alt="Mushroom Planet and its four levels"></td>
+</tr>
+<tr>
+<td><img src="docs/itch/3-level.png" alt="A level: blocks on the left, the program on the rocket train"></td>
+<td><img src="docs/itch/4-win.png" alt="Three stars after a win"></td>
+</tr>
+</table>
+
+## What makes it different
+
+- **Hands, not a mouse.** The webcam sees one or two hands. Point to move, pinch to pick up, open your fingers to drop.
+- **Think first, then run.** On the first run the dragon asks which tile it will stop on. Guessing before watching is where the learning happens.
+- **Bugs are part of the game.** The last level of every planet starts with a broken program to fix.
+- **One idea at a time.** Each level goes learn, practise, challenge. A new block always arrives with a small moving demo.
+- **A reason to come back.** A 33-page story opens page by page, and three stars earn one of 32 stickers.
+- **A world of its own.** Every planet has its own landscape, landmark and music, all in pixel art.
+
+<p align="center"><img src="assets/pixel/stickers.png" width="512" alt="The 32 stickers to collect"></p>
+
+## Nine planets, nine ideas
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="docs/planets/meadow.png" width="108" alt=""><br><b>Launch Planet</b><br>Order<br><sub>Commands run one after another</sub></td>
+<td align="center" width="33%"><img src="docs/planets/hill.png" width="108" alt=""><br><b>Snail Planet</b><br>Loops<br><sub>Say it once, do it many times</sub></td>
+<td align="center" width="33%"><img src="docs/planets/forest.png" width="108" alt=""><br><b>Mushroom Planet</b><br>If… then…<br><sub>One program that works on two different paths</sub></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="docs/planets/season.png" width="108" alt=""><br><b>Two-Season Planet</b><br>If… else…<br><sub>Every tile gets one job or the other</sub></td>
+<td align="center" width="33%"><img src="docs/planets/bell.png" width="108" alt=""><br><b>Bell Planet</b><br>Events<br><sub>Decide beforehand, act when the bell rings</sub></td>
+<td align="center" width="33%"><img src="docs/planets/ring.png" width="108" alt=""><br><b>Ring Planet</b><br>Nested loops<br><sub>A loop inside a loop</sub></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="docs/planets/night.png" width="108" alt=""><br><b>Crystal Planet</b><br>Functions<br><sub>Give a trick a name and reuse it</sub></td>
+<td align="center" width="33%"><img src="docs/planets/garden.png" width="108" alt=""><br><b>Star Garden Planet</b><br>Variables<br><sub>A bag that remembers a number</sub></td>
+<td align="center" width="33%"><img src="docs/planets/mystery.png" width="108" alt=""><br><b>Mystery Planet</b><br>Everything<br><sub>A new random map every time</sub></td>
+</tr>
+</table>
+
+Planets open in order. The first eight have four levels each, and every level has three steps. The Mystery Planet never runs out.
+
+## How to play
+
+You need a computer with a webcam, Chrome or Edge, and an internet connection.
+
+| | Do this | What happens |
+|---|---|---|
+| ☝️ | **Point** | The cursor follows your index finger. Either hand, or both |
+| 🤏 | **Pinch and let go** on a block | It flies into the glowing spot on the rocket train |
+| ✊ | **Keep pinching and move** | Drag a block anywhere. Drop it back on the left to remove it |
+| 🐌 | **Pinch a snail's shell** | Change how many times it repeats. Or hold it with one hand and pull with the other |
+| ▶️ | **Run** or **Step** | Watch the whole program, or go one move at a time |
+
+<details>
+<summary><b>Keyboard shortcuts for grown-ups</b></summary>
+
+<br>
+
+They work the tools only; blocks are always placed by hand.
+
+| Key | Action |
+|---|---|
+| Space | Run or stop |
+| S | One step |
+| Z / Y | Undo / redo |
+| C | Settings |
+| L | Switch language |
+| F | Full screen (hold Esc to leave) |
+| ? | Show all shortcuts |
+
+</details>
+
+The gear opens the settings: separate volume for music and sounds, language, full screen and privacy.
+
+## For parents and teachers
+
+- **No accounts, no player data.** The game does not record information about players. Stars and stickers stay in the browser on that computer.
+- **The camera is never recorded.** Pictures are processed on the computer, then dropped. They are not saved or sent.
+- **Agreement first.** On the first visit a card explains all this for children and for adults. The camera stays off until the box is ticked.
+- **Hand tracking is Google's [MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker).** It runs on the computer and sends Google technical numbers such as speed and version, not pictures.
+
+The full text is on the [privacy page](https://pgtomvn.github.io/SmartNodes/policy.html), in both languages.
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org) 22 or newer. There is nothing to install or build.
 
 ```bash
+git clone https://github.com/pgtomvn/SmartNodes.git
+cd SmartNodes
 npm start            # http://localhost:8000
 npm start -- 8080    # another port
 ```
 
-On the first visit the player ticks a box to agree to the privacy policy (`js/policy.js`, also at `policy.html`); the camera and the hand tracker stay off until then. The game records no information about its players; camera pictures are processed on the device and not saved.
+Add `?debug` to the address to see the tracked hand. `tools/nghe-nhac.html` plays every tune in the game.
 
-The camera is required: the game waits on a help screen until it can see a hand. An internet connection is needed too, because MediaPipe and the fonts load from CDNs.
+## How it works
 
-## How to play
+```mermaid
+flowchart LR
+  cam([Webcam]) --> worker["Hand tracking<br>in its own thread"]
+  worker --> pointer["Steady cursor<br>and pinch"]
+  pointer --> blocks["Blocks on the<br>rocket train"]
+  blocks --> engine["Program engine"]
+  engine --> scene["Pixel scene<br>on a 2D canvas"]
+  engine --> stars[("Stars, story,<br>stickers")]
+```
 
-1. Hold up a hand and point. The cursor follows your index finger. Either hand works, and both at once.
-2. Pick a planet and a level on the map. The planets sit on two pages of sky: press the wooden arrow, use the arrow keys, or pinch an empty bit of sky and pull sideways. Planets open in order, once every level of the one before is finished.
-3. Pinch a block on the left and let go: it flies into the glowing spot on the rocket train. To put it somewhere else, keep pinching and drag.
-4. Drop a block back on the left to remove it. Pinch a snail's shell to change how many times it repeats, or hold the shell with one hand and pull away with the other.
-5. Press **Run**, or **Step** to go one move at a time. Bumping into something ends the run. On the first run of a level the dragon asks which tile it will stop on: pinch a tile, or skip.
+Plain HTML, CSS and JavaScript modules, with no framework. Sprites, icons and sound effects are drawn and played by code. The same engine that runs a child's program also proves, in the tests, that every level can be solved.
 
-Every level has three steps: learn, practise, and a challenge. When a level brings a new block, a card opens and the dragon shows what it does; the **!** button opens it again.
+<details>
+<summary><b>Code map</b></summary>
 
-Each finished level opens the next page of a story, and three stars earn a sticker. Both are in the book on the map.
-
-Grown-ups can use the keyboard for the tools (not for placing blocks): Space runs, S steps, Z and Y undo and redo, C opens the settings, and `?` shows the rest.
-
-| Planet | Idea |
-|---|---|
-| Launch Planet | Commands run in order |
-| Snail Planet | Loops |
-| Mushroom Planet | If… then…: one program has to work on two different paths |
-| Two-Season Planet | If… else…: every tile gets one job or the other |
-| Bell Planet | Events: say what to do beforehand, do it when the bell rings |
-| Ring Planet | Nested loops |
-| Crystal Planet | Functions |
-| Star Garden Planet | Variables: a bag that remembers a number |
-| Mystery Planet | A new random map every time |
-
-The last level of each planet starts with a broken program to fix. Stars are saved in the browser on this computer.
-
-The gear opens the settings: separate volume for music and sounds, the language, and full screen. The home page and the map take turns between two tunes; each planet has its own tune in its levels.
-
-The game goes full screen on the first real click or key press; browsers do not allow it earlier, and a pinch does not count. It stays full screen from page to page. Hold Esc to leave, press F to toggle. `tools/nghe-nhac.html` plays every tune in the game. Add `?debug` to the address to see the tracked hand.
-
-## Code map
+<br>
 
 | Path | What it does |
 |---|---|
@@ -72,10 +163,12 @@ The game goes full screen on the first real click or key press; browsers do not 
 | `js/policy.js`, `js/policyText.js` | The first-visit consent card with its three tabs; the policy text, its version number and the contact address. Notes for the operator are in `docs/CHINH_SACH_VA_AN_TOAN.md` |
 | `js/handCursor.js`, `js/gesture.js`, `js/cameraGate.js` | The two cursors, pinch detection, and the screen that requires a camera |
 | `js/i18n.js`, `js/sfx.js`, `js/music.js` | Interface text in both languages; sound effects made in code; background music |
+| `tools/itch.mjs`, `.github/workflows/itch.yml` | Packs the game for itch.io; sends each new version there |
 | `tools/art/` | Scripts that generate the models and pictures. They also use `js/vinyl.js`, `js/toyKit.js` and `js/toyDragon.js`, which light and build 3D models; the game itself loads no 3D |
-| `language.html` | Older English activity, no longer linked from the home page. It has its own styles and 3D background (`js/spaceScene.js`) |
 
 To add a level, add a map and an `answer` to `js/missions.js`. The tests check that the answer wins, fits in the block limit, and (except on the first planet) that a plain list of commands cannot win.
+
+</details>
 
 ## Test
 
@@ -87,13 +180,25 @@ node --test tests/e2e/levels.test.js   # one file; do this if the computer is sh
 
 The browser tests look for an installed Chrome or Edge; set `CHROME_BIN` if yours is elsewhere. Screenshots go to `.e2e-shots/`.
 
-## Rebuild the art
+## Publish
+
+Merging into `main` updates the site on GitHub Pages. The game is also on [itch.io](https://pgtomvn.itch.io/smartnodes); [docs/itch/README.md](docs/itch/README.md) explains how that page is set up and updated.
+
+```bash
+npm run itch         # dist/itch/ and dist/smartnodes-itch.zip, only the files the game needs
+```
+
+<details>
+<summary><b>Rebuild the art</b></summary>
+
+<br>
 
 Only needed if you change something in `tools/art`.
 
 ```bash
 node tools/art/icons.mjs         # assets/ui, the drawings js/pixel/icons.js replaces with pixel ones
 node tools/art/pixel/story.mjs         # story pictures; run after changing the sprites in js/pixel
+node tools/art/pixel/banner.mjs        # the moving banner and the planets on this page
 node tools/art/pixel/lands.mjs         # the landscape of each planet
 node tools/art/pixel/dragon-bake.mjs   # the pixel dragon, photographed from assets/models/dragon.glb
 node tools/art/pixel/sticker-bake.mjs  # stickers, photographed from the models in assets/models/incoming
@@ -102,8 +207,8 @@ pip install numpy scipy scikit-image fast-simplification
 python tools/art/models.py      # the first dragon. It overwrites assets/models/dragon.glb, the dragon the game uses now
 ```
 
-## Privacy
+</details>
 
-Webcam video is processed in the browser and is never uploaded. The Speaking exercise in `language.html` is different: it uses the browser's speech recognition, and Chrome sends that audio to a server by default.
+## Credits
 
-Asset sources and licences are listed in [assets/CREDITS.md](assets/CREDITS.md). The music in the game is CC0.
+Made by [pgtomvn](https://github.com/pgtomvn). Music is CC0, by Juhani Junkala, polosik, You're Perfect Studio, Brandon75689, cynicmusic, Bobjt, KiluaBoy, CodeManu, Zane Little Music and Kistol. Lettering uses Handjet (SIL OFL). Every source is listed in [assets/CREDITS.md](assets/CREDITS.md).
