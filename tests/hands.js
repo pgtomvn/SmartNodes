@@ -15,9 +15,10 @@ const POSES = {
 };
 
 // Trả về điểm đã chuẩn hoá 0..1 như MediaPipe. (tipX, tipY) là vị trí đầu ngón trỏ trong khung hình.
-export function makeHand(pose, { size = 0.18, tipX = 0.5, tipY = 0.5, width = 640, height = 480 } = {}) {
+// steady: bàn tay đứng yên khi đổi tư thế, chỉ các ngón cử động, như tay thật lúc chụm.
+export function makeHand(pose, { size = 0.18, tipX = 0.5, tipY = 0.5, width = 640, height = 480, steady = false } = {}) {
   const points = { ...BASE, ...POSES[pose] };
-  const [ax, ay] = points[8];
+  const [ax, ay] = (steady ? BASE : points)[8];
   return Array.from({ length: 21 }, (_, i) => ({
     x: tipX + ((points[i][0] - ax) * size * height) / width,
     y: tipY - (points[i][1] - ay) * size,

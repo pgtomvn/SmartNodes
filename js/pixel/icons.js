@@ -1,10 +1,11 @@
 // js/pixel/icons.js
-// Biểu tượng và logo pixel. Thay hình cho mọi <img class="icon"> của trang, nên các file khác không cần biết phong cách.
+// Biểu tượng và logo pixel. Thay hình cho mọi <img> trỏ tới assets/ui của trang, nên các file khác chỉ cần ghi tên biểu tượng.
 import { C, INK, Px } from "./px.js";
 import { planet, starPoints, swirl } from "./sprites.js";
 import { PLANETS } from "./scene.js";
+import { bagArt } from "./tokens.js";
 
-const W = "#ffffff", N = 24;
+const W = "#ffffff", N = 24, READ = { willReadFrequently: true };
 const icon = () => new Px(N, N);
 // Phím vuông vát góc, giống ô kỹ năng trong bảng đồ nghề.
 const key = (color, ...glyphs) => {
@@ -22,6 +23,7 @@ const erase = (q, x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x 
 const HAND = ["....####............", "...#WWWW#...........", "...#WWWW#...........", "...#WWWW#...........", "...#WWWW####........", "...#WWWWWWWW###.....", "...#WWWW#WWW#WW##...", "...#WWWW#WWW#WW#W#..", ".###WWWW#WWW#WW#W#..", "#WW#WWWWWWWWWWWWW#..", "#WWWWWWWWWWWWWWWW#..", "#WWWWWWWWWWWWWWWW#..", ".#WWWWWWWWWWWWWWw#..", "..#WWWWWWWWWWWWw#...", "...#WWWWWWWWWWww#...", "...#WWWWWWWWWww#....", "....#WWWWWWWww#.....", "....###########....."];
 const PINCH = ["......##..##........", ".....#WW##WW#.......", ".....#WW##WW#.......", "......#WW#WW###.....", "......#WWWWW#WW##...", ".......#WWWW#WW#W#..", "......#WWWWW#WW#W#..", ".....#WWWWWWWWWWW#..", "....#WWWWWWWWWWWW#..", "....#WWWWWWWWWWWW#..", "....#WWWWWWWWWWWw#..", ".....#WWWWWWWWWw#...", "......#WWWWWWWww#...", "......#WWWWWWww#....", ".......#WWWWWww#....", ".......########....."];
 const skin = { "#": INK, W: C.cream[0], w: C.cream[2] };
+const camera = (p) => p.part((q) => { q.rect(7, 3, 9, 5, C.stone); q.rect(1, 6, 22, 15, C.blue); }).part((q) => q.ell(12, 13.5, 6, 6, C.white)).part((q) => q.ell(12, 13.5, 3.4, 3.4, C.teal)).rect(10, 11, 2, 2, "#ffffff").rect(18, 8, 3, 2, C.yellow[1]);
 const speaker = (q, c) => q.poly([[2, 9], [7, 9], [13, 3], [13, 21], [7, 15], [2, 15]], c);
 
 const ICONS = {
@@ -31,6 +33,14 @@ const ICONS = {
   snail: () => swirl(icon().part((q) => q.ell(12, 12, 11, 11, C.yellow)), 12, 12, 8, 2),
   seeker: () => icon().part((q) => q.poly(starPoints(12, 12.6, 11.4), C.violet)).part((q) => q.ell(12, 13, 4, 4, C.yellow)),
   mushroom: () => { const p = icon().part((q) => q.rect(8, 13, 8, 9, C.cream)).part((q) => { q.ell(12, 11, 11, 9.6, C.red); erase(q, 0, 14, N, N); }); p.put([".###.", "#...#", "...#.", "..#..", ".....", "..#.."], 9.5, 4, { "#": W }); return p.put([".###.", "#...#", "...#.", "..#..", ".....", "..#.."], 10, 5, { "#": W }); },
+  // nấm hai mùa: nửa mũ phủ tuyết, nửa mũ màu hoa
+  season: () => { const p = icon().part((q) => q.rect(8, 13, 8, 9, C.cream)).part((q) => { q.ell(12, 11, 11, 9.6, C.pink); erase(q, 0, 14, N, N); for (let y = 0; y < 14; y++) for (let x = 0; x < 12; x++) if (q.get(x, y)) q.set(x, y, y < 7 && x < 9 ? W : y > 11 ? "#9fc3f5" : "#dcebff"); }); return p.put(["#.#.#", ".###.", "#####", ".###.", "#.#.#"], 5, 6, { "#": C.blue[1] }).put([".##.", "#oo#", "#oo#", ".##."], 15, 6, { "#": W, o: C.yellow[1] }); },
+  snow: () => icon().part((q) => q.ell(12, 12, 11, 11, ["#ffffff", "#dcebff", "#a9c6ee"])).put(["....#....", "..#.#.#..", "...###...", ".#..#..#.", "#########", ".#..#..#.", "...###...", "..#.#.#..", "....#...."], 7, 7, { "#": C.blue[1] }),
+  flower: () => icon().part((q) => { for (let i = 0; i < 5; i++) q.ell(12 + 6 * Math.sin(i * 1.257), 12 - 6 * Math.cos(i * 1.257), 5, 5, C.pink); }).part((q) => q.ell(12, 12, 4, 4, C.yellow), C.pink[2]),
+  bell: () => icon().part((q) => q.ell(12, 20, 3, 2.6, C.coral)).part((q) => q.ell(12, 4, 2.4, 2.4, C.yellow)).part((q) => q.poly([[9, 5], [15, 5], [18, 9], [19, 15], [22, 18], [22, 20], [2, 20], [2, 18], [5, 15], [6, 9]], C.yellow)).rect(8, 8, 2, 6, W),
+  dust: () => key(C.green, (q) => q.poly(starPoints(9, 11, 6.4), C.yellow[0]), art([".#.", "###", ".#."], 2, 14, 13)),
+  bagsnail: () => { const p = icon(); bagArt(p, 12, 1, 1.18); return swirl(p, 12, 14, 5, 2); },
+  bag: () => bagArt(icon(), 12, 1, 1.18),
   wand: () => icon().part((q) => q.line([[3, 21], [13, 11]], 2, C.wood[1])).part((q) => q.poly(starPoints(15, 9, 8.4), C.yellow)).part((q) => q.rect(3, 6, 2, 2, C.pink[1])).part((q) => q.rect(19, 19, 2, 2, C.teal[1])),
   book: () => { const p = icon().part((q) => { q.rect(1, 4, 22, 17, C.blue[1]); q.rect(1, 18, 22, 3, C.blue[2]); }).part((q) => { q.rect(3, 3, 8, 14, C.cream[0]); q.rect(13, 3, 8, 14, C.cream[0]); }); p.poly(starPoints(7, 9.6, 3.6), C.coral[1]); for (const y of [6, 9, 12]) p.rect(15, y, 5, 1, C.wood[1]); return p; },
   drop: () => icon().part((q) => { q.ell(12, 15, 7.6, 7.4, C.pink); q.poly([[5.4, 12], [12, 1.5], [18.6, 12]], C.pink[1]); q.rect(8, 11, 2, 4, W); }),
@@ -41,18 +51,34 @@ const ICONS = {
   stop: () => key(C.ink, (q) => q.rect(8, 8, 8, 8, W)),
   next: () => key(C.coral, art(["...#...", "...##..", "######.", "#######", "######.", "...##..", "...#..."], 2, 5, 5)),
   home: () => icon().part((q) => q.rect(4, 11, 16, 11, C.cream)).part((q) => q.poly([[0.5, 12], [12, 1.5], [23.5, 12]], C.red)).part((q) => q.rect(10, 15, 4, 7, C.wood)),
-  map: () => { const p = icon().part((q) => { q.rect(2, 4, 20, 16, C.cream[1]); q.rect(8, 4, 1, 16, C.cream[2]); q.rect(15, 4, 1, 16, C.cream[2]); q.rect(3, 13, 7, 5, C.green[0]); q.rect(14, 6, 6, 4, C.blue[0]); }); for (const [x, y] of [[5, 9], [8, 10], [11, 12], [13, 14]]) p.rect(x, y, 2, 1, C.wood[2]); return p.line([[16, 13], [19, 16]], 1.4, C.red[1]).line([[19, 13], [16, 16]], 1.4, C.red[1]); },
+  // cuộn bản đồ sao: hai đầu cuốn giấy da, trời đêm có hành tinh, đường chấm dẫn tới ghim đỏ
+  map: () => icon().part((q) => { q.rect(4, 8, 16, 12, "#34309a"); q.rect(4, 8, 16, 3, "#4a45bd"); q.rect(4, 18, 16, 2, "#25226e"); })
+    .part((q) => { q.rect(1, 6, 4, 16, C.cream[1]); q.rect(1, 6, 1, 16, C.cream[0]); q.rect(4, 6, 1, 16, C.cream[2]); q.rect(1, 6, 4, 2, C.wood[1]); q.rect(1, 20, 4, 2, C.wood[1]); })
+    .part((q) => { q.rect(19, 6, 4, 16, C.cream[1]); q.rect(19, 6, 1, 16, C.cream[0]); q.rect(22, 6, 1, 16, C.cream[2]); q.rect(19, 6, 4, 2, C.wood[1]); q.rect(19, 20, 4, 2, C.wood[1]); })
+    .part((q) => q.ell(9, 16.5, 2.6, 2.6, C.green), "#25226e")
+    .put(["#..........", "...........", "........o..", "...........", "......o....", "....o....#."], 7, 10, { "#": W, o: C.yellow[0] })
+    .part((q) => { q.ell(15, 5.5, 4, 4, C.red); q.poly([[11.6, 7.4], [18.4, 7.4], [15, 13.5]], C.red[1]); }).ell(15, 5.5, 1.6, 1.6, W),
   retry: () => key(C.blue, art(RETRY, 2, 5, 5)),
   clean: () => key(C.pink, art(flip(RETRY), 2, 5, 5)),
   step: () => key(C.teal, (q) => { q.poly([[6, 6], [14, 12], [6, 18]], W); q.rect(15, 6, 3, 12, W); }),
   hint: () => icon().part((q) => q.rect(8, 16, 8, 6, C.stone)).part((q) => q.ell(12, 9.5, 8.4, 8.4, C.yellow)).put(["#.#", "#.#", "###", ".#."], 10, 10, { "#": C.yellow[2] }),
   rabbit: () => { const p = icon().part((q) => { q.ell(8, 6.5, 2.4, 5.4, C.white); q.ell(16, 6.5, 2.4, 5.4, C.white); q.ell(12, 15.5, 8.6, 6.6, C.white); }); p.rect(7, 4, 2, 6, C.pink[1]).rect(15, 4, 2, 6, C.pink[1]).rect(7, 14, 2, 3, INK).rect(15, 14, 2, 3, INK); return p.rect(11, 17, 2, 1, C.pink[2]).rect(5, 17, 2, 1, C.pink[0]).rect(17, 17, 2, 1, C.pink[0]); },
   turtle: () => { const p = icon().part((q) => { q.ell(20, 13, 3.2, 3.4, C.green[0]); q.rect(4, 17, 4, 4, C.green[0]); q.rect(13, 17, 4, 4, C.green[0]); }).part((q) => { q.ell(10.5, 14, 9.2, 9.4, C.green); erase(q, 0, 18, N, N); }); p.rect(20, 12, 2, 2, INK); for (const [x, y] of [[6, 10], [11, 8], [9, 13], [14, 13]]) p.rect(x, y, 3, 3, C.green[2]); return p; },
-  cat: () => { const p = icon().part((q) => { q.poly([[3, 13], [3, 2.5], [10, 8]], "#2a2230"); q.poly([[21, 13], [21, 2.5], [14, 8]], "#2a2230"); q.ell(12, 14, 10, 7.6, W); }); for (let y = 6; y < 11; y++) for (let x = 5; x < 19; x++) if (p.get(x, y) === W && y < 9 + (x % 4 === 0 ? 1 : 0)) p.set(x, y, "#2a2230"); return p.rect(6, 12, 3, 3, INK).rect(15, 12, 3, 3, INK).set(6, 12, W).set(15, 12, W).rect(11, 15, 2, 1, C.pink[1]).rect(10, 17, 4, 2, "#ff7aa8").rect(4, 16, 2, 1, C.pink[0]).rect(18, 16, 2, 1, C.pink[0]); },
+  paw: () => key(C.yellow, (q) => { q.ell(12, 14.5, 4.6, 3.8, () => W); for (const [x, y] of [[6.5, 10], [10, 7], [14, 7], [17.5, 10]]) q.ell(x, y, 1.6, 2, () => W); }),
+  undo: () => key(C.violet, art(["...#...", "..##...", ".#####.", "#######", ".##..##", "..#..##", "....##."], 2, 5, 5)),
+  bang: () => key(C.yellow, art(["##", "##", "##", "##", "..", "##"], 2, 10, 5, INK)),
+  close: () => key(C.red, (q) => { q.line([[8, 8], [16, 16]], 2.6, W); q.line([[16, 8], [8, 16]], 2.6, W); }),
+  back: () => key(C.blue, art(flip(["...#...", "...##..", "######.", "#######", "######.", "...##..", "...#..."]), 2, 5, 5)),
+  eye: () => icon().part((q) => q.poly([[1, 12], [6, 6], [12, 4], [18, 6], [23, 12], [18, 18], [12, 20], [6, 18]], W)).part((q) => q.ell(12, 12, 5, 5, C.teal)).rect(11, 11, 3, 3, INK).rect(10, 9, 2, 2, W),
   lock: () => icon().part((q) => { q.ell(12, 9, 6, 7, C.stone); q.ell(12, 9.5, 3.2, 4.4, () => null); for (let y = 5; y < 14; y++) for (let x = 9; x < 15; x++) q.set(x, y, null); }).part((q) => q.rect(4, 10, 16, 12, C.yellow)).rect(11, 13, 2, 3, INK).rect(11, 16, 2, 3, INK),
   globe: () => icon().part((q) => { q.ell(12, 12, 10.6, 10.6, C.blue); }).put(["..####....", ".######...", "..####..#.", "...##..###", "......####", ".##....##.", ".###......", "..##......"], 6, 6, { "#": C.green[0] }),
   sound: () => icon().part((q) => speaker(q, C.blue)).part((q) => { q.line([[16, 8], [18, 12], [16, 16]], 1.6, C.coral[1]); q.line([[19, 4], [22, 12], [19, 20]], 1.6, C.coral[1]); }),
+  // bánh răng tám răng, lỗ tròn ở giữa
+  gear: () => { const p = icon().part((q) => { for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4, x = Math.cos(a), y = Math.sin(a), w = 2.6, r = 10.8; q.poly([[12 + x * r - y * w, 12 + y * r + x * w], [12 + x * r + y * w, 12 + y * r - x * w], [12 - x * r + y * w, 12 - y * r - x * w], [12 - x * r - y * w, 12 - y * r + x * w]], C.yellow[1]); } q.ell(12, 12, 8, 8, C.yellow); }); return p.part((q) => q.ell(12, 12, 3.4, 3.4, C.blue)); },
+  full: () => key(C.teal, (q) => { for (const [x, y, dx, dy] of [[6, 6, 1, 1], [17, 6, -1, 1], [6, 17, 1, -1], [17, 17, -1, -1]]) { q.rect(Math.min(x, x + dx * 4), Math.min(y, y + dy), 5, 2, W); q.rect(Math.min(x, x + dx), Math.min(y, y + dy * 4), 2, 5, W); } }),
+  keys: () => icon().part((q) => { q.rect(1, 6, 22, 13, C.cream[1]); q.rect(1, 6, 22, 1, C.cream[0]); q.rect(1, 16, 22, 3, C.cream[2]); for (let i = 0; i < 5; i++) { q.rect(3 + i * 4, 8, 2, 2, INK); if (i < 4) q.rect(5 + i * 4, 11, 2, 2, INK); } q.rect(7, 14, 10, 2, C.coral[1]); }),
   mute: () => icon().part((q) => speaker(q, C.stone)).part((q) => { q.line([[16, 9], [21, 15]], 2, C.red[1]); q.line([[21, 9], [16, 15]], 2, C.red[1]); }),
+  camera: () => camera(icon()),
   star: () => icon().part((q) => q.poly(starPoints(12, 12.6, 11.4), C.yellow)),
   hand: () => icon().put(HAND, 3, 3, skin),
   pinch: () => icon().put(PINCH, 2, 6, skin).part((q) => q.poly(starPoints(5, 5, 4.4), C.yellow)),
@@ -75,12 +101,12 @@ function logo() {
   };
   word("SMART", 4, 5, ["#ff8a5c", "#dd4a2c"], "#ffd75c");
   word("N DES", 22, 48, ["#ffe27a", "#f5a92e"], "#c8472c");
-  return p.canvas();
+  return p.canvas(READ);
 }
 
 const urls = new Map();
 function urlOf(name) {
-  if (!urls.has(name)) urls.set(name, ICONS[name]().canvas().toDataURL());
+  if (!urls.has(name)) urls.set(name, ICONS[name]().canvas(READ).toDataURL());
   return urls.get(name);
 }
 function logoUrl() {
@@ -91,7 +117,7 @@ function logoUrl() {
 
 function dress(img) {
   const name = /assets\/ui\/(\w+)\.\w+$/.exec(img.getAttribute("src") ?? "")?.[1];
-  if (name === "logo") img.src = logoUrl();
+  if (img.matches(".logo:not([src])")) img.src = logoUrl();
   else if (ICONS[name]) img.src = urlOf(name);
 }
 const all = (root) => { if (root.matches?.("img")) dress(root); root.querySelectorAll?.("img").forEach(dress); };

@@ -6,25 +6,32 @@
   <title data-i18n="map.page">SmartNodes - Bản đồ</title>
   <link rel="icon" href="assets/ui/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/app.css">
-  <script src="js/style.js"></script>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-      }
-    }
-  </script>
+  <link rel="stylesheet" href="css/pixel.css">
+  <script>if (sessionStorage.getItem("smartnodes_iris")) document.documentElement.classList.add("arriving"); // trang trước vừa khép vòng tròn</script>
+  <script type="module" src="js/pixel/icons.js"></script>
 </head>
 <body class="map">
   <div id="canvas-container"></div>
 
   <header class="map-head">
-    <a class="sign" href="index.html"><img class="icon" src="assets/ui/home.svg" alt=""><span data-i18n="nav.home"></span></a>
-    <h1 id="map-title" data-i18n="map.title" aria-live="polite"></h1>
-    <button class="tool lang-switch" type="button"><img class="icon" src="assets/ui/globe.svg" alt=""><span data-lang-name="full"></span></button>
+    <div>
+      <a class="sign to-home" href="index.html"><img class="icon" src="assets/ui/home.svg" alt=""><span data-i18n="nav.home"></span></a>
+      <button id="btn-space" class="sign" type="button"><img class="icon" src="assets/ui/planet.svg" alt=""><span data-i18n="nav.space"></span></button>
+    </div>
+    <div class="map-name">
+      <h1 id="map-title" data-i18n="map.title" aria-live="polite"></h1>
+      <p id="map-idea"></p>
+      <p id="map-pips" aria-hidden="true"></p>
+    </div>
+    <div class="head-tools">
+      <button id="btn-book" class="tool" type="button"><img class="icon" src="assets/ui/book.svg" alt=""><span data-i18n="book"></span></button>
+      <button id="btn-settings" class="tool" type="button"></button>
+    </div>
   </header>
+  <button id="btn-prev" class="sign turn" type="button" hidden><img class="icon" src="assets/ui/back.svg" alt=""><span data-i18n="map.prev"></span></button>
+  <button id="btn-next" class="sign turn" type="button" hidden><img class="icon" src="assets/ui/next.svg" alt=""><span data-i18n="map.next"></span></button>
   <nav id="islands"></nav>
+  <p id="fly-hint" data-i18n="map.skip"></p>
 
   <aside class="corner">
     <div class="mirror">

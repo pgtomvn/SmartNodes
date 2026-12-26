@@ -20,12 +20,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   try {
     await HandCursor.start({
-      mirrorX: true,
-      controlHandUser: "Right",
-      showPreview: true,
       debugDraw: true,
-      maxNumHands: 1,
-      modelComplexity: 0,
       hoverSelectors: [".tile", ".back-btn", ".page-badge", "button", "a"],
     });
   } catch (e) {

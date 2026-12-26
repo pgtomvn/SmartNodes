@@ -1,53 +1,59 @@
 // js/program.js
-// Chương trình người chơi đang xếp: một cây khối. Mỗi danh sách có tên: "main", "magic", hoặc id của khối đang ôm nó.
+// Chương trình người chơi đang xếp: một cây khối. Mỗi danh sách có tên: "main", "magic", "bell", hoặc id của khối đang ôm nó.
+// Ngăn "không thì" của khối nếu có tên là id kèm đuôi ":other".
 import { CONTAINERS, countBlocks } from "./programEngine.js";
 import { makeBlock } from "./missions.js";
 
-const copy = (list = []) => list.map((b) => makeBlock(b.cmd, { ...(b.times && { times: b.times }), ...(b.body && { body: copy(b.body) }) }));
-const MAX_TIMES = 5;
+const copy = (list = []) => list.map((b) => makeBlock(b.cmd, { ...(b.times && { times: b.times }), ...(b.body && { body: copy(b.body) }), ...(b.other && { other: copy(b.other) }) }));
+const ROOTS = ["main", "magic", "bell"], OTHER = ":other", within = (b) => [...(b.body ?? []), ...(b.other ?? [])];
+export const MIN_TIMES = 2, MAX_TIMES = 5;
 
 export class Program {
-  constructor(level) {
+  constructor(level) { this.load(level); }
+
+  // level: một bước của màn chơi, xem js/missions.js.
+  load(level) {
     this.level = level;
-    this.limits = { main: level.slots, ...(level.magicSlots && { magic: level.magicSlots }) };
+    this.limits = { main: level.slots, ...(level.magicSlots && { magic: level.magicSlots }), ...(level.bellSlots && { bell: level.bellSlots }) };
     this.restart();
   }
 
-  // Màn sửa lỗi bắt đầu bằng chương trình sai cho sẵn, các màn khác bắt đầu trống.
-  restart() {
-    this.main = copy(this.level.broken?.main);
-    this.magic = copy(this.level.broken?.magic);
-  }
+  // Bài sửa lỗi bắt đầu bằng phần cho sẵn, các bài khác bắt đầu trống.
+  restart() { for (const root of ROOTS) this[root] = copy(this.level.broken?.[root]); }
 
-  create(cmd) { return makeBlock(cmd, CONTAINERS.has(cmd) ? { body: [] } : {}); }
+  create(cmd) { return makeBlock(cmd, CONTAINERS.has(cmd) ? { body: [], ...(cmd === "IF_SNOW" && { other: [] }) } : {}); }
 
   // Tìm khối: { block, list, index, root } với list là tên danh sách chứa nó.
   find(id, name = null, root = name) {
-    if (name === null) return this.find(id, "main") ?? this.find(id, "magic");
+    if (name === null) return ROOTS.map((r) => this.find(id, r)).find(Boolean) ?? null;
     const list = this.list(name);
     for (const [index, block] of list.entries()) {
       if (block.id === id) return { block, list: name, index, root };
-      const inside = block.body && this.find(id, block.id, root);
+      const inside = (block.body && this.find(id, block.id, root)) || (block.other && this.find(id, block.id + OTHER, root));
       if (inside) return inside;
     }
     return null;
   }
 
-  list(name) { return name === "main" || name === "magic" ? this[name] : this._all().find((b) => b.id === name).body; }
+  list(name) {
+    if (ROOTS.includes(name)) return this[name];
+    const other = name.endsWith(OTHER), block = this._all().find((b) => b.id === (other ? name.slice(0, -OTHER.length) : name));
+    return other ? block?.other : block?.body;
+  }
 
-  _all(list = [...this.main, ...this.magic]) { return list.flatMap((b) => [b, ...(b.body ? this._all(b.body) : [])]); }
+  _all(list = ROOTS.flatMap((r) => this[r])) { return list.flatMap((b) => [b, ...this._all(within(b))]); }
 
-  has(name) { return name in this.limits || this._all().some((b) => b.id === name && b.body); }
+  has(name) { return name in this.limits || (!ROOTS.includes(name) && !!this.list(name)); }
 
-  rootOf(name) { return name in this.limits ? name : this.find(name).root; }
+  rootOf(name) { return name in this.limits ? name : this.find(name.replace(OTHER, "")).root; }
 
-  // Số chỗ còn lại của chương trình chính hoặc sách phép.
+  // Số chỗ còn lại của chương trình chính, sách phép hoặc lời dặn cho chuông.
   room(root) { return this.limits[root] - countBlocks(this[root]); }
 
   // null nếu đặt được; nếu không thì trả về lý do.
   refuse(name, block) {
     const root = this.rootOf(name);
-    if (root === "magic" && [block, ...this._all(block.body ?? [])].some((b) => b.cmd === "MAGIC")) return "say.selfbook";
+    if (root === "magic" && this._all([block]).some((b) => b.cmd === "MAGIC")) return "say.selfbook";
     return countBlocks([block]) > this.room(root) ? "say.full" : null;
   }
 
@@ -61,8 +67,12 @@ export class Program {
 
   turnShell(id) {
     const { block } = this.find(id);
-    block.times = block.times >= MAX_TIMES ? 2 : block.times + 1;
+    block.times = block.times >= MAX_TIMES ? MIN_TIMES : block.times + 1;
   }
 
-  get size() { return countBlocks(this.main) + countBlocks(this.magic); }
+  // Bản chụp để hoàn tác. Giữ nguyên id của từng khối.
+  snapshot() { return JSON.stringify(ROOTS.map((r) => this[r])); }
+  restore(shot) { JSON.parse(shot).forEach((list, i) => { this[ROOTS[i]] = list; }); }
+
+  get size() { return ROOTS.reduce((n, r) => n + countBlocks(this[r]), 0); }
 }

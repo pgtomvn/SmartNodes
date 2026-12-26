@@ -56,13 +56,17 @@ export class Px {
   // Vẽ một bộ phận có viền riêng, đè lên những gì đã có.
   part(fn, ink = INK) { const q = new Px(this.w, this.h); fn(q); return this.draw(q.outline(ink)); }
 
-  canvas() {
-    const el = Object.assign(document.createElement("canvas"), { width: this.w, height: this.h }), g = el.getContext("2d"), img = g.createImageData(this.w, this.h);
-    this.a.forEach((c, i) => { if (!c) return; const n = parseInt(c.slice(1), 16); img.data.set([n >> 16, (n >> 8) & 255, n & 255, 255], i * 4); });
+  // options: { willReadFrequently: true } khi còn đọc lại điểm ảnh, ví dụ để lấy toDataURL.
+  canvas(options) {
+    const el = Object.assign(document.createElement("canvas"), { width: this.w, height: this.h }), g = el.getContext("2d", options), img = g.createImageData(this.w, this.h), out = new Uint32Array(img.data.buffer);
+    this.a.forEach((c, i) => { if (c) out[i] = rgba(c); });
     g.putImageData(img, 0, 0);
     return el;
   }
 }
+
+const packed = new Map(); // "#rrggbb" -> số 32 bit theo thứ tự của ImageData
+const rgba = (c) => { let v = packed.get(c); if (v === undefined) { const n = parseInt(c.slice(1), 16); packed.set(c, (v = (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0)); } return v; };
 
 export const mix = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
 // Số ngẫu nhiên cố định theo toạ độ, để cảnh lần nào cũng giống nhau.

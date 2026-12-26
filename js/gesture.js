@@ -11,8 +11,11 @@ function handSize(h, video) {
   return Math.max(dist(h[0], h[9], video), dist(h[5], h[17], video) * 1.3, 1);
 }
 
+// Khoảng cách đầu ngón cái tới đầu ngón trỏ, tính bằng cỡ bàn tay.
+export const pinchSpread = (hand, video) => dist(hand[4], hand[8], video) / handSize(hand, video);
+
 export function isPinching(hand, video, wasPinching) {
-  return dist(hand[4], hand[8], video) / handSize(hand, video) < (wasPinching ? PINCH_OFF : PINCH_ON);
+  return pinchSpread(hand, video) < (wasPinching ? PINCH_OFF : PINCH_ON);
 }
 
 export function isFist(hand, video) {

@@ -3,6 +3,8 @@
 import { HandCursor } from "./handCursor.js";
 import { setText, translatePage } from "./i18n.js";
 import { explainCameraError } from "./cameraErrors.js";
+import { arrive } from "./iris.js";
+import { askConsent, hasConsent } from "./policy.js";
 
 // auto: thử bật ngay khi vào trang. onLost: gọi khi camera ngừng giữa chừng.
 // Promise hoàn tất ở lần bật thành công đầu tiên; các lần nối lại sau đó tự đóng lớp phủ.
@@ -29,22 +31,26 @@ export function requireCamera({ auto = false, onLost, hand = {} } = {}) {
     gate.classList.toggle("busy", !label);
     gate.classList.add("show");
   };
-  const fail = (error) => { const m = explainCameraError(error); show(m.title, m.help, "gate.retry"); };
+  const fail = (error) => { arrive(); const m = explainCameraError(error); show(m.title, m.help, "gate.retry"); };
 
   return new Promise((ready) => {
     const begin = async () => {
       show("gate.busy", "gate.busy.help");
+      const slow = setTimeout(arrive, 6000); // vòng tròn chuyển cảnh che lúc chờ, nhưng đừng che mãi: có thể trình duyệt đang hỏi
       try {
         await HandCursor.start({ ...hand, onLost: (e) => { fail(e); onLost?.(); } });
         gate.classList.remove("show");
+        arrive();
         ready();
       } catch (e) {
         console.warn("Chưa bật được camera:", e);
         fail(e);
-      }
+      } finally { clearTimeout(slow); }
     };
     button.addEventListener("click", begin);
-    if (auto) begin();
+    // Lần đầu: đọc chính sách và tick đồng ý đã, rồi mới bật camera.
+    if (!hasConsent()) { gate.classList.remove("show"); askConsent().then(begin); }
+    else if (auto) begin();
     else show("gate.title", "gate.help", "gate.start");
   });
 }

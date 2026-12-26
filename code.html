@@ -6,15 +6,9 @@
   <title data-i18n="code.title">SmartNodes - Code Blocks</title>
   <link rel="icon" href="assets/ui/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/app.css">
-  <script src="js/style.js"></script>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-      }
-    }
-  </script>
+  <link rel="stylesheet" href="css/pixel.css">
+  <script>if (sessionStorage.getItem("smartnodes_iris")) document.documentElement.classList.add("arriving"); // trang trước vừa khép vòng tròn</script>
+  <script type="module" src="js/pixel/icons.js"></script>
 </head>
 <body class="play">
   <div id="canvas-container"></div>
@@ -25,10 +19,13 @@
       <div class="speech">
         <h1 id="mission-title"></h1>
         <p id="mission-text" aria-live="polite"></p>
+        <button id="btn-guide" class="tool" type="button"></button>
+        <div id="step-tag"><span id="step-name"></span><span id="step-pips"></span></div>
       </div>
       <div class="tools controls">
-        <button class="tool lang-switch" type="button"><img class="icon" src="assets/ui/globe.svg" alt=""><span data-lang-name="short"></span></button>
-        <button id="btn-sound" class="tool" type="button"></button>
+        <button id="btn-hint" class="tool" type="button"></button>
+        <button id="btn-book" class="tool" type="button"></button>
+        <button id="btn-settings" class="tool" type="button"></button>
       </div>
     </header>
 
@@ -47,25 +44,32 @@
       </div>
       <p id="track-display" class="hand-status" aria-live="polite" data-i18n="hand.off"></p>
       <div class="tools controls">
-        <button id="btn-hint" class="tool" type="button"></button>
-        <button id="btn-step" class="tool" type="button"></button>
-        <button id="btn-speed" class="tool" type="button"></button>
+        <button id="btn-undo" class="tool" type="button"></button>
         <button id="btn-clear" class="tool" type="button"></button>
+        <button id="btn-speed" class="tool" type="button"></button>
+        <button id="btn-step" class="tool" type="button"></button>
       </div>
+      <div class="go controls"><button id="btn-run" class="cta" type="button"></button></div>
     </aside>
 
     <footer class="dock">
       <div class="worms"></div>
-      <div class="controls"><button id="btn-run" class="cta" type="button"></button></div>
     </footer>
   </div>
 
   <div id="mission-overlay" role="dialog" aria-labelledby="win-title">
+    <div class="praise">
     <div class="win-stars"><img class="icon" src="assets/ui/star.svg" alt=""><img class="icon" src="assets/ui/star.svg" alt=""><img class="icon" src="assets/ui/star.svg" alt=""></div>
     <h2 id="win-title" data-i18n="win.title"></h2>
     <p id="win-text"></p>
+    <p id="win-learn"><b data-i18n="win.learn"></b><span></span></p>
+    <div class="win-extra">
+      <p id="win-eye" hidden><img class="icon" src="assets/ui/eye.svg" alt=""><span data-i18n="win.eye"></span></p>
+      <p id="win-sticker" hidden><i class="sticker-art"></i><span><b data-i18n="win.sticker"></b> <span id="win-sticker-name"></span></span></p>
+    </div>
+    </div>
     <div class="win-actions">
-      <a class="sign" href="map.html"><img class="icon" src="assets/ui/map.svg" alt=""><span data-i18n="nav.map"></span></a>
+      <a class="tool" href="map.html"><img class="icon" src="assets/ui/map.svg" alt=""><span data-i18n="nav.map"></span></a>
       <button id="btn-retry" class="tool" type="button"><img class="icon" src="assets/ui/retry.svg" alt=""><span data-i18n="win.retry"></span></button>
       <a id="btn-next-level" class="cta" href="#"><img class="icon" src="assets/ui/next.svg" alt=""><span></span></a>
     </div>

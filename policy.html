@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartNodes - Chính sách riêng tư / Privacy</title>
+  <link rel="icon" href="assets/ui/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/pixel.css">
+  <script type="module" src="js/pixel/icons.js"></script>
+</head>
+<!-- Trang đọc riêng để gửi cho ba mẹ, thầy cô. Không bật camera. Nội dung nằm trong js/policyText.js. -->
+<body class="policy-page">
+  <a class="cta enter" href="index.html"><img class="icon" src="assets/ui/play.svg" alt=""><span></span></a>
+  <script type="module">
+    import { openPolicy } from "./js/policy.js";
+    import { setText } from "./js/i18n.js";
+    openPolicy("alone");
+    const enter = document.querySelector(".enter");
+    setText(enter.lastElementChild, { vi: "Vào trò chơi", en: "Go to the game" });
+    document.querySelectorAll("#policy :is(.tick, .cta)").forEach((e) => e.remove());
+    document.querySelector("#policy .policy-foot").append(enter);
+  </script>
+</body>
+</html>

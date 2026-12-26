@@ -6,21 +6,15 @@
   <title data-i18n="app.title">SmartNodes</title>
   <link rel="icon" href="assets/ui/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/app.css">
-  <script src="js/style.js"></script>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-      }
-    }
-  </script>
+  <link rel="stylesheet" href="css/pixel.css">
+  <script>if (sessionStorage.getItem("smartnodes_iris")) document.documentElement.classList.add("arriving"); // trang trước vừa khép vòng tròn</script>
+  <script type="module" src="js/pixel/icons.js"></script>
 </head>
 <body class="home">
   <div id="canvas-container"></div>
 
   <main class="home-ui">
-    <h1><img class="logo" src="assets/ui/logo.webp" alt="SmartNodes"></h1>
+    <h1><img class="logo" alt="SmartNodes"></h1>
     <p class="tagline" data-i18n="home.tagline"></p>
     <ol class="steps">
       <li><img class="icon" src="assets/ui/hand.svg" alt=""><b data-i18n="home.step1"></b><span data-i18n="home.step1.help"></span></li>
@@ -30,7 +24,9 @@
     <button id="btn-play" class="cta huge" type="button"><img class="icon" src="assets/ui/play.svg" alt=""><span data-i18n="home.play"></span></button>
   </main>
 
-  <button class="tool lang-switch" type="button"><img class="icon" src="assets/ui/globe.svg" alt=""><span data-lang-name="full"></span></button>
+  <div class="head-tools">
+    <button id="btn-settings" class="tool" type="button"></button>
+  </div>
 
   <aside class="corner">
     <div class="mirror">
