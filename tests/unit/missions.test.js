@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOCKS, CHAPTERS, LEVELS, STEPS, levelFrom, nextLevel, randomLevel } from "../../js/missions.js";
+import { BLOCKS, CHAPTERS, LEVELS, STEPS, levelFrom, nextLevel } from "../../js/missions.js";
 import { CONTAINERS, countBlocks, isBlocked, runProgram, solveFlat, startState } from "../../js/programEngine.js";
 
 const flat = (list = []) => list.flatMap((b) => [b, ...flat(b.body), ...flat(b.other)]);
-const all = ({ main, magic, bell }) => [...flat(main), ...flat(magic), ...flat(bell)];
+const all = ({ main, magic, bell, pal }) => [...flat(main), ...flat(magic), ...flat(bell), ...flat(pal)];
 const wins = (program, step) => step.arenas.every((a) => runProgram(program, a).result === "won");
 const each = Object.entries(LEVELS).flatMap(([key, level]) => level.steps.map((step, i) => ({ key, i, step, name: `màn ${key} bước ${i + 1}` })));
 
@@ -59,7 +59,7 @@ test("mỗi màn có ba bước, mỗi bước chỉ thêm nhiều nhất hai kh
 });
 
 test("màn nào dạy khối mới thì được ghi lại, để hiện nút chấm than", () => {
-  assert.deepEqual(Object.values(LEVELS).filter((l) => l.news.length).map((l) => `${l.key} ${l.news}`), ["1-1 MOVE_FWD", "1-2 TURN_LEFT,TURN_RIGHT", "2-1 LOOP", "3-1 UNTIL", "3-2 IF_BLOCKED", "3-3 SPELL", "4-1 IF_SNOW", "5-1 BELL", "7-1 MAGIC", "8-1 BAG_LOOP", "8-2 ADD"]);
+  assert.deepEqual(Object.values(LEVELS).filter((l) => l.news.length).map((l) => `${l.key} ${l.news}`), ["1-1 MOVE_FWD", "1-2 TURN_LEFT,TURN_RIGHT", "2-1 LOOP", "3-1 UNTIL", "3-2 IF_BLOCKED", "3-3 SPELL", "4-1 IF_SNOW", "5-1 BELL", "7-1 MAGIC", "8-1 BAG_LOOP", "8-2 ADD", "9-1 WAIT", "9-3 WAIT_UNTIL", "10-1 SEND,PAL"]);
 });
 
 test("màn có hai bản đồ thì hai bản đồ cần hai cách đi khác nhau", () => {
@@ -116,22 +116,16 @@ test("màn kế tiếp nối qua chương sau, màn cuối không hứa thêm", 
   assert.equal(nextLevel("1-1"), "1-2");
   assert.equal(nextLevel("1-4"), "2-1");
   assert.equal(nextLevel("4-4"), "5-1");
-  assert.equal(nextLevel("8-4"), null);
+  assert.equal(nextLevel("8-4"), "9-1");
+  assert.equal(nextLevel("9-4"), "10-1");
+  assert.equal(nextLevel("10-4"), null);
 });
 
 test("đường link sai thì về màn đầu", () => {
+  assert.equal(levelFrom("10-2"), "10-2");
   for (const v of ["9-9", "", null, "toString", "2"]) assert.equal(levelFrom(v), "1-1", String(v));
   assert.equal(levelFrom("3-2"), "3-2");
   assert.equal(levelFrom("random"), "random");
-});
-
-test("đảo bí ẩn: 40 bản đồ ngẫu nhiên đều giải được, cùng số thì ra cùng bản đồ", () => {
-  for (let seed = 1; seed <= 40; seed++) {
-    const [step] = randomLevel(seed).steps;
-    assert.ok(wins(step.answer, step), `seed ${seed}`);
-    assert.ok(step.par <= step.slots);
-  }
-  assert.deepEqual(randomLevel(7).steps[0].arenas, randomLevel(7).steps[0].arenas);
 });
 
 test("mọi khối đều có tên hai thứ tiếng", () => { for (const b of Object.values(BLOCKS)) assert.ok(b.label.vi && b.label.en && b.art); });

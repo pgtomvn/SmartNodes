@@ -47,11 +47,17 @@ moveOldStars();
 // 3 sao khi dùng không nhiều khối hơn lời giải mẫu.
 export const starsFor = (used, par) => (used <= par ? 3 : used <= par + 2 ? 2 : 1);
 
+// Hành tinh Bí Ẩn không có sao, chỉ đếm số màn đã giải ở từng mức 1, 2, 3.
+const SOLVED = "smartnodes_mystery";
+export function loadSolved(storage = local()) { try { const saved = JSON.parse(storage?.getItem(SOLVED) ?? "{}"); return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {}; } catch { return {}; } }
+export function saveSolved(hard, storage = local()) { const all = loadSolved(storage); try { storage?.setItem(SOLVED, JSON.stringify({ ...all, [hard]: (all[hard] ?? 0) + 1 })); } catch { /* như trên */ } }
+
 const KEYS = CHAPTERS.flatMap((c, i) => c.levels.map((_, j) => `${i + 1}-${j + 1}`));
 
-// Đi theo thứ tự: xong màn trước mới mở màn sau, xong cả hành tinh mới tới hành tinh kế. Hành tinh Bí Ẩn mở sau cùng.
+const PART_ONE = CHAPTERS.filter((c) => !c.part).reduce((n, c) => n + c.levels.length, 0);
+// Đi theo thứ tự: xong màn trước mới mở màn sau, xong cả hành tinh mới tới hành tinh kế. Hành tinh Bí Ẩn mở khi xong Phần 1.
 export function isOpen(key, stars) {
-  const i = key === "random" ? KEYS.length : KEYS.indexOf(key);
+  const i = key === "random" ? PART_ONE : KEYS.indexOf(key);
   return i === 0 || !!stars[key] || !!stars[KEYS[i - 1]];
 }
 

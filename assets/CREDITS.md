@@ -17,6 +17,8 @@
 | `audio/p-ring.ogg` | KiluaBoy, [Clocktower](https://opengameart.org/content/clocktower-clockwise-clockwork-time-passing-loop), file gốc `WeHaveTimeO_0.ogg`. Cắt đúng một vòng lặp và nén lại | CC0 |
 | `audio/p-night.ogg` | CodeManu, [Magic Space](https://opengameart.org/content/magic-space), file gốc `magic space.mp3`. Cắt đúng một vòng lặp và nén lại | CC0 |
 | `audio/p-garden.ogg` | Zane Little Music, [Apple Cider](https://opengameart.org/content/apple-cider), file gốc `apple_cider.ogg`. Cắt đúng một vòng lặp và nén lại | CC0 |
+| `audio/p-cloud.ogg` | congusbongus, [Napping on a Cloud](https://opengameart.org/content/napping-on-a-cloud), file gốc `napping_on_a_cloud.ogg`. Cắt đúng một vòng lặp và nén lại | CC0 |
+| `audio/p-beacon.ogg` | KarateStudios, [Seaside Village](https://opengameart.org/content/seaside-village), file gốc `Sea side Village.flac`. Cắt đúng một vòng lặp và nén lại | CC0 |
 | `audio/p-mystery.ogg` | Kistol, [Krakatoa](https://opengameart.org/content/krakatoa), file gốc `Krakatoa_0.ogg`. Cắt đúng một vòng lặp và nén lại | CC0 |
 | Hình pixel trong `js/pixel/` | Vẽ bằng code | Của dự án này. Font Tiny5 và Handjet (SIL OFL) |
 | `pixel/story/*.png` | Vẽ bằng `tools/art/pixel/story.mjs` | Của dự án này |

@@ -1,6 +1,7 @@
 // Nhân vật của truyện "Đêm trời tắt sao". (s, mood) => Px, s là hệ số cỡ, chân đứng ở đáy khung.
 import { C, INK, Px, mix } from "../../../js/pixel/px.js";
 import { starPoints, swirl } from "../../../js/pixel/decorArt.js";
+import { beepArt } from "../../../js/pixel/beep.js";
 
 // Bút vẽ theo đơn vị: toạ độ nhân với s, nét mảnh nhất là 1 pixel.
 const pen = (s) => {
@@ -221,3 +222,37 @@ export function granny(s = 1, mood = "wow", give = false) {
   else p.part((q) => { for (const k of [-1, 1]) E(q, m + k * 9.4, 29.4, 2.4, 3, B); });
   return p;
 }
+
+/* ---------- Bà Mây Chậm: 52 x 42, đám mây tròn búi tóc, kính vàng, khăn choàng tím nhạt ---------- */
+const MIST = ["#ffffff", "#f7edfb", "#cdb8ea"], SHAWL = ["#dcc6ff", "#ad8ce6", "#7d5dc0"], GILT = C.yellow;
+// Búi mây xếp chồng: bóng ở dưới, thân, rồi đốm sáng. list: [x, y, r].
+const billow = (q, E, list, c = MIST) => { for (const [k, u, v, i] of [[1, 0, 0, 2], [0.88, -0.05, -0.13, 1], [0.54, -0.2, -0.36, 0]]) for (const [x, y, r] of list) E(q, x + r * u, y + r * v, r * k, r * k, c[i]); };
+// mood: happy (cười híp), wow (mắt mở), cheer. reach: tay phải chìa ra xa bao nhiêu, âm thì chìa sang trái.
+export function granCloud(s = 1, mood = "happy", reach = 0) {
+  const p = new Px(66 * s, 44 * s), { E, G, L, D } = pen(s), m = 33;
+  p.part((q) => billow(q, E, [[m - 1, 6.4, 4.6], [m + 3.4, 7.6, 3.4]])); D(p, m - 4.4, 10.4, 2.4, 1.2, GILT[1]);
+  p.part((q) => { billow(q, E, [[m - 14.6, 30, 7.4], [m + 14.6, 30, 7.2], [m - 7, 35, 7.4], [m + 7, 35, 7.2], [m, 35.6, 7.4], [m - 12, 20, 8], [m + 12, 20, 7.8], [m - 5.4, 16, 8.6], [m + 6, 16, 8.4], [m, 25, 13]]); });
+  // Khăn choàng vắt qua vai, thắt nút có ghim vàng.
+  p.part((q) => { G(q, [[m - 19.4, 27.6], [m - 11, 31.4], [m, 32.6], [m + 11, 31.4], [m + 19.4, 27.6], [m + 20.6, 32.4], [m + 11, 37.4], [m, 38.6], [m - 11, 37.4], [m - 20.6, 32.4]], (u, v) => SHAWL[v < -0.2 && u < 0.3 ? 0 : v > 0.5 || u > 0.66 ? 2 : 1]); G(q, [[m - 3, 37], [m + 3, 37], [m + 5.4, 43.4], [m, 41.6], [m - 5.4, 43.4]], SHAWL); });
+  for (let x = -17; x <= 17; x += 4.2) D(p, m + x, 35.4 - Math.abs(x) * 0.16, 1, 1, SHAWL[0]);
+  p.part((q) => E(q, m, 35.4, 2, 2, GILT));
+  // Mắt sau cặp kính tròn.
+  for (const k of [-1, 1]) { E(p, m + k * 5.6, 22, 5, 5, "#fffdf4"); eye(p, s, m + k * 5.4, 22.2, 2.7, mood); ring(p, (m + k * 5.6) * s, 22 * s, 5.4 * s, Math.max(1, 1.1 * s), GILT[2]); E(p, m + k * 11.4, 26.4, 2.2, 1.4, C.pink[1]); }
+  D(p, m, 21.4, 1.6, 0.9, GILT[2]);
+  if (mood === "wow") E(p, m, 28.4, 1.2, 1.4, C.red[2]); else L(p, [[m - 3, 27.6], [m - 1.4, 29], [m + 1.4, 29], [m + 3, 27.6]], 1, C.wood[2]);
+  const arm = (k, far) => p.part((q) => { if (far) L(q, [[m + k * 17, 31], [m + k * (17 + far), 27]], 4, MIST[1]); billow(q, E, [[m + k * (18.6 + far), far ? 26.6 : 33, 3.6]]); });
+  arm(reach < 0 ? 1 : -1, 0); arm(reach < 0 ? -1 : 1, Math.abs(reach)); return p;
+}
+
+/* ---------- Mây con: 26 x 19 ---------- */
+export const PUFFS = [["#ffffff", "#f7edfb", "#cdb8ea"], ["#fff4f8", "#ffcbe0", "#e898c2"], ["#f6fbff", "#cfe3ff", "#97b4ee"], ["#fffbe8", "#ffe7b4", "#eeb77e"]];
+export function cloudlet(s = 1, mood = "happy", hue = 0) {
+  const p = new Px(28 * s, 20 * s), { E, L } = pen(s), m = 14;
+  p.part((q) => billow(q, E, [[m - 8.4, 13, 4.4], [m + 8.6, 13, 4.2], [m - 2.6, 13.6, 4.6], [m + 3.4, 13.6, 4.4], [m - 4.4, 9, 5], [m + 4.6, 8.8, 4.8], [m, 7.6, 5.4]], PUFFS[hue]));
+  for (const k of [-1, 1]) { eye(p, s, m + k * 3.4, 11, 1.8, mood); E(p, m + k * 6.6, 13.6, 1.4, 0.9, C.pink[1]); }
+  L(p, mood === "sleep" ? [[m - 0.6, 14], [m + 0.6, 14]] : [[m - 1.4, 13.6], [m, 14.6], [m + 1.4, 13.6]], 0.8, C.pink[2]); return p;
+}
+
+/* ---------- Bíp: hình vẽ chung với trò chơi, xem js/pixel/beep.js ---------- */
+// mood: open, blink, happy, ask. view: 0 nhìn từ sau, 1 quay trái, 2 nhìn thẳng, 3 quay phải.
+export const beep = (s = 1, mood = "open", view = 2, lit = false) => beepArt(s, view, mood, lit);

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { LANDS } from "../../js/pixel/lands.js";
-import { ALONE, STONES } from "../../js/pixel/mapScene.js";
+import { TRIO, STONES } from "../../js/pixel/mapScene.js";
 import { DECOR } from "../../js/pixel/decorArt.js";
 import { STOPS } from "../../js/pixel/stopArt.js";
 import { CHAPTERS } from "../../js/missions.js";
@@ -20,7 +20,7 @@ test("hành tinh nào cũng có đủ năm lớp phong cảnh đúng cỡ", () =
 test("đồ vật có thật và không che màn chơi nào", () => {
   for (const id of IDS) for (const [name, x, y] of LANDS[id].props) {
     assert.ok(DECOR[name], `${id}: không có hình ${name}`);
-    for (const [sx, sy] of id === "mystery" ? ALONE : STONES) assert.ok(Math.abs(x - sx) >= 30 || y - sy >= 20 || sy - y >= 20, `${id}: ${name} đè lên màn ở (${sx}, ${sy})`);
+    for (const [sx, sy] of id === "mystery" ? TRIO : STONES) assert.ok(Math.abs(x - sx) >= 30 || y - sy >= 20 || sy - y >= 20, `${id}: ${name} đè lên màn ở (${sx}, ${sy})`);
   }
 });
 

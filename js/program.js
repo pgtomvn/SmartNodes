@@ -1,12 +1,14 @@
 // js/program.js
-// Chương trình người chơi đang xếp: một cây khối. Mỗi danh sách có tên: "main", "magic", "bell", hoặc id của khối đang ôm nó.
+// Chương trình người chơi đang xếp: một cây khối. Mỗi danh sách có tên: "main", "magic", "bell", "pal", hoặc id của khối đang ôm nó.
 // Ngăn "không thì" của khối nếu có tên là id kèm đuôi ":other".
 import { CONTAINERS, countBlocks } from "./programEngine.js";
 import { makeBlock } from "./missions.js";
 
 const copy = (list = []) => list.map((b) => makeBlock(b.cmd, { ...(b.times && { times: b.times }), ...(b.body && { body: copy(b.body) }), ...(b.other && { other: copy(b.other) }) }));
-const ROOTS = ["main", "magic", "bell"], OTHER = ":other", within = (b) => [...(b.body ?? []), ...(b.other ?? [])];
+const ROOTS = ["main", "magic", "bell", "pal"], OTHER = ":other", within = (b) => [...(b.body ?? []), ...(b.other ?? [])];
 export const MIN_TIMES = 2, MAX_TIMES = 5;
+// Việc Bíp làm được. Những khối khác thuộc về rồng.
+export const PAL_CAN = new Set(["MOVE_FWD", "TURN_LEFT", "TURN_RIGHT", "LOOP", "WAIT"]);
 
 export class Program {
   constructor(level) { this.load(level); }
@@ -14,7 +16,7 @@ export class Program {
   // level: một bước của màn chơi, xem js/missions.js.
   load(level) {
     this.level = level;
-    this.limits = { main: level.slots, ...(level.magicSlots && { magic: level.magicSlots }), ...(level.bellSlots && { bell: level.bellSlots }) };
+    this.limits = { main: level.slots, ...(level.magicSlots && { magic: level.magicSlots }), ...(level.bellSlots && { bell: level.bellSlots }), ...(level.palSlots && { pal: level.palSlots }) };
     this.restart();
   }
 
@@ -54,6 +56,7 @@ export class Program {
   refuse(name, block) {
     const root = this.rootOf(name);
     if (root === "magic" && this._all([block]).some((b) => b.cmd === "MAGIC")) return "say.selfbook";
+    if (root === "pal" && this._all([block]).some((b) => !PAL_CAN.has(b.cmd))) return "say.palcant";
     return countBlocks([block]) > this.room(root) ? "say.full" : null;
   }
 
@@ -67,7 +70,7 @@ export class Program {
 
   turnShell(id) {
     const { block } = this.find(id);
-    block.times = block.times >= MAX_TIMES ? MIN_TIMES : block.times + 1;
+    block.times = block.times >= MAX_TIMES ? (block.cmd === "WAIT" ? 1 : MIN_TIMES) : block.times + 1;
   }
 
   // Bản chụp để hoàn tác. Giữ nguyên id của từng khối.

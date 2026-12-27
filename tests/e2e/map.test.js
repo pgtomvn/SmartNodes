@@ -1,4 +1,4 @@
-// Bản đồ hai trang trời, trượt qua lại được, và phong cảnh riêng của từng hành tinh.
+// Bản đồ ba trang trời, trượt qua lại được, và phong cảnh riêng của từng hành tinh.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { start } from "./play.mjs";
@@ -15,26 +15,26 @@ const landed = "document.body.classList.contains('landed') && !document.getEleme
 const title = () => page.evaluate("document.getElementById('map-title').textContent");
 // Phần tử bị che, quá nhỏ hoặc ra ngoài màn hình.
 const seen = () => page.evaluate("[...document.querySelectorAll('#islands section')].flatMap((s, i) => s.querySelector('.isle-name').getClientRects().length ? [i] : [])");
-const FIRST = [0, 1, 2, 3], SECOND = [4, 5, 6, 7, 8];
-const settled = (list) => page.until(`JSON.stringify([...document.querySelectorAll('#islands section')].flatMap((s, i) => s.classList.contains('away') ? [] : [i])) === '${JSON.stringify(list)}'`, `tới trang có hành tinh ${list.map((i) => i + 1)}`);
+const FIRST = [0, 1, 2, 3], SECOND = [4, 5, 6, 7], THIRD = [8, 9, 10];
+const settled = (list) => page.until(`JSON.stringify([...document.querySelectorAll('#islands section')].flatMap((s, i) => s.classList.contains('away') ? [] : [i])) === '${JSON.stringify(list)}' && [...document.querySelectorAll('#islands section:not(.away)')].every((s) => Math.abs(parseFloat(s.style.translate) || 0) < 1)`, `tới trang có hành tinh ${list.map((i) => i + 1)}`);
 // Tên hành tinh không được đè lên nhau hay lên nút.
 const crowded = () => page.evaluate("(() => { const all = [...document.querySelectorAll('.isle-name, .sign, .head-tools .tool, .map-name h1, .corner .mirror')].filter((e) => e.getClientRects().length).map((e) => [e.textContent.trim() || e.className, e.getBoundingClientRect()]); return all.flatMap(([a, p], i) => all.slice(i + 1).filter(([, q]) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1).map(([b]) => a + ' đè lên ' + b)); })()");
 const wrong = (sel) => page.evaluate(`[...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.getClientRects().length).flatMap((e) => { const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), name = e.dataset.level ?? e.getAttribute("href") ?? e.id; return [r.width < 55 || r.height < 55 ? name + " nhỏ" : "", r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight ? name + " ra ngoài" : "", !e.contains(hit) ? name + " bị che bởi " + (hit?.id || hit?.className) : ""].filter(Boolean); })`);
 
 for (const [w, h] of [[1024, 768], [1534, 702], [1920, 1080]])
-  test(`${w}x${h}: hai trang hành tinh và mọi màn đều bấm được, không gì đè lên gì`, async () => {
+  test(`${w}x${h}: ba trang hành tinh và mọi màn đều bấm được, không gì đè lên gì`, async () => {
     await page.resize(w, h);
     await save(ALL);
     await page.goto("map.html");
     await ready();
     await page.noHand();
     await page.shot(`map-${w}`);
-    for (const list of [SECOND, FIRST]) { // xong hết rồi thì rồng đang ở trang hai
+    for (const list of [THIRD, SECOND, FIRST]) { // xong hết rồi thì rồng đang ở trang ba
       await settled(list);
       await page.noHand();
       assert.deepEqual(await wrong(".planet, .sign, .head-tools .tool"), []);
       assert.deepEqual(await crowded(), []);
-      await page.shot(`map-${w}-trang${list[0] ? 2 : 1}`);
+      await page.shot(`map-${w}-trang${list[0] / 4 + 1}`);
       if (list[0]) await page.pinchOn("#btn-prev");
     }
     for (const id of PLANETS) {
@@ -43,7 +43,7 @@ for (const [w, h] of [[1024, 768], [1534, 702], [1920, 1080]])
       await page.until(landed, `tới ${id}`);
       await new Promise((r) => setTimeout(r, 1300));
       await page.shot(`map-${w}-${id}`);
-      assert.equal(await page.evaluate("[...document.querySelectorAll('.stone')].filter((e) => e.getClientRects().length).length"), id === "mystery" ? 1 : 4);
+      assert.equal(await page.evaluate("[...document.querySelectorAll('.stone')].filter((e) => e.getClientRects().length).length"), id === "mystery" ? 3 : 4);
       assert.deepEqual(await wrong(".stone, .map-head .sign, .head-tools .tool"), [], id);
     }
   });
@@ -60,9 +60,14 @@ test("sang trang bằng nút, bằng phím mũi tên và bằng cách chụm và
   await settled(SECOND);
   assert.deepEqual(await wrong(".sign, .head-tools .tool"), []);
   assert.deepEqual(await crowded(), []);
+  assert.deepEqual(await page.evaluate("['btn-prev', 'btn-next'].map((id) => document.getElementById(id).hidden)"), [false, false]);
+  await press("ArrowRight", "ArrowRight");
+  await settled(THIRD);
   assert.deepEqual(await page.evaluate("['btn-prev', 'btn-next'].map((id) => document.getElementById(id).hidden)"), [false, true]);
   await press("ArrowRight", "ArrowRight"); // trang cuối: đứng yên
-  assert.deepEqual(await seen(), SECOND);
+  assert.deepEqual(await seen(), THIRD);
+  await press("ArrowLeft", "ArrowLeft");
+  await settled(SECOND);
   await press("ArrowLeft", "ArrowLeft");
   await settled(FIRST);
   const pull = async (from, to) => { await page.hand({ x: from, y: 655 }, false); await page.hand({ x: from, y: 655 }, true); await page.hand({ x: to, y: 655 }, true); await page.hand({ x: to, y: 655 }, false); };

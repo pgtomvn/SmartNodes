@@ -5,8 +5,9 @@ import { PixelScene, THEMES } from "./scene.js";
 import { C, INK } from "./px.js";
 import { ACTS, decor, dragon, isle, slab } from "./sprites.js";
 import { Party, partyWarmups } from "./party.js";
-import { PLATE, SNOW, SNOW_SIDE, bell, flake, seed } from "./tokens.js";
-import { DELTA, startState } from "../programEngine.js";
+import { PLATE, SNOW, SNOW_SIDE, beats, bell, button, flake, gate, letter, pad, seed } from "./tokens.js";
+import { beep } from "./beep.js";
+import { DELTA, cloudIn, gatesOpen, startState } from "../programEngine.js";
 import { Spring, clamp01, easeInOut, easeOut, follow } from "../motion.js";
 
 const HOP = 0.42; // giây cho một bước nhảy
@@ -14,7 +15,7 @@ const parse = (key) => key.split(",").map(Number);
 
 export class CodeScene extends PixelScene {
   constructor({ level, viewport, ...opts }) {
-    super({ theme: THEMES[level.chapter.id] ?? THEMES.mystery, planets: [["ringed", 0.77, 0.2, 0.075, 0.35], ["moon", 0.27, 0.2, 0.045, 0.25], ["sea", 0.235, 0.74, 0.055, 0.3]], ...opts });
+    super({ theme: THEMES[level.look ?? level.chapter.id] ?? THEMES.mystery, planets: [["ringed", 0.77, 0.2, 0.075, 0.35], ["moon", 0.27, 0.2, 0.045, 0.25], ["sea", 0.235, 0.74, 0.055, 0.3]], ...opts });
     Object.assign(this, { level, viewport, arenas: level.arenas, arenaIndex: 0, trail: [], shots: [], hue: 0, arenaAge: 0, drop: 0, asking: false, flag: null, act: "idle", actAge: 0, quiet: 0 });
     this._measure();
     this.party = null; // đang ăn mừng trên bục, xem js/pixel/party.js
@@ -115,10 +116,16 @@ export class CodeScene extends PixelScene {
     this.trail = [];
     this.hue = 0;
     this.size = new Map();
+    this.mist = new Map(); // mỗi ô mây: 0 là chưa tới, 1 là đã nằm yên dưới chân
+    this.door = 0;
+    this.waiting = this.mail = null;
+    this.pal = s.pal ? { ...s.pal, cell: s.pal, hop: null, mood: "open", moodLeft: 0 } : null;
     this._sync(s);
   }
 
-  _sync({ gems, broken, dust }, lively = false) {
+  _sync(state, lively = false) {
+    const { gems, broken, dust } = state;
+    this.state = state; // giờ của mây và cửa tính theo trạng thái này
     for (const [list, taken, colors] of [[this.arena.gems, gems, ["#d9fff6", "#38c4ae"]], [this.arena.crystals, broken, ["#ffc6da", "#f583ab"]], [this.arena.dust, dust, ["#fff0a0", "#a5e67a"]]])
       for (const key of list) {
         const item = this.size.get(key) ?? { size: 1, gone: false };
@@ -138,13 +145,24 @@ export class CodeScene extends PixelScene {
     });
   }
 
-  _land() { this.pos = { ...this.cell }; this.hop = null; }
+  _land() { this.pos = { ...this.cell }; this.hop = null; if (this.pal) Object.assign(this.pal, { x: this.pal.cell.x, z: this.pal.cell.z, hop: null }); }
+
+  // Bíp làm việc của nhịp này, cùng lúc với rồng.
+  _palPlay({ x, z, dir }, step) {
+    const p = this.pal, far = x !== p.x || z !== p.z, [dx, dz] = DELTA[dir];
+    if (far) p.hop = { from: [p.x, p.z], to: [x, z], t: 0 };
+    else if (step?.type === "blocked") p.hop = { from: [p.x, p.z], to: [p.x + dx * 0.3, p.z + dz * 0.3], t: 0, bump: true };
+    Object.assign(p, { cell: { x, z }, dir });
+    if (step) { p.mood = step.type === "blocked" ? "ask" : "open"; p.moodLeft = 0.8; }
+  }
 
   play(step) {
     this._land();
     const [dx, dz] = DELTA[step.dir];
     if (step.type === "blocked") this.hop = { from: { ...this.pos }, to: { x: step.x + dx * 0.3, z: step.z + dz * 0.3 }, t: 0, bump: true };
-    else if (step.x !== this.pos.x || step.z !== this.pos.z) this.hop = { from: { ...this.pos }, to: { x: step.x, z: step.z }, t: 0 };
+    else if (step.x !== this.pos.x || step.z !== this.pos.z) this.hop = { from: { ...this.pos }, to: { x: step.x, z: step.z }, t: 0, high: step.cmd === "JUMP" ? 1.9 : 1 };
+    if (this.pal && step.pal) this._palPlay(step.pal, step.palStep);
+    this.waiting = step.type === "wait" ? { t: 0 } : null;
     this.cell = { x: step.x, z: step.z };
     this._do(step.type === "blocked" ? "bump" : this.hop ? "hop" : step.type === "spell" || step.type === "call" ? "cast" : "idle");
     if (step.dir !== this.dir) this.squash.velocity = -5;
@@ -153,6 +171,8 @@ export class CodeScene extends PixelScene {
     const here = step.cmd === "IF_SNOW"; // nấm hai mùa nhìn ô dưới chân, nấm đỏ nhìn ô phía trước
     if (here) this.scan = { x: step.x, z: step.z, color: step.type === "yes" ? "#3f7ee0" : "#f583ab", t: 0.8 };
     else if (step.type === "ring") { this.ringing = { key: `${step.x},${step.z}`, t: 0.8 }; this.burst(p.x, p.y - this.th * 1.2, { count: 8, colors: ["#fff0a0", "#f8c93c"], speed: 60, up: 40, size: 3 }); }
+    else if (step.type === "clear") this.scan = { x: step.x + dx, z: step.z + dz, color: "#4fb34a", t: 0.8 };
+    else if (step.type === "send" && this.pal) this.mail = { from: this.at(step.x, step.z), t: 0 };
     else if (step.type === "add") this.burst(p.x, p.y - this.th, { count: 6, star: true, up: 50, life: 0.7 });
     else if (step.type === "yes" || step.type === "no") this.scan = { x: step.x + dx, z: step.z + dz, color: step.type === "yes" ? "#e0403c" : "#4fb34a", t: 0.8 };
     else if (step.type === "call") this.burst(p.x, p.y - this.th, { count: 7, star: true, up: 60, life: 0.8 });
@@ -201,16 +221,33 @@ export class CodeScene extends PixelScene {
     for (const i of this.size.values()) i.size += ((i.gone ? 0 : 1) - i.size) * follow(14, dt);
     if (this.scan && (this.scan.t -= dt) <= 0) this.scan = null;
     if (this.ringing && (this.ringing.t -= dt) <= 0) this.ringing = null;
+    if (this.waiting) this.waiting.t += dt;
+    // Mây trôi vào khi tới giờ; đang có bạn đứng lên thì mây nán lại.
+    for (const key of this.arena.clouds.keys()) { const on = !cloudIn(this.arena, this.state.tick, key) || key === `${this.cell.x},${this.cell.z}` || key === `${Math.round(this.pos.x)},${Math.round(this.pos.z)}`; this.mist.set(key, this.calm ? Number(on) : clamp01((this.mist.get(key) ?? 0) + (on ? dt : -dt) / 0.34)); }
+    this.door = this.calm ? Number(gatesOpen(this.arena, this.state)) : clamp01(this.door + (gatesOpen(this.arena, this.state) ? dt : -dt) / 0.3);
+    if (this.pal) this._palMove(dt);
+    if (this.mail && (this.mail.t += dt / 0.5) >= 1) { this.mail = null; const p = this.pal && this.at(this.pal.cell.x, this.pal.cell.z); if (p) { Object.assign(this.pal, { mood: "happy", moodLeft: 0.9 }); this.burst(p.x, p.y - this.th, { count: 8, colors: ["#fff0a0", "#8ff0dc"], speed: 36, up: 40, size: 3 }); } }
     if (this.effect && (this.effect.t += dt) >= this.effect.duration) this.effect = null;
     this.lift = 0;
     const h = this.hop;
     if (!h) return;
     const before = h.t / HOP, p = Math.min(1, (h.t += dt) / HOP), q = h.bump ? Math.sin(easeInOut(p) * Math.PI) : easeInOut(p);
     this.pos = { x: h.from.x + (h.to.x - h.from.x) * q, z: h.from.z + (h.to.z - h.from.z) * q };
-    this.lift = Math.sin(p * Math.PI) * this.th * (h.bump ? 0.2 : 0.62);
+    this.lift = Math.sin(p * Math.PI) * this.th * (h.bump ? 0.2 : 0.62 * (h.high ?? 1));
     const at = this.at(this.pos.x, this.pos.z);
     if (h.bump && before < 0.5 && p >= 0.5) { this.burst(at.x, at.y - this.th * 0.5, { count: 6, colors: ["#fff0a0", "#ffffff"], speed: 50, size: 3 }); }
     if (p === 1) { this._land(); if (!h.bump) { this.ripple = { x: this.cell.x, z: this.cell.z, t: 0 }; this.burst(at.x, at.y, { count: 6, colors: ["#fff8e2", "#dcc9ff"], speed: 30, up: 14, gravity: 40, life: 0.4 }); } }
+  }
+
+  _palMove(dt) {
+    const p = this.pal, h = p.hop;
+    if ((p.moodLeft -= dt) < 0) p.mood = "open";
+    p.lift = 0;
+    if (!h) return;
+    const k = Math.min(1, (h.t += dt) / HOP), q = h.bump ? Math.sin(easeInOut(k) * Math.PI) : easeInOut(k);
+    p.x = h.from[0] + (h.to[0] - h.from[0]) * q; p.z = h.from[1] + (h.to[1] - h.from[1]) * q;
+    p.lift = Math.sin(k * Math.PI) * this.th * 0.12; // bạn ấy lăn bánh, chỉ nảy nhẹ
+    if (k === 1) Object.assign(p, { ...p.cell, hop: null });
   }
 
   draw(dt) {
@@ -237,9 +274,12 @@ export class CodeScene extends PixelScene {
     for (const [x, zz] of tiles.map(parse).sort((a, b) => b[1] - a[1])) {
       const r = rise(x, zz), p = this.at(x, zz), key = `${x},${zz}`;
       if (!r.show) continue;
+      if (this.arena.clouds.has(key)) { this._cloud(key, p, r.dy, face, x, zz, things); if (this.asking || (this.flag?.x === x && this.flag?.z === zz)) this._mark(Math.round(p.x - tw / 2), Math.round(p.y - th / 2) - face + r.dy, x, zz); if (this.flag?.x === x && this.flag?.z === zz) things.push({ y: p.y, go: () => this.stand(this.live("flag", s * 0.95), p.x + tw * 0.24, p.y, { shade: 0.2 }) }); continue; }
       const left = Math.round(p.x - tw / 2), top = Math.round(p.y - th / 2) - face + r.dy, start = x === this.arena.start.x && zz === this.arena.start.z, snow = this.arena.snow.has(key), rings = this.arena.bells.has(key);
       g.drawImage(slab(tw, th, face, start ? C.blue : snow ? SNOW : rings ? PLATE : (x + zz) & 1 ? ["#fffdf2", "#fff1cd", "#ecd29a"] : ["#fff3d0", "#f6dda6", "#dcb979"], start ? C.ink : snow ? SNOW_SIDE : C.wood), left, top);
       if (snow) { const m = flake(), n = Math.max(1, Math.round(tw / 26)); g.drawImage(m, Math.round(p.x - (m.width * n) / 2), Math.round(p.y - face - (m.height * n) / 2) + r.dy, m.width * n, m.height * n); }
+      if (this.arena.plates.has(key)) { const on = [this.cell, this.pal?.cell].some((c) => c && c.x === x && c.z === zz), b = button(s * 1.05, on); g.drawImage(b, Math.round(p.x - b.width / 2), Math.round(p.y - face * 0.5 + th * 0.26 - b.height + r.dy)); }
+      if (this.arena.gates.has(key)) things.push({ y: p.y - th * 0.12, go: () => this.stand(gate(s * 1.02, Math.round(this.door * 4)), p.x, p.y + th * 0.1 + r.dy, { shade: 0.3 }) });
       if (start) this._arrow(p.x, p.y - face + r.dy, this.arena.start.dir);
       if (this.asking || (this.flag?.x === x && this.flag?.z === zz)) this._mark(left, top, x, zz);
       const y = p.y - face * 0.5 + th * 0.26 + r.dy, add = (go) => things.push({ y, go });
@@ -268,7 +308,9 @@ export class CodeScene extends PixelScene {
 
     const foot = this._footAt() + (this.hop ? 0 : this._dip(this.pos.x, this.pos.z));
     if (!this.party) things.push({ y: foot + 0.5, go: () => this._hero(hero.x, foot) });
+    if (this.pal) { const p = this.at(this.pal.x, this.pal.z), y = p.y - face * 0.5 + th * 0.3; things.push({ y, go: () => this._beep(p.x, y) }); }
     things.sort((a, b) => a.y - b.y).forEach((o) => o.go());
+    if (this.mail && this.pal) { const a = this.mail.from, b = this.at(this.pal.cell.x, this.pal.cell.z), q = easeInOut(this.mail.t), img = letter(1); g.drawImage(img, this.snap(a.x + (b.x - a.x) * q - img.width / 2), this.snap(a.y + (b.y - a.y) * q - th * 0.9 - Math.sin(q * Math.PI) * th * 1.1)); this.burst(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q - th * 0.8 - Math.sin(q * Math.PI) * th, { count: 1, colors: ["#ffffff"], speed: 6, up: 2, gravity: 8, life: 0.4 }); }
 
     this.shots = this.shots.filter((o) => {
       const q = Math.max(0, (o.t += dt) / 0.24), p = this.at(o.x + o.dx * q * 1.1, o.z + o.dz * q * 1.1);
@@ -276,6 +318,27 @@ export class CodeScene extends PixelScene {
       this.burst(p.x, p.y - th * 0.4, { count: 1, colors: ["#fff0a0"], speed: 8, up: 4, gravity: 10, life: 0.4 });
       return q < 1;
     });
+  }
+
+  // Ô mây: tới giờ thì mây trôi vào, chưa tới thì là viền chấm với số nhịp còn lại.
+  _cloud(key, p, dy, face, x, z, things) {
+    const { g, tw, th } = this, a = this.mist.get(key) ?? 0, left = cloudIn(this.arena, this.state.tick, key), img = pad(tw, th, (x + z) & 1), y = p.y - th / 2 - 2 - face * 0.4 + dy;
+    if (a < 1) {
+      const w = tw - 6, h = th - 6, run = this.calm ? 0 : Math.floor(this.time * 5), l = Math.round(p.x - w / 2), t = Math.round(p.y - face - h / 2 + dy);
+      g.fillStyle = `rgba(255, 255, 255, ${0.28 * (1 - a)})`; g.fillRect(l + 2, t + 2, w - 4, h - 4);
+      g.fillStyle = `rgba(74, 80, 170, ${0.9 * (1 - a)})`;
+      for (let i = 0; i < w; i++) { if ((i + run) % 5 < 3) g.fillRect(l + i, t, 1, 1); if ((i - run + 500) % 5 < 3) g.fillRect(l + i, t + h, 1, 1); }
+      for (let i = 0; i < h; i++) { if ((i - run + 500) % 5 < 3) g.fillRect(l, t + i, 1, 1); if ((i + run) % 5 < 3) g.fillRect(l + w, t + i, 1, 1); }
+    }
+    if (a > 0) { const q = easeOut(a), side = x > this.arena.bounds.maxX / 2 ? -1 : 1; g.globalAlpha = Math.min(1, a * 1.6); g.drawImage(img, this.snap(p.x - img.width / 2 + side * (1 - q) * tw * 1.1), this.snap(y + (this.calm ? 0 : Math.sin(this.time * 1.6 + x + z) * 0.6))); g.globalAlpha = 1; }
+    if (left && a < 0.5) things.push({ y: p.y + th * 0.4, go: () => { const n = beats(left, tw > 34 ? 2 : 1); g.drawImage(n, Math.round(p.x - n.width / 2), Math.round(p.y - face - n.height / 2 + dy)); } });
+  }
+
+  _beep(x, y) {
+    if (!this.calm && this.arenaAge < 0.35) return;
+    const p = this.pal, blink = !this.calm && (this.time + 1.3) % 3.1 > 2.96, sway = this.calm || p.hop ? 0 : this.bob(1.1, 0.4) * 0.8;
+    this.shadow(x, y, this.tw * 0.3);
+    this.stand(beep(Math.round(this.s * 0.94 * 20) / 20, p.dir, p.mood === "open" && blink ? "blink" : p.mood, !!this.mail || p.mood === "happy"), x, y - (p.lift ?? 0) - sway, { shade: 0 });
   }
 
   // Chỗ treo chiếc túi có con số: cạnh đầu rồng, theo px của trang.
@@ -294,6 +357,8 @@ export class CodeScene extends PixelScene {
     const facing = this.act === "think" || this.act === "sleep" ? 2 : view;
     this.stand(dragon(facing, s * 0.98, this.act, this.calm ? 0 : loop ? turn % frames : Math.min(turn, frames - 1), this.blinking), x, y - lift, { shade: 0, sx: 2 - k > 1.2 ? 1.2 : 2 - k, sy: k });
     g.filter = "none";
+    // Đang chờ: ba chấm nhấp nháy trên đầu.
+    if (this.waiting) for (let i = 0; i < 3; i++) { const on = this.calm || Math.floor(this.waiting.t * 6) % 4 > i, r = Math.max(2, Math.round(s * 2)); g.fillStyle = "#3a2f86"; g.fillRect(Math.round(x + (i - 1) * r * 2.4 - r / 2) - 1, Math.round(y - s * 34) - 1, r + 2, r + 2); g.fillStyle = on ? "#ffd75c" : "#ffffff"; g.fillRect(Math.round(x + (i - 1) * r * 2.4 - r / 2), Math.round(y - s * 34), r, r); }
   }
 
   // Lúc hỏi "mình sẽ dừng ở đâu?": mọi ô viền chấm chạy, ô đang chỉ và ô đã chọn sáng hẳn.

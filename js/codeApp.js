@@ -5,9 +5,12 @@ import { Program } from "./program.js";
 import { icon, setLabel } from "./icons.js";
 import { otherLanguage, setAria, setText } from "./i18n.js";
 import { requireCamera } from "./cameraGate.js";
-import { LEVELS, STEPS, levelFrom, nextLevel, randomLevel } from "./missions.js";
+import { LEVELS, STEPS, levelFrom, nextLevel } from "./missions.js";
+import { randomLevel } from "./mystery.js";
+import { coach, halt, leads, lessonFor, skip } from "./coach.js";
+import { secret } from "./secret.js";
 import { runProgram } from "./programEngine.js";
-import { loadGuesses, loadStars, saveGuess, saveStars, starsFor } from "./progress.js";
+import { loadGuesses, loadStars, saveGuess, saveSolved, saveStars, starsFor } from "./progress.js";
 import { closeBook, hasNewPage, openBook } from "./storybook.js";
 import { closeGuide, newBlocks, openGuide } from "./blockGuide.js";
 import { STICKERS, stickerAt } from "./story.js";
@@ -21,7 +24,7 @@ import { fx } from "./fx.js";
 const { CodeScene } = await import("./pixel/codeScene.js");
 
 const SPEEDS = [{ label: "speed.normal", art: "paw", ms: 850 }, { label: "speed.fast", art: "rabbit", ms: 480 }, { label: "speed.slow", art: "turtle", ms: 1500 }];
-const QUICK = new Set(["yes", "no", "call", "ring", "peek"]); // rồng chỉ nghĩ, chưa đi: diễn nhanh hơn
+const QUICK = new Set(["yes", "no", "call", "ring", "peek", "clear"]); // rồng chỉ nghĩ, chưa đi: diễn nhanh hơn
 
 const params = new URLSearchParams(location.search);
 const debug = params.has("debug");
@@ -30,7 +33,10 @@ const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const key = levelFrom(params.get("level"));
-const level = key === "random" ? randomLevel(Number(params.get("seed")) || Math.floor(Math.random() * 1e9)) : LEVELS[key];
+const hard = Math.min(3, Math.max(1, Number(params.get("hard")) || 1)), LAST = "smartnodes_last_kind"; // mức của màn bí ẩn, và kiểu màn của lần trước
+const lastKind = (kind) => { try { return kind ? sessionStorage.setItem(LAST, kind) : sessionStorage.getItem(LAST); } catch { return null; } };
+const level = key === "random" ? randomLevel(Number(params.get("seed")) || Math.floor(Math.random() * 1e9), { hard, stars: loadStars(), last: params.has("seed") ? null : lastKind(), kind: params.get("kind") }) : LEVELS[key];
+if (level.kind) lastKind(level.kind);
 
 // Mỗi màn có ba bước, xem js/missions.js. part: bước đang chơi. used: số khối đã dùng ở từng bước, null là chưa xong.
 const { steps } = level, before = (params.get("used") ?? "").split("-").map(Number);
@@ -150,7 +156,7 @@ function ask() {
 }
 
 const treasure = (step) => (step ? step.gems.length + step.dust.length : 0);
-const soundOf = (step, before) => treasure(step) > before ? "gem" : { move: "hop", turn: "turn", blocked: "bump", spell: "spell", action: "think", yes: "think", no: "think", call: "spell", ring: "bell", peek: "think", add: "gem" }[step.type];
+const soundOf = (step, before) => treasure(step) > before ? "gem" : { move: "hop", turn: "turn", blocked: "bump", spell: "spell", action: "think", yes: "think", no: "think", call: "spell", send: "mail", wait: "tick", clear: "think", ring: "bell", peek: "think", add: "gem" }[step.type];
 
 // Diễn đúng một bước. Hết bước thì tổng kết.
 async function advance(p) {
@@ -188,9 +194,9 @@ async function finish(p) {
   stop();
   if (p.result === "won") return win(p.right);
   blocks.highlight(null);
-  const bump = p.steps.find((s) => s.type === "blocked");
+  const bump = p.steps.map((s) => (s.type === "blocked" ? s : s.palStep)).find((s) => s?.type === "blocked"), his = p.result === "bumped" && !p.steps.some((s) => s.type === "blocked");
   if (p.result === "bumped") blocks.mark(bump.id);
-  say(`say.${p.result}`);
+  say(his ? "say.palbumped" : `say.${p.result}`);
   sfx("no");
 }
 
@@ -220,6 +226,16 @@ function stepOnce() {
   if (play) advance(play);
 }
 
+/* ---------- tay ảo hướng dẫn ---------- */
+// Màn dạy khối mới thì bảng giới thiệu luôn tự mở ở bước đầu. Bước khác thì chỉ mở nếu có khối chưa gặp bao giờ.
+// Bảng tự mở thì đóng bằng nút nào tay ảo cũng ra. Mở lại bằng nút chấm than thì chỉ ra khi bấm "Chỉ mình cách làm".
+const coached = { program, blocks, running: () => !!play?.auto };
+const lesson = () => { const id = `${key}/${at + 1}`, list = key === "random" ? null : lessonFor(id, level.news, part.blocks); return list && (() => coach(id, coached, { again: true, list })); };
+const taught = key === "random" ? [] : level.news;
+const met = new Set(); // các bước đã vào. Chơi lại bước ấy ngay trong lần này thì khỏi giới thiệu lại
+const guide = (auto = false) => openGuide(part, taught, lesson(), auto);
+const introduce = () => { const first = !met.has(at), auto = first && leads(key, at + 1, taught); met.add(at); if (newBlocks(part, first && at === 0 ? taught : []).length) guide(auto); else if (auto) lesson()(); };
+
 /* ---------- các bước của một màn ---------- */
 function paintStep() {
   $("step-tag").hidden = steps.length < 2;
@@ -230,6 +246,7 @@ function paintStep() {
 
 async function enter(i, program) {
   stop();
+  halt();
   at = i;
   part = steps[i];
   hints = 0;
@@ -239,7 +256,7 @@ async function enter(i, program) {
   say();
   await scene.load(part);
   paintStep();
-  if (newBlocks(part).length) openGuide(part);
+  introduce();
 }
 
 async function win(right) {
@@ -256,9 +273,11 @@ async function win(right) {
 }
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
+let tale = false; // đi tiếp là sang màn mới, nên được mở trang truyện
 async function finale() {
-  const stars = starsFor(sum(used), sum(steps.map((s) => s.par))), weak = steps.findIndex((s, i) => used[i] > s.par), sticker = STICKERS[key] && stars === 3 && loadStars()[key] !== 3;
-  if (key !== "random") saveStars(key, stars);
+  const stars = starsFor(sum(used), sum(steps.map((s) => s.par))), weak = steps.findIndex((s, i) => used[i] > s.par), had = loadStars(), sticker = STICKERS[key] && stars === 3 && had[key] !== 3, coming = nextLevel(key);
+  tale = key !== "random" && !had[coming ?? key]; // màn kế chưa chơi bao giờ. Hết màn thì xét chính màn này
+  if (key !== "random") saveStars(key, stars); else saveSolved(hard);
   $("win-eye").hidden = !sharp;
   $("win-sticker").hidden = !sticker;
   if (sticker) { $("win-sticker").firstElementChild.style.backgroundPosition = stickerAt(key); setText($("win-sticker-name"), STICKERS[key]); }
@@ -268,22 +287,43 @@ async function finale() {
   if (!document.body.classList.contains("won")) return; // đã bấm chơi lại trong lúc rồng ăn mừng
   blocks.highlight(null);
   // Màn cuối của hành tinh: về hành tinh đó rồi bay sang hành tinh kế (js/mapApp.js).
-  const next = nextLevel(key), chapter = Number(key[0]), leaving = key !== "random" && Number(key[2]) === level.chapter.levels.length, more = key === "random" ? "win.another" : leaving ? "win.fly" : "win.next";
+  const next = nextLevel(key), [chapter, nth] = key.split("-").map(Number), leaving = key !== "random" && nth === level.chapter.levels.length, more = key === "random" ? "win.another" : leaving ? "win.fly" : "win.next";
   setText($("win-text"), !next && key !== "random" && stars === 3 ? "win.all" : stars === 3 ? "win.best"
     : { vi: `Tới nơi rồi! Mà này, phần “${STEPS[weak].vi}” mình xếp ${used[weak]} khối. Hình như ${steps[weak].par} khối cũng đủ, bạn thử xem?`, en: `We made it! You know, “${STEPS[weak].en}” took us ${used[weak]} blocks. I think ${steps[weak].par} could do it. Want to try?` });
   $("win-learn").hidden = !level.learn;
   if (level.learn) setText($("win-learn").lastElementChild, level.learn);
   for (const [i, star] of [...document.querySelectorAll(".win-stars .icon")].entries()) star.classList.toggle("dim", i >= stars);
   setText($("btn-next-level").lastElementChild, more);
-  $("btn-next-level").setAttribute("href", leaving ? `map.html?fly=${chapter}#${level.chapter.id}` : `code.html?level=${key === "random" ? "random" : next}`);
+  $("btn-next-level").setAttribute("href", leaving ? `map.html?fly=${chapter}#${level.chapter.id}` : `code.html?level=${key === "random" ? `random&hard=${hard}` : next}`);
   sfx("win");
   $("mission-overlay").classList.add("show");
+  guardActions();
   for (const [i, star] of [...document.querySelectorAll(".win-stars .icon")].entries()) if (i < stars) setTimeout(() => { const r = star.getBoundingClientRect(); if (r.width) fx.burst(r.left + r.width / 2, r.top + r.height / 2, { count: 18, speed: 300, life: 0.8 }); }, 860 + i * 200); // sao vừa đáp vào thẻ
 }
 
-// Vừa mở được trang truyện mới thì đọc xong mới đi tiếp.
+// Thẻ chúc mừng vừa hiện thì tay còn đang chụm dở hoặc đang đưa đi. Cú chụm lỡ trúng nút không được tính:
+// phải qua một lúc, và tay phải dừng trên nút rồi mới chụm. Phím và chuột thì chỉ cần qua lúc đầu.
+const SETTLE = 1200, REST = 220, resting = new Map(); // mili giây
+let shownAt = 0;
+function guardActions() {
+  shownAt = performance.now();
+  resting.clear();
+  (function watch() {
+    if (!$("mission-overlay").classList.contains("show")) return;
+    requestAnimationFrame(watch);
+    for (const el of document.querySelectorAll(".win-actions > *")) if (!el.matches(".vhover")) resting.delete(el); else if (!resting.has(el)) resting.set(el, performance.now());
+  })();
+}
+document.querySelector(".win-actions").addEventListener("click", (e) => {
+  const el = e.target.closest(".win-actions > *"), now = performance.now(), byHand = !e.isTrusted && (e.clientX || e.clientY);
+  if (now - shownAt > SETTLE && (!byHand || now - (resting.get(el) ?? now) > REST)) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
+
+// Sang màn mới mà có trang truyện chưa đọc thì đọc xong mới đi tiếp. Sang màn đã chơi rồi thì đi thẳng.
 for (const a of document.querySelectorAll(".win-actions a")) a.addEventListener("click", (e) => {
-  if (!hasNewPage()) return;
+  if (!tale || !hasNewPage()) return;
   e.preventDefault();
   openBook("story", a.href);
 });
@@ -330,6 +370,7 @@ $("btn-hint").addEventListener("click", () => {
   collect(part.answer.main);
   collect(part.answer.magic);
   collect(part.answer.bell);
+  collect(part.answer.pal);
   blocks.glow(used);
   say("say.blocks");
 });
@@ -346,7 +387,7 @@ setLabel($("btn-book"), icon("book"), "book");
 setLabel($("btn-guide"), icon("bang"));
 setAria($("btn-guide"), "guide");
 $("btn-guide").hidden = !level.news.length; // màn không có khối mới thì ẩn đi cho gọn, phím I vẫn mở được
-$("btn-guide").addEventListener("click", () => { stop(); openGuide(part); });
+$("btn-guide").addEventListener("click", () => { stop(); guide(); });
 $("btn-undo").classList.add("empty");
 $("btn-speed").addEventListener("click", () => { speed = (speed + 1) % SPEEDS.length; paintTools(); });
 settingsButton($("btn-settings"));
@@ -368,11 +409,12 @@ shortcuts([
   { keys: ["l"], label: "language", run: () => { otherLanguage(); repaintSettings(); } },
   { keys: ["c"], label: "settings", run: toggleSettings },
   { keys: ["b"], label: "book", run: () => closeBook() || press("btn-book")() },
-  { keys: ["Escape"], label: "keys.close", run: () => closeSettings() || closeBook() || closeGuide() || leave(HOME) },
+  { keys: ["Escape"], label: "keys.close", run: () => closeSettings() || closeBook() || closeGuide() || skip() || leave(HOME) },
 ]);
 paintTools();
 paintRun();
 paintDots();
 paintStep();
+secret({ chapter: key === "random" ? null : Number(key.split("-")[0]), win() { stop(); halt(); steps.forEach((s, i) => { used[i] ??= s.par; }); finale(); } });
 document.body.classList.add("ready");
-if (newBlocks(part).length) openGuide(part); // có khối chưa gặp bao giờ: giới thiệu ngay
+introduce();

@@ -131,7 +131,7 @@ export const HandCursor = (() => {
   /* ---------- camera và luồng nhận tay ---------- */
   async function openCamera(mine) {
     if (!navigator.mediaDevices?.getUserMedia) throw named("InsecureContextError");
-    const got = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, frameRate: { ideal: 30 } }, audio: false });
+    const got = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 640, height: 480, frameRate: { ideal: 30 } }, audio: false });
     if (mine !== session) { for (const t of got.getTracks()) t.stop(); return; } // đã huỷ trong lúc chờ cho phép
     stream = got;
     stream.getVideoTracks()[0].addEventListener("ended", () => lose(named("CameraLostError")));

@@ -2,7 +2,7 @@
 // Vật đánh dấu màn chơi, mỗi hành tinh một kiểu. STOPS[id](state) => Px, state: 0 khoá (ngủ, xám tím), 1 mở, 2 đã xong.
 // Mọi hình cùng một khung, chân đứng ở giữa đáy, mặt trên thoáng để con số nổi phía trên.
 import { C, INK, mix } from "./px.js";
-import { BLOOM, FROST, GLASS, GOLD, GOURD, SAND, SLATE, SNOW, TILE, hoop, pen, shard, spiral, starlet } from "./landmarkArt.js";
+import { BLOOM, BLUSH, CLOUD, CRAG, FROST, GLASS, GOLD, GOURD, MOSS, PEARL, SAND, SEA, SLATE, SNOW, TILE, fluff, hoop, pen, shard, spiral, starlet } from "./landmarkArt.js";
 
 const WHITE = C.white[0], lum = (c) => (parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.55 + parseInt(c.slice(5, 7), 16) * 0.15) / 255;
 // Ngủ: giữ nguyên hình khối, chỉ rút màu về xám tím.
@@ -110,6 +110,30 @@ export const STOPS = {
     k.part((d) => d.ell(-17, 2.4, 4, 2.4, C.green)).part((d) => d.ell(17.4, 2, 3.6, 2, C.green));
     if (state < 2) k.line([[-11.6, 16], [-12.4, 11.6]], 1.4, C.yellow[0]);
     else { k.part((d) => starlet(d, 0, 10, 7.4, [WHITE, C.yellow[0], C.yellow[1]]), GOURD[2]); flower(k, -14.6, 20, C.yellow); flower(k, 17, 5, C.white); flower(k, -19, 5, C.pink); k.twinkle(18, 24, 1); }
+  }),
+  // Đệm mây mập buộc dây vào cọc, khoá thì ngủ; xong thì mặt trời ló ra sau lưng, bên kia là cầu vồng.
+  cloud: make((k, state) => {
+    if (state === 2) {
+      k.part((d) => { for (const [r, c] of [[10, C.coral[1]], [8, C.yellow[1]], [6, C.teal[1]], [4, C.violet[1]]]) d.ball(-12, 15, r, c); d.cut((x, y) => Math.hypot(x + 12, y - 15) < 2.4); });
+      k.part((d) => { for (let i = 0; i < 10; i++) { const a = i * 0.6283; d.poly([[13 + Math.cos(a - 0.24) * 6, 18.6 + Math.sin(a - 0.24) * 6], [13 + Math.cos(a) * 9.6, 18.6 + Math.sin(a) * 9.6], [13 + Math.cos(a + 0.24) * 6, 18.6 + Math.sin(a + 0.24) * 6]], C.yellow[1]); } d.ball(13, 18.6, 6.6, C.yellow).cut((x, y) => y < 15); });
+    }
+    k.part((d) => fluff(d, [[-14, 6.6, 6.4], [13.6, 6.4, 6.2], [-6, 5.4, 5.4], [5, 5.2, 5.2], [0, 5.6, 5.4], [-7.4, 12.2, 6.4], [7.4, 12, 6.2], [0, 12.8, 7]], state === 2 ? ["#ffffff", "#fff0e6", "#f0b9cf"] : CLOUD).cut((x, y) => y < 0.6));
+    k.over((o) => { for (const [y, c] of [[-1, C.wood[1]], [0, C.wood[0]]]) o.line([[-19, 7 + y], [-13, 4.6 + y], [-5, 3.4 + y], [5, 3.4 + y], [13, 4.8 + y], [20, 8 + y]], 1, c); }); k.part((d) => d.box(-20.4, 0, -17.4, 10, C.wood)).box(-20.4, 6, -17.4, 8, C.cream[1]);
+    for (const m of [-1, 1]) { if (state) k.dot(m * 4.4 - 1, 12.4, INK, 2, 3).dot(m * 4.4 - 1, 12.4, WHITE, 1); else k.line([[m * 4.4 - 1.6, 11.4], [m * 4.4, 10.4], [m * 4.4 + 1.6, 11.4]], 1, INK); k.ell(m * 8.4, 9, 1.6, 1, C.pink[1]); }
+    k.line([[-1.6, 9], [0, 8], [1.6, 9]], 1, C.pink[2]);
+    if (state === 2) k.twinkle(0, 23, 1).twinkle(-20, 26, 1);
+  }),
+  // Mỏm đá có cây đèn bão; mở thì đèn sáng, xong thì sao biển và vỏ sò bò lên chơi.
+  beacon: make((k, state) => {
+    const on = state > 0, glass = on ? [WHITE, C.yellow[0], C.yellow[1]] : C.stone;
+    k.part((d) => { for (const [x, r] of [[-15, 4.4], [15, 4.4], [-5, 4], [6, 4]]) d.ell(x, 1, r + 2, r * 0.7, SEA); d.cut((x, y) => y < 0); }, SEA[2]);
+    k.part((d) => { drum(d, 0, 9.6, 18, 5, 8, (t) => 1.06 - 0.06 * t, (u) => CRAG[u < -0.45 ? 0 : u > 0.32 ? 2 : 1], (u, v) => (u * 0.5 + v < -0.25 ? MOSS[0] : v > 0.6 ? MOSS[2] : MOSS[1])); d.over((o) => { for (const [x, y, l] of [[-13, 6, 3], [-3, 4, 4], [9, 5.6, 3]]) o.line([[x, y], [x + l, y - 1.6]], 1, CRAG[2]); for (const [x, h] of [[-15, 3], [-9, 4], [-1, 2.4], [6, 4], [13, 3]]) o.ell(x, 6, 2.6, h, MOSS[1]); }); });
+    k.part((d) => d.ell(-16, 2, 3.6, 2.6, CRAG)).part((d) => d.ell(16.6, 1.6, 3.6, 2.4, CRAG));
+    // Đèn bão: đế, bầu kính, chóp có quai.
+    k.part((d) => d.box(-6.4, 9, 6.4, 12, C.coral)).part((d) => d.ell(0, 16.6, 6.6, 5.6, glass).over((o) => { o.box(-1, 13, 1, 18, on ? C.coral[0] : C.stone[2]).box(-0.4, 13, 0.6, 16.4, on ? WHITE : C.stone[2]); })).part((d) => d.turn(0, 20.6, 24.4, (t) => 6 - 3.4 * t, C.coral));
+    k.part((d) => d.ball(0, 25.6, 2.2, C.stone).cut((x, y) => Math.hypot(x, y - 25.6) < 1));
+    if (on) for (const m of [-1, 1]) k.line([[m * 9.6, 17], [m * 12.6, 17]], 1, C.yellow[0]).line([[m * 9, 20.4], [m * 11.4, 22]], 1, C.yellow[0]).line([[m * 9, 13.6], [m * 11.4, 12]], 1, C.yellow[0]);
+    if (state === 2) { k.part((d) => starlet(d, -12.4, 7, 5.4, [C.coral[0], C.coral[1], C.coral[2]])).dot(-14, 8, WHITE).dot(-12, 5.6, WHITE).dot(-11, 8.4, WHITE); k.part((d) => d.ell(12.4, 5.4, 5.4, 5.4, PEARL).cut((x, y) => y < 2).over((o) => { for (const x of [-3, 0, 3]) o.line([[12.4, 1.6], [12.4 + x * 1.3, 11]], 1, PEARL[2]); })); k.twinkle(-18, 22, 2).twinkle(18, 24, 1); }
   }),
   // Hòn đá bay đội vòng sáng; xong thì vòng rực lên giữa các ngôi sao.
   mystery: make((k, state) => {

@@ -20,7 +20,7 @@ Trang: https://pgtomvn.itch.io/smartnodes (công khai từ 26/12/2026).
 | Kind of project | **HTML** |
 | Pricing | No payments |
 | Embed options | **Click to launch in fullscreen** |
-| Mobile friendly | Không tick |
+| Mobile friendly | Tick, Orientation chọn **Landscape** |
 | Genre | Educational |
 | Tags | programming, pixel-art, kids, webcam, hand-tracking, space |
 | AI generation disclosure | Yes: Graphics, Text & Dialog, Code |
@@ -37,13 +37,13 @@ Bảng chính sách và truyện đều có tiếng Việt và tiếng Anh, đ�
 >
 > Hold a hand up to the webcam, pinch a command block, and drop it on the rocket train. Press Run and a baby dragon follows your program to the star.
 >
-> - Nine planets, each with one idea: order, loops, if, else, events, nested loops, functions, variables, and a mystery map
-> - A story, stickers to collect, and a random planet that never runs out
+> - Eleven planets, each with one idea: order, loops, if, else, events, nested loops, functions, variables, waiting, teamwork, and a mystery planet
+> - A story, stickers to collect, and easy, medium and hard puzzles that never run out
 > - Vietnamese and English
 >
 > **For parents and teachers.** This page is meant for you: itch.io itself is for people aged 13 and over. Please open the game and read its privacy page together with your child.
 >
-> **What you need.** A computer with a webcam, Chrome or Edge, and an internet connection. The camera is required. The hand tracker can take up to half a minute to load the first time.
+> **What you need.** A computer, tablet or phone with a front camera, an up-to-date browser and an internet connection. Chrome or Edge on a computer works best. The camera is required. On touch screens you can also drag the blocks with a finger. The hand tracker can take up to half a minute to load the first time.
 >
 > **Privacy.** The game has no accounts and does not record information about players. Camera pictures are processed on your computer and are not saved or sent. Hand tracking is Google's MediaPipe, which sends Google technical numbers such as speed and version. itch.io has its own cookies and analytics, covered by its own privacy policy.
 

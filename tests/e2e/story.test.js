@@ -2,8 +2,8 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { start } from "./play.mjs";
 
-let page, openLevel, build, press;
-before(async () => { ({ page, openLevel, build, press } = await start("story")); });
+let page, openLevel, build, press, settled, tapWin;
+before(async () => { ({ page, openLevel, build, press, settled, tapWin } = await start("story")); });
 after(() => page?.close());
 
 const FWD = { cmd: "MOVE_FWD" };
@@ -34,7 +34,14 @@ test("thắng màn thì mở trang mới, đọc xong mới sang màn kế", asy
   assert.ok(await visible("#win-sticker"));
   assert.match(await page.evaluate("document.getElementById('win-sticker').textContent"), /Sao nhỏ/);
   assert.match(await page.evaluate("document.getElementById('win-learn').textContent"), /Mỗi khối là một việc/);
-  await page.pinchOn("#btn-next-level");
+  // Chụm lỡ tay ngay khi thẻ vừa hiện, hoặc chụm lúc tay còn đang lướt qua nút: không tính.
+  const next = await page.center("#btn-next-level");
+  await page.evaluate(`document.getElementById("btn-next-level").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: ${next.x}, clientY: ${next.y} }))`);
+  await new Promise((r) => setTimeout(r, 1500));
+  await page.evaluate(`document.getElementById("btn-next-level").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: ${next.x}, clientY: ${next.y} }))`);
+  assert.equal(await page.evaluate(open), false, "chưa bấm hẳn hoi thì truyện không được mở");
+  assert.equal(await page.evaluate("location.search.includes('level=1-1') && !document.getElementById('iris')"), true);
+  await tapWin("#btn-next-level");
   await page.until(open, "mở truyện");
   assert.match(await page.evaluate("document.querySelector('#storybook h2').textContent"), /Ngôi sao đầu tiên/);
   assert.match(await page.evaluate("document.querySelector('.next-page').textContent"), /Đi tiếp/);
@@ -42,19 +49,23 @@ test("thắng màn thì mở trang mới, đọc xong mới sang màn kế", asy
   await page.until("location.search === '?level=1-2' && document.body?.classList.contains('ready')", "sang màn 1-2", 15000);
 });
 
-test("chơi lại màn cũ thì không có truyện hay sticker mới, đi thẳng", async () => {
+test("màn kế đã chơi rồi thì đi thẳng, dù còn trang truyện chưa đọc", async () => {
+  await store("smartnodes_progress", '{"1-1":3,"1-2":2}');
+  await store("smartnodes_story", "1");
   await openLevel("1-1", 3); // bước cuối của màn
   await build({ main: [FWD, FWD, FWD, FWD] });
   await press("t");
   await press(" ", "Space");
   await page.until("document.querySelector('#mission-overlay.show')", "thắng", 20000);
   assert.ok(!(await visible("#win-sticker")));
+  await settled();
   await press(" ", "Space");
   await page.until("location.search === '?level=1-2'", "sang màn 1-2", 15000);
+  assert.equal(await page.evaluate("localStorage.smartnodes_story"), "1", "trang ấy vẫn để dành");
 });
 
 test("mỗi tab chỉ hiện đúng phần của nó, nằm gọn trong khung, ở mọi cỡ màn hình", async () => {
-  await store("smartnodes_story", "33");
+  await store("smartnodes_story", "42");
   await page.goto("map.html");
   await page.until("document.body.classList.contains('ready')", "bản đồ");
   await press("b");
@@ -76,18 +87,22 @@ test("mỗi tab chỉ hiện đúng phần của nó, nằm gọn trong khung, �
   await press("b");
 });
 
-test("bộ sticker: có đủ 32 ô, mỗi tờ 16 ô, cái chưa có dẫn tới đúng màn của nó", async () => {
+test("bộ sticker: có đủ 40 ô, mỗi tờ tối đa 16 ô, cái chưa có chỉ là bóng đen, cái chưa có dẫn tới đúng màn của nó", async () => {
   await store("smartnodes_progress", '{"1-1":3,"1-2":2}');
   await page.goto("map.html");
   await page.until("document.body.classList.contains('ready')", "bản đồ");
   await page.evaluate("document.querySelector('#storybook.show .close')?.click()");
   await page.pinchOn("#btn-book");
   await page.pinchOn(".tab:nth-child(2)");
-  assert.deepEqual(await page.evaluate("[document.querySelectorAll('.sticker').length, document.querySelectorAll('.sticker.got').length]"), [32, 1]);
+  assert.deepEqual(await page.evaluate("[document.querySelectorAll('.sticker').length, document.querySelectorAll('.sticker.got').length]"), [40, 1]);
+  assert.deepEqual(await page.evaluate("['1-1', '1-2', '4-4'].map((k) => getComputedStyle(document.querySelector(`.sticker[data-level=\"${k}\"] i`)).filter.startsWith('brightness(0)'))"), [false, true, true]);
   const leaf = () => page.evaluate("[...document.querySelectorAll('.sticker')].filter((e) => e.getClientRects().length).map((e) => e.dataset.level).filter((_, i, a) => !i || i === a.length - 1)");
   assert.deepEqual(await leaf(), ["1-1", "4-4"]);
   await page.pinchOn("button.leaf:last-of-type");
   assert.deepEqual(await leaf(), ["5-1", "8-4"]);
+  await page.pinchOn("button.leaf:last-of-type");
+  assert.deepEqual(await leaf(), ["9-1", "10-4"]);
+  await page.pinchOn("button.leaf");
   await page.pinchOn("button.leaf");
   const small = await page.evaluate("[...document.querySelectorAll('.sticker, .tab, #storybook .close')].filter((e) => { if (!e.getClientRects().length) return false; const r = e.getBoundingClientRect(); return r.width < 55 || r.height < 55 || r.bottom > innerHeight; }).length");
   assert.equal(small, 0);

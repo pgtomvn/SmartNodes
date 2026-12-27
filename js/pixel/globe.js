@@ -60,7 +60,7 @@ const wave = (x, y, z, f, s) => sin(x * f + s) + sin(y * f * 1.1 + s * 2.3 + 1.5
 const scatter = (n, seed) => Array.from({ length: n }, (_, i) => { const y = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996 + seed, c = sqrt(1 - y * y); return [c * cos(a), y, c * sin(a), hash(i, seed)]; });
 // Điểm gần nhất trong list: [khoảng cách, góc quanh điểm ấy, phần tử].
 const near = (list, x, y, z) => { let d = 9, best; for (const p of list) { const e = hypot(p[0] - x, p[1] - y, p[2] - z); if (e < d) { d = e; best = p; } } const h = hypot(best[0], best[2]) || 1, right = (x * best[2] - z * best[0]) / h; return [d, atan2(y - best[1], right), best]; };
-const SHELLS = scatter(9, 1.3), CAPS = scatter(13, 0.4), FACETS = scatter(46, 2.2), STARS = scatter(15, 3.1), BELLS = scatter(8, 0.7), COGS = scatter(7, 2), PUFFS = scatter(30, 1.1), PLOTS = scatter(9, 0.9);
+const SHELLS = scatter(9, 1.3), CAPS = scatter(13, 0.4), FACETS = scatter(46, 2.2), STARS = scatter(15, 3.1), BELLS = scatter(8, 0.7), COGS = scatter(7, 2), PUFFS = scatter(30, 1.1), PLOTS = scatter(9, 0.9), ISLES = scatter(17, 1.7), FLOATS = scatter(9, 2.6);
 
 export const SURFACES = {
   meadow: [
@@ -99,6 +99,24 @@ export const SURFACES = {
     const i = u / 0.29, j = v / 0.29, s = hypot(i - floor(i) - 0.5, j - floor(j) - 0.5), t = atan2(j - floor(j) - 0.5, i - floor(i) - 0.5);
     if (p[3] < 0.62 && s < 0.27 + 0.12 * cos(t * 5)) return s < 0.13 ? "#fff6c0" : "#ffd23f";
     return p[3] < 0.62 ? (abs(j - floor(j) - 0.5) < 0.3 ? "#834d37" : "#a56a48") : wave(x, y, z, 6, 2) > 0.5 ? "#d4ee7a" : "#9ccc48";
+  } }],
+  // Từng hàng mây bông lưng gợn trên nền trời xanh, hàng này trôi lệch hàng kia.
+  cloud: [
+    { speed: 1.5, paint: (x, y, z) => { const [d, a, p] = near(FLOATS, x, y, z), u = d * cos(a), v = d * sin(a), w = 0.17 + 0.13 * p[3], t = v / (w * (v < 0 ? 0.8 : 0.42) * (0.8 + 0.3 * abs(cos(u * 13 + p[3] * 6)))), e = hypot(u / w, t); return e > 1 ? null : t > 0.3 ? "#cdbcf2" : e < 0.78 ? "#ffffff" : "#fff0f5"; } },
+    { speed: 1, paint: (x, y, z) => {
+      const lon = atan2(x, z), q = (y + 1) * 2.9 + 0.16 * sin(lon * 2 + y * 3), row = floor(q), n = [4, 7, 9, 9, 7, 4][row] ?? 4, e = q - row - 0.5 + 0.36 * sqrt(abs(sin(lon * n * 0.5 + row * 1.7))) + 0.08 * sin(lon * 2 + row), [hi, main, lo] = [["#ffffff", "#ffeedd", "#ffcfc6"], ["#fff2f7", "#ffc9de", "#ef9fc6"], ["#ffffff", "#e6d9ff", "#bda6ec"]][(row + 3) % 3];
+      return e < 0 ? (e > -0.07 ? "#b9d2ff" : "#7f9df0") : e < 0.13 ? hi : e < 0.44 ? main : lo;
+    } },
+  ],
+  // Biển xanh ngọc gợn sóng, đảo nhỏ phủ rêu viền cát, đảo nào có người thì sáng một ngọn đèn.
+  beacon: [{ speed: 1, paint: (x, y, z) => {
+    const [d, a, p] = near(ISLES, x, y, z), R = (0.15 + 0.15 * p[3]) * (1 + 0.16 * sin(a * 3 + p[3] * 9) + 0.08 * sin(a * 7)), lit = p[3] > 0.4;
+    if (lit && d < 0.055) return "#fffbe0";
+    if (lit && d < 0.1) return "#ffc84a";
+    if (d < R) return sin(a) * d < -R * 0.3 ? "#b8eda6" : sin(a - 0.6) * d > R * 0.42 ? "#378a78" : "#66c08a";
+    if (d < R + 0.045) return "#ffdca8";
+    if (d < R + 0.085) return "#c9fbf0";
+    return sin(y * 24 + 1.6 * sin(atan2(x, z) * 3 + y * 5)) > 0.82 && wave(x, y, z, 5, 4) > -0.4 ? "#7fdcd8" : wave(x, y, z, 2.6, 6) > 0.5 ? "#2f9fb0" : "#26839f";
   } }],
   mystery: [
     { speed: 1.4, paint: (x, y, z) => { const [d, a] = near(STARS, x, y, z); return d < 0.075 + 0.055 * cos(a * 5) ? "#fff0a0" : null; } },

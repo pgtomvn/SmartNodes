@@ -4,6 +4,7 @@ import { C, INK, Px } from "./px.js";
 import { planet, starPoints, swirl } from "./sprites.js";
 import { PLANETS } from "./scene.js";
 import { bagArt } from "./tokens.js";
+import { beepArt } from "./beep.js";
 
 const W = "#ffffff", N = 24, READ = { willReadFrequently: true };
 const icon = () => new Px(N, N);
@@ -43,6 +44,15 @@ const ICONS = {
   bag: () => bagArt(icon(), 12, 1, 1.18),
   wand: () => icon().part((q) => q.line([[3, 21], [13, 11]], 2, C.wood[1])).part((q) => q.poly(starPoints(15, 9, 8.4), C.yellow)).part((q) => q.rect(3, 6, 2, 2, C.pink[1])).part((q) => q.rect(19, 19, 2, 2, C.teal[1])),
   book: () => { const p = icon().part((q) => { q.rect(1, 4, 22, 17, C.blue[1]); q.rect(1, 18, 22, 3, C.blue[2]); }).part((q) => { q.rect(3, 3, 8, 14, C.cream[0]); q.rect(13, 3, 8, 14, C.cream[0]); }); p.poly(starPoints(7, 9.6, 3.6), C.coral[1]); for (const y of [6, 9, 12]) p.rect(15, y, 5, 1, C.wood[1]); return p; },
+  // đồng hồ cát: khối Chờ
+  hourglass: () => { const p = icon().part((q) => { q.poly([[6, 4], [18, 4], [18, 8], [13.4, 12], [18, 16], [18, 20], [6, 20], [6, 16], [10.6, 12], [6, 8]], (u, v, x) => (x < 9 ? "#ffffff" : "#d6ecff")); }).part((q) => { q.rect(4, 2, 16, 3, C.wood[1]); q.rect(4, 2, 16, 1, C.wood[0]); q.rect(4, 19, 16, 3, C.wood[1]); q.rect(4, 19, 16, 1, C.wood[0]); }); p.poly([[8, 7], [16, 7], [12, 11]], C.yellow[1]); p.rect(11, 11, 2, 4, C.yellow[1]); return p.poly([[7.4, 19], [16.6, 19], [12, 14]], C.yellow[1]); },
+  // mây có mắt nhìn: khối Chờ thông đường
+  watch: () => { const p = icon().part((q) => { q.ell(7, 14, 6, 5.6, C.white); q.ell(17, 14, 6, 5.6, C.white); q.ell(12, 10, 7.6, 7.4, C.white); q.rect(5, 14, 14, 5.4, C.white[1]); }, "#5b62b0"); for (const x of [8.6, 15.4]) p.part((q) => q.ell(x, 12, 3.4, 3.8, "#ffffff"), INK).rect(Math.round(x), 11, 2, 3, INK); return p.rect(11, 16, 2, 1, C.pink[2]); },
+  // phong bì có sóng: khối Nhắn Bíp
+  mail: () => { const p = icon().part((q) => { q.rect(2, 8, 17, 13, C.cream[0]); q.rect(2, 19, 17, 2, C.cream[2]); }); p.line([[3, 9], [10.5, 15.5], [18, 9]], 1.6, C.wood[1]); p.part((q) => q.ell(10.5, 15, 2.4, 2.2, C.coral)); for (const [r, c] of [[4, C.teal[1]], [7, C.teal[1]]]) for (let a = -1.5; a <= 0.1; a += 0.08) p.rect(Math.round(16 + Math.cos(a) * r), Math.round(8 + Math.sin(a) * r), 1.6, 1.6, c); return p; },
+  beep: () => { const p = icon().draw(beepArt(1, 2, "open", true), -2, -1); for (let x = 0; x < N; x++) if (p.get(x, N - 1)) p.set(x, N - 1, INK); return p; },
+  leap: () => key(C.violet, (q) => { for (let i = 0; i <= 20; i++) { const a = Math.PI * (1 - i / 20); q.rect(Math.round(11 + Math.cos(a) * 5.6), Math.round(13 - Math.sin(a) * 6), 2, 2, W); } q.poly([[13, 12], [21, 12], [17, 17]], W); }, (q) => q.rect(10, 16, 4, 2, C.violet[2])),
+  backward: () => key(C.yellow, art([...UP].reverse(), 2, 5, 5, INK)),
   drop: () => icon().part((q) => { q.ell(12, 15, 7.6, 7.4, C.pink); q.poly([[5.4, 12], [12, 1.5], [18.6, 12]], C.pink[1]); q.rect(8, 11, 2, 4, W); }),
   note: () => icon().part((q) => { q.rect(8, 4, 2, 14, C.teal[1]); q.rect(18, 2, 2, 14, C.teal[1]); q.rect(8, 3, 12, 4, C.teal[1]); q.ell(6.5, 18, 4, 3.3, C.teal); q.ell(16.5, 16, 4, 3.3, C.teal); }),
   head: () => icon().part((q) => q.rect(1, 10, 4, 4, C.yellow), C.red[1]).part((q) => { q.poly([[4, 7], [10, 8], [10, 3], [4, 2]], C.coral); q.poly([[4, 17], [10, 16], [10, 21], [4, 22]], C.coral[2]); }).part((q) => { q.ell(12, 12, 11, 6, C.white); erase(q, 0, 0, 4, N); for (let y = 0; y < N; y++) for (let x = 17; x < N; x++) if (q.get(x, y)) q.set(x, y, y < 11 ? C.coral[0] : C.coral[1]); }).part((q) => q.ell(12, 12, 3, 3, C.blue)),

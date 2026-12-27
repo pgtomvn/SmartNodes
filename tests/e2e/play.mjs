@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { open } from "./browser.mjs";
 import { LEVELS } from "../../js/missions.js";
 import { GUIDES } from "../../js/guides.js";
+import { LESSONS } from "../../js/coach.js";
 
 export const hang = (cmd) => `.hang[data-cmd="${cmd}"]`;
 export const nth = (n) => `.worm[data-root="main"] > .list > [data-id]:nth-child(${n})`;
@@ -12,7 +13,7 @@ export async function start(name) {
   const page = await open(name);
   // Mặc định: đã đoán mọi màn, đã đọc hết truyện và đã biết mọi khối, để bài kiểm khác không bị hỏi. Bài nào cần thì tự xoá.
   await page.goto("tools/nghe-nhac.html");
-  await page.evaluate(`localStorage.smartnodes_story = "33"; localStorage.smartnodes_guides = ${JSON.stringify(JSON.stringify(Object.keys(GUIDES)))}; localStorage.smartnodes_guesses = ${JSON.stringify(JSON.stringify(Object.fromEntries([...Object.keys(LEVELS), "random"].map((k) => [k, true]))))}`);
+  await page.evaluate(`localStorage.smartnodes_story = "42"; localStorage.smartnodes_coach = ${JSON.stringify(JSON.stringify(Object.keys(LESSONS)))}; localStorage.smartnodes_guides = ${JSON.stringify(JSON.stringify(Object.keys(GUIDES)))}; localStorage.smartnodes_guesses = ${JSON.stringify(JSON.stringify(Object.fromEntries([...Object.keys(LEVELS), "random"].map((k) => [k, true]))))}`);
 
   // Chương trình đọc từ màn hình, dạng gọn: ["MOVE_FWD", ["LOOP", 3, ["TURN_LEFT"]]].
   const shown = (root = "main") => page.evaluate(`(() => {
@@ -27,6 +28,8 @@ export async function start(name) {
   const landed = () => page.until("!document.querySelector('.worms').getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)", "khối đáp xuống");
 
   // Đọc cảnh từ bên ngoài để so rồng với đích, không cần thêm mã kiểm thử vào ứng dụng.
+  // Màn dạy khối mới luôn mở bảng giới thiệu rồi cho tay ảo ra. Bài nào đã khai là biết hết mọi khối thì cất cả hai đi rồi thử tiếp.
+  const quiet = () => page.evaluate(`(async () => { if (JSON.parse(localStorage.smartnodes_guides).length !== ${Object.keys(GUIDES).length}) return; document.querySelector("#guide.show .close")?.click(); (await import("/js/coach.js")).halt(); })()`);
   // step: bước 1, 2 hay 3 của màn. Mặc định là bài chính.
   async function openLevel(key, step = 2) {
     await page.goto(`code.html?level=${key}&step=${step}`);
@@ -39,17 +42,23 @@ export async function start(name) {
       CodeScene.prototype.play = function (step, ...a) { window.__ran.push(step.cmd); return play.call(this, step, ...a); };
     })()`);
     await page.until(`window.__scene && document.body.classList.contains('ready')`, `vào màn ${key}`);
+    await quiet();
   }
   const gap = () => page.evaluate(`(() => { const s = window.__scene;
     const [x, z] = s.arena.goal.split(',').map(Number); return Math.hypot(s.pos.x - x, s.pos.z - z); })()`);
 
   // Xếp một lời giải chỉ bằng chụm nhanh, đúng như trẻ sẽ làm.
-  async function build({ main, magic, bell }) {
+  async function build({ main, magic, bell, pal }) {
     const add = async (list, name) => {
       for (const b of list) {
         const active = await page.evaluate("document.querySelector('.spot.active')?.dataset.spot");
         if (active !== name) await page.pinchOn(`.spot[data-spot="${name}"]`);
         await page.pinchOn(hang(b.cmd));
+        if (b.cmd === "WAIT" && b.times > 1) {
+          await landed();
+          const id = await page.evaluate(`[...document.querySelector('[data-list="${name}"]').children].filter((e) => e.dataset.id).at(-1).dataset.id`);
+          for (let t = 1; t < b.times; t++) await page.pinchOn(`[data-id="${id}"]`);
+        }
         if (!b.body) continue;
         const id = await page.evaluate("document.querySelector('.spot.active').dataset.spot");
         await landed();
@@ -60,6 +69,7 @@ export async function start(name) {
     };
     if (magic) await add(magic, "magic");
     if (bell) await add(bell, "bell");
+    if (pal) await add(pal, "pal");
     await add(main, "main");
   }
   async function clearAll() {
@@ -75,6 +85,7 @@ export async function start(name) {
     await openLevel(key, 1);
     for (const [i, step] of steps.entries()) {
       if (i) await page.until(`document.body?.dataset.step === "${i + 1}" && document.body.classList.contains("ready")`, `màn ${key} sang bước ${i + 1}`, 30000);
+      if (i) await quiet();
       if (step.broken) await clearAll();
       while (!/nhanh/i.test(await page.evaluate("document.getElementById('btn-speed').textContent"))) await page.pinchOn("#btn-speed");
       await build(step.answer);
@@ -87,6 +98,13 @@ export async function start(name) {
     assert.ok(await gap() < 0.25, `cách đích ${await gap()} ô`);
     assert.equal(await page.evaluate("document.querySelectorAll('.win-stars .dim').length"), 0, "lời giải mẫu phải được 3 sao");
   }
+  const settled = () => page.until("document.querySelector('#mission-overlay.show')", "thẻ chúc mừng", 30000).then(() => new Promise((r) => setTimeout(r, 1350)));
+  async function tapWin(sel) {
+    await settled();
+    await page.hand(await page.center(sel), false);
+    await new Promise((r) => setTimeout(r, 400));
+    await page.pinchOn(sel);
+  }
   const press = (key, code = `Key${key.toUpperCase()}`, more = "") => page.evaluate(`document.dispatchEvent(new KeyboardEvent("keydown", { key: ${JSON.stringify(key)}, code: ${JSON.stringify(code)}, bubbles: true, cancelable: true${more} }))`);
-  return { page, shown, text, landed, openLevel, build, clearAll, solve, press };
+  return { page, shown, text, landed, openLevel, build, clearAll, solve, press, settled, tapWin };
 }

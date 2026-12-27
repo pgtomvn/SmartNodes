@@ -15,10 +15,12 @@ export const TRACKS = {
   "p-ring": { title: "Clocktower", by: "KiluaBoy", gain: 0.507 }, // tiếng đồng hồ
   "p-night": { title: "Magic Space", by: "CodeManu", gain: 0.211 }, // điện tử
   "p-garden": { title: "Apple Cider", by: "Zane Little Music", gain: 0.24 }, // ấm cúng
+  "p-cloud": { title: "Napping on a Cloud", by: "congusbongus", gain: 0.24 }, // nhạc chip thong thả
+  "p-beacon": { title: "Seaside Village", by: "KarateStudios", gain: 0.309 }, // làng chài ven biển
   "p-mystery": { title: "Krakatoa", by: "Kistol", gain: 0.272 }, // trống bộ lạc
 };
 export const LOBBY = ["a-home", "b-home"];
-export const PLANETS = Object.fromEntries(["meadow", "hill", "forest", "season", "bell", "ring", "night", "garden", "mystery"].map((id) => [id, `p-${id}`]));
+export const PLANETS = Object.fromEntries(["meadow", "hill", "forest", "season", "bell", "ring", "night", "garden", "cloud", "beacon", "mystery"].map((id) => [id, `p-${id}`]));
 
 const SPOT = "smartnodes_music_spot", CROSS = 2.4; // hai bài gối lên nhau bấy nhiêu giây
 // Nhớ mỗi bài đang dở ở giây nào, và sảnh chờ đang tới bài thứ mấy.
@@ -42,8 +44,8 @@ export async function playTrack(name, next) {
     Object.assign(mine, { source, volume, began: ctx.currentTime - from, length: whole });
     volume.gain.value = 0;
     fade();
-    // Trình duyệt chỉ cho phát sau lần bấm hoặc gõ phím thật đầu tiên. Lúc còn chờ thì đồng hồ của nhạc cũng đứng yên.
-    if (ctx.state === "suspended") { const wake = () => ctx.resume(); wake().catch(() => {}); for (const type of ["pointerdown", "keydown"]) addEventListener(type, wake, { once: true }); }
+    // Trình duyệt chỉ cho phát sau lần bấm hoặc gõ phím thật đầu tiên. Với ngón tay thì lúc nhấc lên mới tính. Lúc còn chờ thì đồng hồ của nhạc cũng đứng yên.
+    if (ctx.state === "suspended") { const wake = () => ctx.resume(); wake().catch(() => {}); for (const type of ["pointerdown", "pointerup", "touchend", "keydown"]) addEventListener(type, wake, { once: true }); }
     const watch = () => { if (now !== mine) return; const left = whole - CROSS - played(); if (left > 0.05) setTimeout(watch, Math.max(250, left * 1000)); else { next(); note(name, 0); } };
     if (next) watch();
   } catch (e) { console.warn("Không phát được nhạc:", e); }

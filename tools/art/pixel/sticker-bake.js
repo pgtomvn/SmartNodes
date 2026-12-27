@@ -7,10 +7,11 @@ import { ToyKit } from "../../../js/toyKit.js";
 import { INK } from "../../../js/pixel/px.js";
 import { STICKERS } from "../../../js/story.js";
 
-const CELL = 64, ART = 52, SS = 5, STEPS = 20, OLD = "assets/models/incoming/stickers/", NEW = "assets/models/incoming/stickers2/";
+const CELL = 64, ART = 52, SS = 5, STEPS = 20, OLD = "assets/models/incoming/stickers/", NEW = "assets/models/incoming/stickers2/", PART2 = "assets/models/incoming/stickers3/";
 // Mẫu 3D của từng sticker. Không có tên ở đây thì file trùng số của màn.
 const FILES = { "4-1": "puff", "4-2": "sprout", "4-3": "twotree", "4-4": "chime", "5-1": "bell", "5-2": "alarm", "5-3": "chirp", "5-4": "sleepystar", "6-1": "snailsnail", "6-2": "windstairs", "6-3": "carpet", "6-4": "planetclock", "7-4": "telescope", "8-1": "seedbag", "8-2": "hedgehog", "8-3": "spiralflower" };
-const fileOf = (key) => (FILES[key] ? `${NEW}${FILES[key]}.glb` : `${OLD}${key.replace("7-", "4-")}.glb`); // ba mẫu của Hành tinh Pha Lê mang số cũ
+const LATE = { "9-1": "bottle", "9-2": "granny", "9-3": "foglamp", "9-4": "ferry", "10-1": "beep", "10-2": "basket", "10-3": "twodoor", "10-4": "lighthouse" }; // tám món của Phần 2
+const fileOf = (key) => (LATE[key] ? `${PART2}${LATE[key]}.glb` : FILES[key] ? `${NEW}${FILES[key]}.glb` : `${OLD}${key.replace("7-", "4-")}.glb`); // ba mẫu của Hành tinh Pha Lê mang số cũ
 const light = createLight(), skin = vinyl(light, { gloss: 0.5 }), renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, preserveDrawingBuffer: true }), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
 const load = async (url) => { const { scene } = await new GLTFLoader().loadAsync(url); scene.traverse((n) => { if (n.isMesh) n.material = skin; }); return scene; };
 const flat = (c) => new THREE.MeshBasicMaterial({ color: c });

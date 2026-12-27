@@ -14,13 +14,13 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/ages-7–10-ec5a34?style=flat-square" alt="Ages 7 to 10">
-  <img src="https://img.shields.io/badge/planets-9-6a4cc0?style=flat-square" alt="9 planets">
-  <img src="https://img.shields.io/badge/levels-32-3f7fe0?style=flat-square" alt="32 levels">
+  <img src="https://img.shields.io/badge/planets-11-6a4cc0?style=flat-square" alt="11 planets">
+  <img src="https://img.shields.io/badge/levels-40-3f7fe0?style=flat-square" alt="40 levels">
   <img src="https://img.shields.io/badge/build_step-none-52bd8a?style=flat-square" alt="No build step">
   <img src="https://img.shields.io/badge/Tiếng_Việt-English-fac83f?style=flat-square" alt="Vietnamese and English">
 </p>
 
-SmartNodes là trò chơi trên trình duyệt dạy lập trình cho trẻ 7 đến 10 tuổi. Không cần chuột, không cần gõ chữ: đôi tay của bé là tay cầm. Chín hành tinh dẫn bé từ "làm từng bước một" tới hàm và biến, trong câu chuyện về một chú rồng nhỏ đang ở rất xa nhà.
+SmartNodes là trò chơi trên trình duyệt dạy lập trình cho trẻ 7 đến 10 tuổi. Không cần gõ chữ: đôi tay của bé là tay cầm. Mười một hành tinh dẫn bé từ "làm từng bước một" tới hàm, biến và hai chương trình chạy cùng lúc, trong câu chuyện về một chú rồng nhỏ đang ở rất xa nhà.
 
 <table>
 <tr>
@@ -38,13 +38,13 @@ SmartNodes là trò chơi trên trình duyệt dạy lập trình cho trẻ 7 đ
 - **Chơi bằng tay.** Camera nhận một hoặc hai bàn tay. Chỉ để di chuyển, chụm để cầm, mở tay để thả.
 - **Đoán trước rồi mới chạy.** Lần chạy đầu, rồng con hỏi mình sẽ dừng ở ô nào. Đoán trước khi xem là lúc bé học được nhiều nhất.
 - **Sửa lỗi cũng là chơi.** Màn cuối của mỗi hành tinh mở ra với một chương trình đang hỏng.
-- **Mỗi lúc một điều mới.** Màn nào cũng đi từ làm quen, luyện tập tới thử thách. Khối mới luôn có đoạn diễn thử đi kèm.
-- **Có lý do để quay lại.** Truyện 33 trang mở dần theo từng màn, đủ ba sao thì được một trong 32 sticker.
+- **Mỗi lúc một điều mới.** Màn nào cũng đi từ làm quen, luyện tập tới thử thách. Khối mới luôn có đoạn diễn thử đi kèm, rồi bàn tay ảo làm mẫu ngay trên màn hình. Muốn xem lại thì bấm "Chỉ mình cách làm".
+- **Có lý do để quay lại.** Truyện hai phần, 42 trang, mở dần theo từng màn. Đủ ba sao thì được một trong 40 sticker, còn chưa đủ thì chỉ thấy bóng đen.
 - **Mỗi hành tinh một thế giới.** Phong cảnh, công trình và nhạc riêng, tất cả bằng pixel.
 
-<p align="center"><img src="assets/pixel/stickers.png" width="512" alt="32 sticker để sưu tầm"></p>
+<p align="center"><img src="assets/pixel/stickers.png" width="512" alt="40 sticker để sưu tầm"></p>
 
-## Chín hành tinh, chín ý tưởng
+## Mười một hành tinh, mười một ý tưởng
 
 <table>
 <tr>
@@ -60,15 +60,21 @@ SmartNodes là trò chơi trên trình duyệt dạy lập trình cho trẻ 7 đ
 <tr>
 <td align="center" width="33%"><img src="docs/planets/night.png" width="108" alt=""><br><b>Hành tinh Pha Lê</b><br>Hàm<br><sub>Đặt tên cho một chiêu rồi dùng lại</sub></td>
 <td align="center" width="33%"><img src="docs/planets/garden.png" width="108" alt=""><br><b>Hành tinh Vườn Sao</b><br>Biến<br><sub>Chiếc túi nhớ một con số</sub></td>
-<td align="center" width="33%"><img src="docs/planets/mystery.png" width="108" alt=""><br><b>Hành tinh Bí Ẩn</b><br>Tất cả<br><sub>Mỗi lần một bản đồ mới</sub></td>
+<td align="center" width="33%"><img src="docs/planets/cloud.png" width="108" alt=""><br><b>Hành tinh Mây Trôi</b><br>Chờ đợi<br><sub>Đúng lúc rồi hãy bước</sub></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="docs/planets/beacon.png" width="108" alt=""><br><b>Hành tinh Hải Đăng</b><br>Phối hợp<br><sub>Hai bạn cùng chạy, nhắn nhau một tiếng</sub></td>
+<td align="center" width="33%"><img src="docs/planets/mystery.png" width="108" alt=""><br><b>Hành tinh Bí Ẩn</b><br>Tất cả<br><sub>Dễ, vừa, khó, lần nào cũng mới</sub></td>
 </tr>
 </table>
 
-Các hành tinh mở theo thứ tự. Tám hành tinh đầu có bốn màn, mỗi màn ba bước. Hành tinh Bí Ẩn thì chơi mãi không hết.
+Các hành tinh mở theo thứ tự. Mười hành tinh đầu có bốn màn, mỗi màn ba bước. Hành tinh Bí Ẩn mở khi xong Phần 1. Mỗi màn ở đó được tạo ngay lúc vào, thuộc một trong 23 kiểu, luôn giải được và chỉ dùng khối bé đã học.
 
 ## Cách chơi
 
-Cần máy tính có camera, Chrome hoặc Edge, và mạng internet.
+Cần máy tính, máy tính bảng hoặc điện thoại có camera trước, trình duyệt mới và mạng internet. Chơi mượt nhất là Chrome hoặc Edge trên máy tính.
+
+Trên máy tính bảng và điện thoại, game tự co giãn cho vừa màn hình. Dựng máy lên để camera thấy tay bé, hoặc chạm và kéo khối bằng ngón tay. Điện thoại và máy tính bảng đều xoay ngang để chơi. Máy nào cũng cần bật camera.
 
 | | Làm thế này | Thì |
 |---|---|---|

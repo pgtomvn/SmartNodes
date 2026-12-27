@@ -10,14 +10,14 @@ const at = (path) => new URL(`../../${path}`, import.meta.url), size = (file) =>
 
 test("mỗi màn có một sticker và một trang truyện, thêm một trang mở đầu", () => {
   assert.deepEqual(Object.keys(STICKERS), Object.keys(LEVELS));
-  assert.equal(PAGES.length, Object.keys(LEVELS).length + 1);
+  assert.equal(PAGES.length, Object.keys(LEVELS).length + 2); // mỗi phần có một trang mở đầu
 });
 test("trang nào cũng đủ hai thứ tiếng, dài từ hai câu, vừa một trang, và có tranh đúng cỡ", () => {
   for (const [i, { title, text }] of PAGES.entries()) {
     for (const lang of ["vi", "en"]) { assert.ok(title[lang] && text[lang], `trang ${i}`); assert.ok(text[lang].length >= 180 && text[lang].length <= 270, `trang ${i} ${lang}: ${text[lang].length} chữ`); assert.ok(text[lang].match(/[.!?…]+”?(\s|$)/g).length >= 2, `trang ${i} ${lang}: ít nhất hai câu`); }
     assert.deepEqual(size(`assets/pixel/story/${String(i).padStart(2, "0")}.png`), [208, 112]);
   }
-  assert.deepEqual(size("assets/pixel/stickers.png"), [512, 256]);
+  assert.deepEqual(size("assets/pixel/stickers.png"), [512, 320]);
 });
 test("truyện mở tới màn thắng liền mạch cuối cùng", () => {
   assert.equal(pagesOpen({}), 1);

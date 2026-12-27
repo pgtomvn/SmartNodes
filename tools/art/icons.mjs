@@ -78,6 +78,13 @@ const ICONS = {
   star: round(star(32, 34, 25), YELLOW, 8) + lamp(25, 21, 6, 2.6, -48, 0.65),
   hand: round(HAND, CREAM, 3) + L("M28 30V40M38.500 30V40M47.500 33V40".replaceAll(".500", ".5"), "#f0c9a0", 2),
   pinch: round("M20 60Q12 50 13 36 14 24 24 19 30 16 32 20 32 23 26 26 32 27 38 33L46 37Q54 42 53 52L51 60Z", CREAM, 3) + L("M27 26Q36 20 45 12M36 31Q46 26 55 21M42 36Q52 34 59 32", mix(CREAM, "#f0a868", 0.12), 9) + P(star(18, 13, 10), YELLOW),
+  // Khối của Phần 2 và của Hành tinh Bí Ẩn. Trò chơi vẽ lại bằng pixel trong js/pixel/icons.js, đây là hình thay tạm.
+  hourglass: round("M16 12H48V18L36 32 48 46V52H16V46L28 32 16 18Z", CREAM, 5) + P("M22 20H42L32 31ZM20 50H44L32 38Z", YELLOW),
+  watch: round("M18 26Q20 12 32 12T46 26Q58 28 56 40T44 50H20Q8 50 8 40T18 26Z", WHITE, 4) + eyes(24, 40, 34, 5),
+  mail: round("M8 20H54V52H8Z", CREAM, 5) + L("M10 22 31 38 52 22", CORAL, 4),
+  beep: C(32, 36, 24, CREAM) + round("M18 28H46V44H18Z", "#24387c", 6) + dot(26, 36, 4, YELLOW) + dot(38, 36, 4, YELLOW) + dot(32, 9, 5, CORAL),
+  leap: ball(VIOLET, L("M16 38Q20 18 32 18T46 34", WHITE, 6) + white("M38 34H54L46 44Z", 2)),
+  backward: ball(YELLOW, `<g transform="rotate(180 32 32)">${white(UP)}</g>`),
   planet: C(32, 32, 20, CORAL) + lamp(26, 19, 9, 3.4, -22) + L("M14 27Q32 33 50 25", "#ffb08a", 3.4) + L("M13 41Q3 52 13 52 36 47 55 22 61 11 50 14", YELLOW, 6.4),
 };
 
