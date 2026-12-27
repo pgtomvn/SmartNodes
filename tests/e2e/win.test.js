@@ -37,7 +37,7 @@ test("thắng thật: thẻ khen hiện khi rồng đã đáp, bấm chơi lại
   assert.equal(await page.evaluate("window.__scene.party.landed"), true);
   await new Promise((r) => setTimeout(r, 1500));
   await page.shot("win-card");
-  await page.pinchOn("#btn-retry");
+  await game.tapWin("#btn-retry");
   await page.until("!window.__scene.party && window.__scene.sunk === 0 && !document.body.classList.contains('won')", "sân trở về");
   await page.until("document.querySelectorAll('.hang').length > 0", "khối lệnh");
   await page.shot("win-retry");

@@ -12,6 +12,7 @@ const shell = (() => {
 })();
 let frame = null, asked = false; // frame: khung đang chứa trang chơi, chỉ trang vỏ mới có. asked: vừa bấm thoát trong bảng cài đặt
 
+export const canFull = () => !!shell.document.fullscreenEnabled; // iPhone không cho trang web vào toàn màn hình
 export const isFull = () => !!shell.document.fullscreenElement;
 export const wantsFull = () => read("localStorage", KEY) !== "0"; // mặc định là có
 
@@ -19,6 +20,7 @@ async function enter() {
   if (isFull()) return true;
   try {
     await shell.document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    if (shell.document.body.classList.contains("stage")) shell.screen.orientation?.lock?.("landscape").catch(() => {}); // điện thoại, máy tính bảng tự xoay ngang, máy nào không cho thì có lời nhắc ở stage.html
     shell.navigator.keyboard?.lock?.(["Escape"]).catch(() => {}); // Esc vẫn dùng để đóng bảng trong game, giữ lâu mới thoát toàn màn hình
     return true;
   } catch { return false; }
@@ -43,7 +45,7 @@ addEventListener("keydown", (e) => { if (!["Escape", "Tab", "Shift", "Control", 
 
 const changed = () => {
   // Hộp xin quyền camera có thể làm trình duyệt thoát ra, lúc ấy không phải ý của người chơi.
-  if (shell === window && !isFull() && !asked && !(frame?.contentDocument ?? document).querySelector(".camera-gate.show")) write("sessionStorage", LEFT, "1");
+  if (shell === window && !isFull() && !asked && !((frame ?? document.getElementById("stage"))?.contentDocument ?? document).querySelector(".camera-gate.show")) write("sessionStorage", LEFT, "1");
   dispatchEvent(new Event("fullscreen"));
 };
 shell.document.addEventListener("fullscreenchange", changed);

@@ -18,9 +18,9 @@ const treeAt = (p, x, y, a, s, c) => { const k = lean(x, y, a, s); p.part((q) =>
 const halves = (p, seam, a, b) => { const l = new Px(W, H), r = new Px(W, H); a(l); b(r); each(p, 0, 0, W, H, (x, y, i) => { const c = (x + bayer(x, y) * 3 < seam(y) ? l : r).a[i]; if (c) p.a[i] = c; }); return p; };
 const snowfall = (p, n, seed, inside, h = H) => { for (const [x, y, v] of spots(n, seed, h)) if (inside(x, y)) (v > 0.75 ? spark(p, x, y, 1) : p.rect(x, y, v > 0.4 ? 2 : 1, v > 0.4 ? 2 : 1, "#ffffff")); return p; };
 const petals = (p, n, seed, inside, h = H) => { for (const [x, y, v] of spots(n, seed, h)) if (inside(x, y)) p.rect(x, y, 2, 1, C.pink[v > 0.5 ? 0 : 1]).set(x + (v > 0.5 ? 0 : 1), y + 1, C.pink[1]); return p; };
-const bubble = (p, x, y, rx, ry, tx, ty) => p.part((q) => { const k = Math.sign(tx - x) * rx * 0.3; q.ell(x, y, rx, ry, ["#ffffff", LIGHT, C.cream[1]]); q.poly([[x + k - 5, y + ry * 0.7], [x + k + 5, y + ry * 0.7], [tx, ty]], C.cream[1]); });
+export const bubble = (p, x, y, rx, ry, tx, ty) => p.part((q) => { const k = Math.sign(tx - x) * rx * 0.3; q.ell(x, y, rx, ry, ["#ffffff", LIGHT, C.cream[1]]); q.poly([[x + k - 5, y + ry * 0.7], [x + k + 5, y + ry * 0.7], [tx, ty]], C.cream[1]); });
 // Mũi tên theo các điểm pts, đầu nhọn ở điểm cuối.
-const arrow = (p, pts, w, c, ink = INK) => p.part((q) => { const [[a, b], [x, y]] = pts.slice(-2), n = Math.hypot(x - a, y - b), u = ((x - a) / n) * w, v = ((y - b) / n) * w; q.line(pts, w, c[1]); q.poly([[x + u * 1.7, y + v * 1.7], [x - v * 1.7 - u * 0.4, y + u * 1.7 - v * 0.4], [x + v * 1.7 - u * 0.4, y - u * 1.7 - v * 0.4]], c); }, ink);
+export const arrow = (p, pts, w, c, ink = INK) => p.part((q) => { const [[a, b], [x, y]] = pts.slice(-2), n = Math.hypot(x - a, y - b), u = ((x - a) / n) * w, v = ((y - b) / n) * w; q.line(pts, w, c[1]); q.poly([[x + u * 1.7, y + v * 1.7], [x - v * 1.7 - u * 0.4, y + u * 1.7 - v * 0.4], [x + v * 1.7 - u * 0.4, y - u * 1.7 - v * 0.4]], c); }, ink);
 // Chuông lớn: thân bóng có hai đai, nơ trên đỉnh, quả lắc.
 const bigBell = (r) => {
   const p = new Px(r * 2.3, r * 2.5), x = r * 1.15, y = r * 1.24;

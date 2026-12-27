@@ -5,6 +5,12 @@ const say = (vi, en) => ({ vi, en });
 
 export const BOOK_TITLE = say("Đêm trời tắt sao", "The Night the Stars Went Out");
 
+// Hai phần của truyện: tên, và trang mở đầu của mỗi phần.
+export const PARTS = [
+  { from: 0, name: say("Phần 1", "Part 1"), title: BOOK_TITLE },
+  { from: 33, name: say("Phần 2", "Part 2"), title: say("Ngọn đèn cuối trời", "The Light at the End of the Sky") },
+];
+
 export const PAGES = [
   { title: say("Đêm trời tắt sao", "The night the stars went out"),
     text: say("Đêm ấy, sao chổi Tí Tách buồn ngủ díp cả mắt, bay loạng choạng rồi đâm sầm vào bầu trời. Những ngôi sao rơi lả tả xuống tám hành tinh, và trời bỗng tối om. Rồng Con đứng nhìn một lúc lâu, rồi nắm chặt tay: “Để mình đi tìm các bạn ấy về!”",
@@ -105,6 +111,35 @@ export const PAGES = [
   { title: say("Trời lại đầy sao", "The sky is full again"),
     text: say("“…Ba mươi, ba mươi mốt, ba mươi hai. Đủ rồi!” Những ngôi sao cuối cùng bay vút lên, ngôi nào cũng tìm về đúng chỗ của mình. Tí Tách vẽ giữa trời một chú rồng bằng ánh sáng, và ai cũng biết chú rồng ấy là ai. Cảm ơn bạn đã đi cùng bọn mình tới tận đây!",
       "“…Thirty, thirty-one, thirty-two. That's all of them!” Up flew the last stars, each one finding its own place. Across the sky Tica drew a dragon made of light, and everyone knew just who it was. Thank you for coming all this way with us!") },
+
+  // Phần 2: trang 33 mở đầu, rồi mỗi màn một trang như trước.
+  { title: say("Lá thư trong chai", "The letter in a bottle"),
+    text: say("Trời đầy sao được mấy đêm thì Tí Tách hớt hải bay về, ôm theo một chiếc chai có tờ giấy cuộn bên trong. Bé Cú mở ra đọc: “Đèn của tớ tắt rồi. Có ai ở ngoài đó không? Ký tên: Bíp.” Rồng Con bật dậy ngay: “Đi thôi, bạn ấy đang ở một mình đấy!”",
+      "The sky had been full for a few nights when Tica came rushing back, hugging a bottle with a rolled-up note inside. Pip read it out: “My light has gone out. Is anybody there? From Beep.” Little Dragon jumped up at once. “Let's go! He's all on his own!”") },
+  { title: say("Bến mây", "The cloud dock"),
+    text: say("Hành tinh Mây Trôi chẳng có con đường nào, chỉ có mây bay qua bay lại. Rồng Con vừa nhấc chân thì Bà Mây Chậm níu lại: “Khoan đã cháu, ba nhịp nữa mây mới tới.” Một, hai, ba… Một đám mây êm như gối trôi vào đúng dưới bàn chân.",
+      "Cloud Planet had no roads at all, only clouds drifting by. Little Dragon lifted a foot, but Granny Cloud held on tight. “Not yet, dear. The cloud is three beats away.” One, two, three… and a cloud as soft as a pillow slid in right under that foot.") },
+  { title: say("Gật đầu đếm nhịp", "Nodding to the beat"),
+    text: say("Bé Cú đếm nhịp bằng cách gật đầu, gật hăng quá nên rơi cả sách. “Bước một bước là một nhịp, quay người cũng một nhịp,” Bà Mây Chậm dặn. Rồng Con nhẩm theo khe khẽ, và lần này bàn chân với đám mây gặp nhau vừa khít.",
+      "Pip counted beats by nodding, so hard that the book fell down. “A step takes one beat, and so does a turn,” said Granny Cloud. Little Dragon counted along in a whisper, and this time the foot and the cloud arrived at exactly the same moment.") },
+  { title: say("Ánh đèn trong sương", "A light in the fog"),
+    text: say("Sương xuống dày đặc, chẳng ai đoán được bao giờ mây tới. “Thế thì đừng đếm nữa,” Tí Tách thì thầm, “cứ đứng yên nhìn, thấy mây rồi hẵng bước.” Rồng Con nín thở chờ. Trong màn sương, một đốm vàng nhấp nháy ba lần rồi vụt tắt.",
+      "Thick fog rolled in, and nobody could tell when a cloud would come. “Then let's stop counting,” whispered Tica. “Stand still, watch, and step when you see it.” Little Dragon waited. Far off in the fog, a yellow light blinked three times and went out.") },
+  { title: say("Chuyến phà mây", "The cloud ferry"),
+    text: say("Lũ mây con ham chơi, chạy lung tung làm chuyến nào cũng lỡ. Rồng Con xếp lại giờ cho từng bạn, bạn này qua rồi mới tới bạn kia. Bà Mây Chậm cười rung cả người, gom hết mây lại thành một chiếc phà trắng muốt, thẳng hướng ngọn hải đăng.",
+      "The baby clouds were too busy playing, so everyone kept missing their ride. Little Dragon gave each one its own time, first you, then you. Granny Cloud laughed until she shook, then gathered them all into one white ferry, bound for the lighthouse.") },
+  { title: say("Bạn nhỏ gác đèn", "The little light keeper"),
+    text: say("Dưới chân ngọn hải đăng tối om, một bạn rô-bốt bé xíu đang ngồi bó gối. “Có… có người tới thật à?” Bíp lắp bắp, hai mắt sáng lên. Cánh cửa tháp phải có người giữ thì mới mở. “Giờ có hai đứa rồi,” Rồng Con cười, “cậu giữ, tớ vào!”",
+      "At the foot of the dark lighthouse sat a tiny robot, hugging his knees. “Did… did somebody really come?” stammered Beep, and his eyes lit up. The tower door only opens while someone holds it. “Now there are two of us,” smiled Little Dragon. “You hold, I'll go!”") },
+  { title: say("Hai đứa hai việc", "Two friends, two jobs"),
+    text: say("Muốn thắp đèn phải gom tinh thể rải khắp đảo. Rồng Con nhặt bên này, Bíp nhặt bên kia, cả hai cùng chạy một lúc. “Hồi trước tớ làm một mình, mất cả tuần,” Bíp khoe, tay ôm đầy tinh thể. “Thế mà hôm nay còn chưa kịp mỏi bánh xe!”",
+      "To light the lamp they needed the crystals scattered over the island. Little Dragon took one side, Beep took the other, and off they went at the same time. “Alone, this took me a whole week,” said Beep, arms full. “Today my wheels aren't even tired!”") },
+  { title: say("Chờ nhau một nhịp", "Wait for me"),
+    text: say("Cầu thang lên đỉnh tháp có những cánh cửa phải có người giữ nút mới chịu mở. Rồng Con qua cửa rồi dừng lại chờ, Bíp chạy lên giữ cửa kế tiếp, cứ thế hết tầng này tới tầng khác. “Có người chờ mình thích thật đấy,” Bíp nói nhỏ.",
+      "On the stairs up the tower, every door needs someone to hold a button. Little Dragon went through and waited, then Beep ran ahead to hold the next one, floor after floor. “It's nice,” said Beep in a small voice, “having someone who waits for you.”") },
+  { title: say("Thắp đèn lên!", "Light it up!"),
+    text: say("“Ba, hai, một… thắp!” Luồng sáng vàng ấm quét ngang bầu trời, và từ khắp nơi, những ngôi sao nhấp nháy đáp lại. Bíp nắm chặt tay Rồng Con, chẳng nói được câu nào. Tối nay bạn thử nhìn lên trời thật lâu xem, biết đâu có ngọn đèn nháy mắt với bạn.",
+      "“Three, two, one… now!” A warm golden beam swept across the sky, and from everywhere the stars twinkled back. Beep held Little Dragon's hand and could not say a word. Look up for a good long while tonight. Perhaps a little light will wink at you.") },
 ];
 
 // Đạt 3 sao ở màn nào thì có sticker của màn đó. Thứ tự này cũng là thứ tự trong assets/pixel/stickers.png (SHEET cột).
@@ -117,10 +152,13 @@ export const STICKERS = {
   "6-1": say("Ốc cõng ốc", "Snail on a snail"), "6-2": say("Cầu thang vòng", "Winding stairs"), "6-3": say("Thảm sao", "Star carpet"), "6-4": say("Đồng hồ hành tinh", "Planet clock"),
   "7-1": say("Sách phép", "Spell book"), "7-2": say("Bụi sao", "Stardust"), "7-3": say("Vòng ánh sáng", "Ring of light"), "7-4": say("Kính thiên văn", "Telescope"),
   "8-1": say("Túi hạt sao", "Seed bag"), "8-2": say("Bà Nhím", "Grandma Hedgehog"), "8-3": say("Hoa xoắn ốc", "Spiral flower"), "8-4": say("Rồng đội sao", "Star-crowned dragon"),
+  "9-1": say("Thư trong chai", "Letter in a bottle"), "9-2": say("Bà Mây Chậm", "Granny Cloud"), "9-3": say("Đèn trong sương", "Fog lantern"), "9-4": say("Phà mây", "Cloud ferry"),
+  "10-1": say("Bíp", "Beep"), "10-2": say("Giỏ tinh thể", "Crystal basket"), "10-3": say("Cửa hai người", "Two-friend door"), "10-4": say("Hải đăng sáng", "Shining lighthouse"),
 };
 const SHEET = 8, ROWS = Object.keys(STICKERS).length / SHEET;
 // Chỗ của sticker trong tấm hình chung, dùng cho background-position.
 export const stickerAt = (key) => { const i = Object.keys(STICKERS).indexOf(key); return `${((i % SHEET) / (SHEET - 1)) * 100}% ${(Math.floor(i / SHEET) / (ROWS - 1)) * 100}%`; };
 
 // Số trang đã mở: tới hết màn thắng liền mạch cuối cùng.
-export const pagesOpen = (stars) => { const todo = Object.keys(STICKERS).findIndex((k) => !stars[k]); return todo < 0 ? PAGES.length : todo + 1; };
+// Xong Phần 1 thì mở luôn trang mở đầu của Phần 2, nên từ đó số trang nhiều hơn số màn một trang nữa.
+export const pagesOpen = (stars) => { const todo = Object.keys(STICKERS).findIndex((k) => !stars[k]); return todo < 0 ? PAGES.length : todo + (todo < PARTS[1].from - 1 ? 1 : 2); };

@@ -1,8 +1,10 @@
 // js/blockSystem.js
 // Chương trình là một đoàn tàu tên lửa, mỗi toa là một lệnh. Các lệnh có sẵn nằm trên kệ.
 // Chụm nhanh vào khối: khối tự bay vào chỗ đang sáng. Chụm rồi kéo: đặt vào đúng chỗ mình muốn.
+// Chạm và kéo bằng ngón tay trên màn hình cũng y như vậy (js/fingers.js).
 // Tay nào cũng dùng được. Một tay giữ vỏ ốc, tay kia chụm rồi kéo ra xa hay lại gần: đổi số lần lặp.
 import { HandCursor } from "./handCursor.js";
+import { fingers, settle } from "./fingers.js";
 import { Spring } from "./motion.js";
 import { icon } from "./icons.js";
 import { setAria, setText } from "./i18n.js";
@@ -23,7 +25,8 @@ export class BlockSystem {
   // onHistory: số bước hoàn tác được và làm lại được vừa thay đổi.
   constructor(program, { onEdit, onSay, onSound, onHistory } = {}) {
     Object.assign(this, { program, onEdit, onSay, onSound, onHistory });
-    this.grips = [0, 1].map(() => ({ was: false, press: null })); // từng tay. press { id hoặc cmd, el, x, y }: đang chụm nhưng chưa kéo
+    this.hands = [...HandCursor.hands, ...fingers]; // số 0 và 1 là hai bàn tay, 2 và 3 là hai ngón tay chạm màn hình
+    this.grips = this.hands.map(() => ({ was: false, press: null })); // từng tay. press { id hoặc cmd, el, x, y }: đang chụm nhưng chưa kéo
     this.dragging = null;  // { hand, block, from, ghost, ... }. Mỗi lúc chỉ một tay kéo
     this.stretch = null;   // { id, from, times, band }: hai tay đang kéo giãn một con ốc
     this.told = false;     // đã mách cách kéo giãn ốc chưa
@@ -61,7 +64,7 @@ export class BlockSystem {
     this.worms = Object.keys(program.limits).reverse().map((root) => { // sách phép hoặc lời dặn cho chuông nằm trên, chương trình chính nằm dưới
       const worm = div("worm");
       worm.dataset.root = root;
-      setAria(worm, { main: "program", magic: "magicbook", bell: "bellrail" }[root]);
+      setAria(worm, { main: "program", magic: "magicbook", bell: "bellrail", pal: "palrail" }[root]);
       return worm;
     });
     document.querySelector(".worms").replaceChildren(...this.worms);
@@ -75,7 +78,7 @@ export class BlockSystem {
     for (const worm of this.worms) {
       const root = worm.dataset.root, seeds = div("seeds");
       for (let i = 0; i < this.program.room(root); i++) seeds.append(document.createElement("i"));
-      worm.replaceChildren(div("worm-head", icon({ main: "head", magic: "book", bell: "bell" }[root])), this._list(root, root), seeds);
+      worm.replaceChildren(div("worm-head", icon({ main: "head", magic: "book", bell: "bell", pal: "beep" }[root])), this._list(root, root), seeds);
     }
     if (freshId) this.dock.querySelector(`[data-id="${freshId}"]`)?.classList.add("fresh");
     this._fit();
@@ -105,7 +108,10 @@ export class BlockSystem {
         ? div(`nest ${BLOCKS[cmd].art}`, shell, div("branch yes", icon("snow"), this._list(id, root)), div("branch no", icon("flower"), this._list(`${id}:other`, root)))
         : div(`nest ${BLOCKS[cmd].art}`, shell, this._list(id, root));
       if (!cmd.startsWith("IF_")) el.append(div("nest-head", icon("snailhead")));
-    } else el = div("seg", picture);
+    } else {
+      el = div("seg", picture);
+      if (cmd === "WAIT") el.append(Object.assign(document.createElement("b"), { className: "times", textContent: block.times }));
+    }
     el.dataset.id = id;
     el.dataset.cmd = cmd;
     setAria(el, BLOCKS[cmd].label);
@@ -159,7 +165,11 @@ export class BlockSystem {
     for (const badge of this.dock.querySelectorAll(".round")) badge.remove();
     for (const el of this.dock.querySelectorAll(".chose-yes, .chose-no")) el.classList.remove("chose-yes", "chose-no");
     for (const n of this.dock.querySelectorAll('[data-cmd="BAG_LOOP"] > .shell > .times')) n.textContent = "?";
-    if (!step) return;
+    if (step?.palStep) this._light({ bag: step.bag, ...step.palStep });
+    if (step) this._light(step);
+  }
+
+  _light(step) {
     const find = (id) => this.dock.querySelector(id === "bell" ? '[data-root="bell"]' : `[data-id="${id}"]`), el = find(step.id);
     const chose = (holder, no) => holder?.classList.add(no ? "chose-no" : "chose-yes"), read = (holder, n) => { const b = holder?.querySelector(":scope > .shell > .times"); if (b) b.textContent = n; };
     if (step.cmd === "IF_SNOW") chose(el, step.type === "no");
@@ -183,12 +193,12 @@ export class BlockSystem {
 
   /* ---------- tay ---------- */
   _tick(dt) {
-    for (const hand of HandCursor.hands) {
+    for (const hand of this.hands) {
       const grip = this.grips[hand.id], { seen, x, y } = hand;
       if (!seen) {
         Object.assign(grip, { was: false, press: null });
         if (this.dragging?.hand === hand) this._cancel();
-        this._unstretch();
+        if (this.stretch?.pair.includes(hand)) this._unstretch();
         continue;
       }
       for (const { down, ...at } of hand.edges.splice(0)) {
@@ -196,6 +206,7 @@ export class BlockSystem {
         if (down) this._press({ id: hand.id, ...at }, grip); else this._release(hand, grip);
         grip.was = down;
       }
+      if (hand.touch) settle(hand);
       if (grip.press && !this.dragging && Math.hypot(x - grip.press.x, y - grip.press.y) > (grip.press.spot ? TAP_REACH : DRAG_START)) this._lift(hand, grip);
     }
     if (!this.told && HandCursor.hands.every((h) => h.seen && !h.isPinching) && this.dock.querySelector('[data-cmd="LOOP"]')) { this.told = true; this.onSay?.("say.stretch"); }
@@ -213,25 +224,25 @@ export class BlockSystem {
     if (spot) grip.press = { spot: spot.dataset.spot, x, y };
     else if (hang) grip.press = { cmd: hang.dataset.cmd, el: hang, x, y };
     else if (owned) grip.press = { id: owned.dataset.id, el: owned, x, y };
-    const other = this.grips[1 - me], loop = other.was && [grip.press, other.press].find((p) => p?.id && this.program.find(p.id)?.block.cmd === "LOOP");
-    if (loop) return this._grab(loop.id);
+    const other = this.grips[me ^ 1], loop = other.was && [grip.press, other.press].find((p) => p?.id && this.program.find(p.id)?.block.cmd === "LOOP");
+    if (loop) return this._grab(loop.id, [this.hands[me & 2], this.hands[me | 1]]);
     if (!grip.press) return;
     grip.press.at = performance.now();
     this.onSound?.("pick");
   }
 
   /* ---------- hai tay kéo giãn ốc ---------- */
-  _grab(id) {
+  _grab(id, pair) {
     for (const g of this.grips) g.press = null;
-    const [a, b] = HandCursor.hands, band = div("band", document.createElement("b"));
+    const [a, b] = pair, band = div("band", document.createElement("b"));
     document.body.append(band);
     this.onEdit?.();
-    this.stretch = { id, band, from: Math.hypot(a.x - b.x, a.y - b.y), times: this.program.find(id).block.times, before: this.program.snapshot() };
+    this.stretch = { id, band, pair, from: Math.hypot(a.x - b.x, a.y - b.y), times: this.program.find(id).block.times, before: this.program.snapshot() };
     this.onSound?.("pick");
   }
 
   _pull() {
-    const { id, band, from, times } = this.stretch, [a, b] = HandCursor.hands, far = Math.hypot(a.x - b.x, a.y - b.y), { block } = this.program.find(id);
+    const { id, band, from, times, pair: [a, b] } = this.stretch, far = Math.hypot(a.x - b.x, a.y - b.y), { block } = this.program.find(id);
     const now = Math.max(MIN_TIMES, Math.min(MAX_TIMES, times + Math.round((far - from) / Math.max(70, innerWidth * 0.06))));
     Object.assign(band.style, { width: `${far}px`, translate: `${a.x}px ${a.y}px`, rotate: `${Math.atan2(b.y - a.y, b.x - a.x)}rad` });
     band.firstChild.style.rotate = `${-Math.atan2(b.y - a.y, b.x - a.x)}rad`;
@@ -279,7 +290,7 @@ export class BlockSystem {
   _swing(dt, x, y) {
     const d = this.dragging;
     d.x.target = x;
-    d.y.target = y;
+    d.y.target = y - (d.hand.touch ? 34 : 0); // ngón tay che mất khối nên nhấc khối lên một chút
     d.x.update(dt);
     d.y.update(dt);
     d.tilt.target = Math.max(-24, Math.min(24, d.x.velocity * 0.022));
@@ -325,7 +336,7 @@ export class BlockSystem {
   }
 
   _release(hand, grip) {
-    if (this.stretch) return this._unstretch();
+    if (this.stretch?.pair.includes(hand)) return this._unstretch();
     if (this.dragging) {
       if (this.dragging.hand !== hand) return;
       this._aim(hand.x, hand.y);
@@ -339,11 +350,11 @@ export class BlockSystem {
     if (press) this._tap(press);
   }
 
-  // Chụm nhanh: chọn chỗ trống, thêm khối từ kệ, hoặc đổi số trên vỏ ốc.
+  // Chụm nhanh: chọn chỗ trống, thêm khối từ kệ, hoặc đổi số trên vỏ ốc và trên khối Chờ.
   _tap(press) {
     if (press.spot) { this.active = press.spot; this.render(); }
     else if (press.cmd) this._add(press.cmd, press.el);
-    else if (this.program.find(press.id)?.block.cmd === "LOOP") {
+    else if (["LOOP", "WAIT"].includes(this.program.find(press.id)?.block.cmd)) {
       this.onEdit?.();
       const before = this.program.snapshot();
       this.program.turnShell(press.id);

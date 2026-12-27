@@ -10,5 +10,7 @@ export const LANDS = {
   bell: { props: [["belltower", 136, 142, 1.35], ["clockhouse", -160, 112, 1.3], ["alarm", -76, 34, 0.9], ["bellpost", -2, 31, 1.1], ["clockhouse", 184, 122, 1]] },
   ring: { props: [["orrery", 136, 142, 1.4], ["gear", -162, 110, 1.4], ["ringrock", 22, 130, 1], ["hooptree", -106, 126, 1], ["ringrock", -76, 33, 0.9], ["gear", -2, 32, 0.8], ["hooptree", 184, 124, 1.2]] },
   garden: { props: [["greenhouse", 136, 142, 1.35], ["scarecrow", -160, 110, 1.3], ["sunstar", 22, 128, 1], ["pumpkin", -110, 30, 0.9], ["wateringcan", 48, 32, 1.1], ["sunstar", 184, 122, 1.2]] },
-  mystery: { props: [["lantern", -56, 122, 1.3], ["lantern", 56, 122, 1.3], ["glowshrooms", -104, 92, 1.3], ["egg", 104, 96, 1.2], ["mushroom", -76, 46, 1.1], ["crystal", 72, 50, 1.1]] },
+  cloud: { props: [["skydock", 138, 134, 1.3], ["windsock", -160, 92, 1.2], ["balloon", 16, 128, 0.95], ["pinwheel", -76, 32, 1], ["cloudtree", -2, 24, 1.1], ["pinwheel", 206, 124, 1.1]] },
+  beacon: { props: [["lighthouse", 138, 140, 1.35], ["palm", -164, 108, 1.3], ["sailboat", 26, 124, 1], ["shell", -76, 34, 1], ["anchor", 96, 38, 1.1], ["buoy", 0, 16, 1.1], ["sailboat", 216, 58, 0.8]] },
+  mystery: { props: [["lantern", -56, 122, 1.3], ["lantern", 56, 122, 1.3], ["glowshrooms", -148, 92, 1.3], ["egg", 148, 94, 1.2], ["mushroom", -96, 24, 1.1], ["crystal", 96, 24, 1.1]] },
 };

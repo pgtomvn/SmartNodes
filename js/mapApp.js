@@ -4,14 +4,20 @@ import { icon } from "./icons.js";
 import { otherLanguage, setAria, setText } from "./i18n.js";
 import { requireCamera } from "./cameraGate.js";
 import { CHAPTERS } from "./missions.js";
-import { currentLevel, isOpen, loadStars } from "./progress.js";
+import { currentLevel, isOpen, loadSolved, loadStars } from "./progress.js";
 import { closeBook, hasNewPage, openBook } from "./storybook.js";
 import { shortcuts } from "./shortcuts.js";
 import { mute, muted, startMusic } from "./music.js";
 import { leave, swap } from "./iris.js";
 import { sfx } from "./sfx.js";
 import { fx } from "./fx.js";
+import "./fingers.js";
 import { closeSettings, repaintSettings, settingsButton, toggleSettings } from "./settings.js";
+import { coach, skip } from "./coach.js";
+import { secret } from "./secret.js";
+import { HARD } from "./mystery.js";
+import { partCard } from "./partCard.js";
+import { PARTS } from "./story.js";
 import { MapScene, PAGES } from "./pixel/mapScene.js";
 
 // Bản đồ có hai lớp: nhìn từ xa thấy các hành tinh, bấm vào thì tới phong cảnh riêng của hành tinh đó.
@@ -31,13 +37,16 @@ function refuse(el, why) {
   el.classList.add("shake");
 }
 
-function stone(key, name) {
+// hard: mức của Hành tinh Bí Ẩn. Nơi ấy không có sao, chỉ ghi số màn đã giải.
+const solved = loadSolved();
+function stone(key, name, hard = 0) {
   const ready = isOpen(key, stars), got = stars[key] ?? 0;
-  const el = make("a", { className: `stone${ready ? "" : " locked"}${key === here ? " here" : ""}`, href: `code.html?level=${key}` });
-  el.dataset.level = key;
+  const el = make("a", { className: `stone${ready ? "" : " locked"}${key === here ? " here" : ""}`, href: `code.html?level=${key}${hard ? `&hard=${hard}` : ""}` });
+  el.dataset.level = key + (hard || "");
   if (!ready) { el.setAttribute("aria-disabled", "true"); el.append(icon("lock")); }
-  else el.append(make("b", { textContent: key === "random" ? "?" : key.split("-")[1] }));
+  else el.append(make("b", { textContent: hard ? "?".repeat(hard) : key.split("-")[1] }));
   if (got) el.append(make("span", { className: "got" }, ...Array.from({ length: got }, () => icon("star"))));
+  if (solved[hard]) el.append(make("span", { className: "got" }, icon("star"), make("i", { textContent: `×${solved[hard]}` })));
   const label = make("span", { className: "stone-name" });
   setText(label, name);
   el.append(label);
@@ -52,7 +61,7 @@ function stone(key, name) {
 
 const isles = [
   ...CHAPTERS.map((c, i) => ({ id: c.id, got: c.levels.reduce((n, _, j) => n + (stars[`${i + 1}-${j + 1}`] ?? 0), 0), all: c.levels.length * 3, title: c.title, help: c.idea, about: c.about, stones: c.levels.map((l, j) => stone(`${i + 1}-${j + 1}`, l.title)) })),
-  { id: "mystery", title: "map.mystery", help: "map.mystery.help", stones: [stone("random", { vi: "Hành tinh Bí Ẩn", en: "Mystery Planet" })] },
+  { id: "mystery", title: "map.mystery", help: "map.mystery.help", about: "map.mystery.about", needs: CHAPTERS.filter((c) => !c.part).at(-1).title, stones: HARD.map((name, i) => stone("random", name, i + 1)) },
 ].map((isle, i, all) => {
   const h2 = make("h2", {}), help = make("p", {});
   setText(h2, isle.title);
@@ -63,7 +72,7 @@ const isles = [
   const shut = isle.stones.every((s) => s.classList.contains("locked"));
   if (shut) { planet.classList.add("locked"); planet.setAttribute("aria-disabled", "true"); planet.append(icon("lock")); }
   if (isle.all && !shut) name.append(make("p", { className: "total" }, icon("star"), `${isle.got}/${isle.all}`));
-  return { ...isle, name, planet, shut, needs: all[i - 1]?.title };
+  return { ...isle, name, planet, shut, needs: isle.needs ?? all[i - 1]?.title };
 });
 const sections = isles.map((i) => make("section", {}, i.planet, i.name, ...i.stones));
 document.getElementById("islands").append(...sections);
@@ -112,6 +121,11 @@ let grab = null, pinched = false;
   else if (!isPinching && grab) { const to = scene.slide.drop(grab.by); grab = null; turn(to); }
   pinched = isPinching;
 })();
+// Vuốt ngón tay trên màn hình cảm ứng thì cũng sang trang như vậy.
+let swiped = null;
+addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" && e.isPrimary && open < 0 && !trip && !e.target.closest("button, .sign, [role=dialog], .camera-gate")) swiped = { x: e.clientX, by: 0 }; });
+addEventListener("pointermove", (e) => { if (swiped && e.isPrimary) scene.slide.hold((swiped.by = (swiped.x - e.clientX) / innerWidth * 1.3)); });
+for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { if (!swiped || !e.isPrimary) return; const to = scene.slide.drop(swiped.by); swiped = null; turn(to); });
 
 /* ---------- hai lớp của bản đồ ---------- */
 function show(i, how) {
@@ -169,6 +183,7 @@ async function fly({ from, to }) {
   const { x, y, off = 0 } = scene.globes[to];
   await swap(...(open < 0 ? [(x + off) * scene.k, y * scene.k] : [innerWidth / 2, innerHeight / 2]), arrive);
 }
+secret();
 startMusic("home");
 fx.followHands(HandCursor.hands);
 document.getElementById("btn-book").addEventListener("click", () => openBook());
@@ -181,7 +196,7 @@ shortcuts([
   { keys: ["m"], label: "sound", run: () => { mute(!muted()); repaintSettings(); } },
   { keys: ["l"], label: "language", run: () => { otherLanguage(); repaintSettings(); } },
   { keys: ["c"], label: "settings", run: toggleSettings },
-  { keys: ["Escape"], label: "keys.home", run: () => { if (trip) return trip.skip(); return closeSettings() || closeBook() || (open >= 0 ? back() : leave("index.html")); } },
+  { keys: ["Escape"], label: "keys.home", run: () => { if (trip) return trip.skip(); return closeSettings() || closeBook() || skip() || (open >= 0 ? back() : leave("index.html")); } },
 ]);
 window.addEventListener("pagehide", () => { scene.stop(); HandCursor.stop(); });
 window.addEventListener("pageshow", (e) => e.persisted && location.reload());
@@ -189,4 +204,6 @@ window.addEventListener("pageshow", (e) => e.persisted && location.reload());
 await requireCamera({ auto: true });
 document.body.classList.add("ready");
 if (flight) await fly(flight);
-if (hasNewPage()) openBook(); // lần đầu tới bản đồ: đọc trang mở đầu
+if (flight && CHAPTERS[flight.to]?.part) { const part = PARTS[CHAPTERS[flight.to].part - 1]; if (CHAPTERS[flight.from].part !== CHAPTERS[flight.to].part) await partCard(part); } // vừa sang phần mới: Tí Tách kéo tấm biển tên ngang trời
+if (hasNewPage() && !(flight && isles[flight.to].got)) openBook(); // lần đầu tới bản đồ: đọc trang mở đầu. Bay tới hành tinh đã chơi rồi thì thôi
+if (here === "1-1" && page === 0) coach("map", { landed: () => open >= 0 }); // chưa chơi màn nào: tay ảo chỉ cách vào hành tinh

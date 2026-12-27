@@ -4,7 +4,9 @@
 import { hash } from "./px.js";
 import { skyCanvas } from "./sky.js";
 import { FRAMES, cloud, decor, planet } from "./sprites.js";
+import { Comet } from "./comet.js";
 import { follow } from "../motion.js";
+import { pixelRatio } from "../stageSize.js";
 
 const green = ["#b9ec7f", "#86cf55", "#5aab41"];
 // sky: từ trên xuống. grass, soil: [sáng, chính, tối].
@@ -17,6 +19,8 @@ export const THEMES = {
   bell: { sky: ["#3b3a8f", "#6c62c4", "#c58fd6", "#ffc3b0", "#fff0c9"], grass: ["#f1e4cf", "#d6c0a6", "#a98f7c"], soil: ["#c2705f", "#a0524a", "#753a3a"], leaf: ["#ffe08a", "#f7bd4d", "#dc9334"], big: ["belltower", "clockhouse", "bellpost", "tree"], small: ["alarm", "bellpost", "bush", "alarm"] },
   ring: { sky: ["#0e1c4a", "#1d3f86", "#2f78bf", "#6cc3e0", "#d3f5f0"], grass: ["#ffd9a8", "#f2ab6c", "#cc7d49"], soil: ["#8d6fd1", "#6b50ad", "#4a3683"], leaf: ["#8be8e0", "#4fc6d6", "#2e93ad"], big: ["orrery", "hooptree", "gear", "hooptree"], small: ["ringrock", "gear", "bush", "rock"] },
   garden: { sky: ["#2c6e5a", "#5fae6d", "#b5dc7c", "#f3f0a2", "#fffbe0"], grass: ["#e2f58f", "#b4dc55", "#82b03a"], soil: ["#a56a48", "#834d37", "#5c3429"], leaf: ["#ffe27a", "#ffb93f", "#e08a2a"], big: ["greenhouse", "sunstar", "scarecrow", "sunstar"], small: ["pumpkin", "wateringcan", "sunstar", "bush"] },
+  cloud: { sky: ["#5a5fc4", "#9a8ae6", "#e3b0e8", "#ffd0cf", "#fff1dc"], grass: ["#ffffff", "#e8edff", "#c6d0f7"], soil: ["#c9b8f0", "#a392d8", "#7a6bb5"], leaf: ["#ffd3e2", "#ff9dc0", "#dd6f9a"], big: ["skydock", "balloon", "cloudtree", "windsock"], small: ["pinwheel", "cloudtree", "windsock", "pinwheel"] },
+  beacon: { sky: ["#142a63", "#24588f", "#3f97ae", "#ffb98a", "#ffe6bd"], grass: ["#a5e6c6", "#62c2a0", "#3c9482"], soil: ["#9ba7cc", "#717da9", "#4c5683"], leaf: ["#8ff0c4", "#3fb99a", "#26837a"], big: ["lighthouse", "sailboat", "palm", "buoy"], small: ["shell", "buoy", "anchor", "shell"] },
   mystery: { sky: ["#6d3a9c", "#b653ac", "#ee86bd", "#fbb9cf", "#ffe9e4"], grass: ["#ffc9dd", "#f79abf", "#d66f9c"], soil: ["#b98bdc", "#9468c0", "#6d4899"], leaf: ["#d9b2ff", "#a878e0", "#7a50b0"], big: ["mushroom", "tree", "crystal", "lantern"], small: ["egg", "glowshrooms", "meteor", "rock"] },
   space: { sky: ["#2b2f8f", "#4156c4", "#6f8cec", "#a9c6fb", "#e6eefc"], grass: green, soil: ["#d29a5e", "#b3763f", "#86502f"] },
 };
@@ -28,13 +32,14 @@ export const PLANETS = {
 
 export class PixelScene {
   // planets: [tên trong PLANETS, ngang, dọc, bán kính theo chiều cao, độ trôi].
-  constructor({ theme, planets = [], clouds, getHandState }) {
+  constructor({ theme, planets = [], clouds, getHandState, comet = true }) {
     Object.assign(this, { theme, planets, clouds, getHandState: getHandState ?? (() => null) });
     this.calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.time = 0;
     this.clouds ??= 4;
     this.drift = { x: 0, y: 0 };
     this.bits = [];
+    this.comet = comet ? new Comet() : null; // màn hình chờ không có sao chổi
     this.pan = 0; // bản đồ đang xem trang trời thứ mấy, sao và hành tinh ở xa trôi theo rất ít
     this._resize = this._resize.bind(this);
     this._tick = this._tick.bind(this);
@@ -54,8 +59,8 @@ export class PixelScene {
 
   // unit: một ô pixel của tranh to bằng bao nhiêu điểm ảnh thật, luôn là số nguyên. k: bằng bao nhiêu px CSS.
   _resize() {
-    const dpr = devicePixelRatio || 1, { view, g } = this;
-    this.unit = Math.max(2, Math.round((innerHeight * dpr) / 256));
+    const dpr = pixelRatio(), { view, g } = this;
+    this.unit = Math.max(2, Math.round((Math.min(innerHeight, innerWidth * 0.75) * dpr) / 256)); // cửa sổ cao và hẹp thì tính theo bề ngang
     this.k = this.unit / dpr;
     this.W = Math.ceil(innerWidth / this.k);
     this.H = Math.ceil(innerHeight / this.k);
@@ -103,26 +108,11 @@ export class PixelScene {
       const [colors, ring, holes] = PLANETS[name], img = planet(Math.round(r * H), colors, ring, holes), [x, y] = this.shift(z);
       g.drawImage(img, Math.round((px - this.pan * 0.42) * W - img.width / 2) + x, Math.round(py * H - img.height / 2) + y + (this.calm ? 0 : this.snap(Math.sin(t * 0.7 + px * 9) * 1.6)));
     }
-    this._comet();
+    if (this.comet && !this.calm) this.comet.draw(this, this.dt ?? 0);
     for (let i = 0; i < this.clouds; i++) {
       const w = 34 + 14 * i, img = cloud(w, i), [x, y] = this.shift(0.3 + 0.12 * i), span = W + 2 * w;
       g.drawImage(img, this.snap(((hash(i, 7) * span + (this.calm ? 0 : t * (1.4 + i * 0.8))) % span) - w) + x, Math.round(H * (0.2 + 0.16 * ((i * 2) % 4))) + y);
     }
-  }
-
-  // Sao chổi Tí Tách bay ngang trời, cứ 13 giây một lần.
-  _comet() {
-    const { g, W, H } = this, turn = Math.floor(this.time / 13), p = ((this.time % 13) - 5) / 2.2;
-    if (this.calm || p < 0 || p > 1) return;
-    const x = W * (1.1 - 1.3 * p), y = H * (0.06 + 0.12 * hash(turn, 3)) + p * p * H * 0.2;
-    for (let i = 26; i > 0; i--) {
-      if (i > 12 && i % 2) continue;
-      const n = i < 7 ? 3 : i < 16 ? 2 : 1;
-      g.fillStyle = i < 7 ? "#ffffff" : i < 16 ? "#fff0a0" : "#8fc0ff";
-      g.fillRect(this.snap(x + i * 2.4), this.snap(y - i * 0.75 + Math.sin(i + this.time * 9) * 0.7), n, n);
-    }
-    const head = decor("star", 0.45);
-    g.drawImage(head, this.snap(x - head.width / 2), this.snap(y - head.height / 2));
   }
 
   // Đặt hình đứng: (x, y) là điểm giữa chân.
@@ -164,7 +154,7 @@ export class PixelScene {
     if (now - this._last < 10) return; // màn hình trên 100 Hz thì vẽ cách nhịp, nhường GPU cho bộ nhận tay
     const dt = Math.max(0, Math.min(0.05, (now - this._last) / 1000)), hand = this.getHandState(), seen = !!hand?.isHandDetected && !this.calm, k = follow(3, dt);
     this._last = now;
-    this.time += dt;
+    this.time += this.dt = dt;
     this.seen = seen;
     this.drift.x += ((seen ? hand.cursorX / innerWidth - 0.5 : 0) - this.drift.x) * k;
     this.drift.y += ((seen ? hand.cursorY / innerHeight - 0.5 : 0) - this.drift.y) * k;

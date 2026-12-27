@@ -1,5 +1,5 @@
-// Tranh truyện (assets/pixel/story/00..32.png), tranh của bốn hành tinh mới nằm ở story2.mjs. Rồng lấy từ các tấm hình của dragon-bake.mjs; sticker làm riêng ở sticker-bake.mjs.
-// node tools/art/pixel/story.mjs [--sheet]   --sheet: ghi thêm bảng xem nhanh vào .e2e-shots
+// Tranh truyện (assets/pixel/story/00..41.png), tranh của bốn hành tinh mới nằm ở story2.mjs, của Phần 2 ở story3.mjs. Rồng lấy từ các tấm hình của dragon-bake.mjs; sticker làm riêng ở sticker-bake.mjs.
+// node tools/art/pixel/story.mjs [số trang...] [--sheet]   không ghi số thì vẽ hết; --sheet: ghi thêm bảng xem nhanh vào .e2e-shots
 import { fileURLToPath } from "node:url";
 import { C, INK, Px, hash, mix } from "../../../js/pixel/px.js";
 import { shadeAt, shades } from "../../../js/pixel/sky.js";
@@ -8,6 +8,7 @@ import { DECOR, starPoints, swirl } from "../../../js/pixel/decorArt.js";
 import { nearest, place, sheetName } from "../../../js/pixel/dragonSheet.js";
 import { asker, babySnail, chirp, granny, pip, puffy, sprout, starling, tica, uncle } from "./cast.mjs";
 import { readSheet, savePng } from "./png.mjs";
+import { LIGHTHOUSE } from "./story3.mjs"; // Phần 2
 import { GARDEN, WORLDS } from "./story2.mjs"; // story2 mượn lại bộ dụng cụ dưới đây, chỉ dùng khi vẽ nên hai file gọi vòng nhau được
 
 export const W = 208, H = 112, NIGHT = "#2a1a5a", LIGHT = "#fff8e2", { meadow, hill, forest, night, season, bell, ring, garden, mystery } = THEMES;
@@ -437,11 +438,13 @@ const PAGES = [
     put(p, uncle(0.8, "happy", true), 186, 110, 20); put(p, babySnail(0.75, "happy", true), 193, 84);
     return p;
   },
+  // 33 tới 41: Phần 2, ngọn đèn cuối trời
+  ...LIGHTHOUSE,
 ];
 
 /* ================= ghi file ================= */
-const root = fileURLToPath(new URL("../../../", import.meta.url)), pages = PAGES.map((f) => f());
-pages.forEach((p, i) => savePng(p, `${root}assets/pixel/story/${String(i).padStart(2, "0")}.png`));
+const root = fileURLToPath(new URL("../../../", import.meta.url)), picked = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number), list = picked.length ? picked : PAGES.map((_, i) => i), pages = list.map((i) => PAGES[i]());
+pages.forEach((p, i) => savePng(p, `${root}assets/pixel/story/${String(list[i]).padStart(2, "0")}.png`));
 if (process.argv.includes("--sheet")) {
   const cols = 3, sheet = new Px(cols * (W + 4), Math.ceil(pages.length / cols) * (H + 4));
   pages.forEach((p, i) => sheet.draw(p, (i % cols) * (W + 4), Math.floor(i / cols) * (H + 4)));

@@ -14,13 +14,13 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/ages-7–10-ec5a34?style=flat-square" alt="Ages 7 to 10">
-  <img src="https://img.shields.io/badge/planets-9-6a4cc0?style=flat-square" alt="9 planets">
-  <img src="https://img.shields.io/badge/levels-32-3f7fe0?style=flat-square" alt="32 levels">
+  <img src="https://img.shields.io/badge/planets-11-6a4cc0?style=flat-square" alt="11 planets">
+  <img src="https://img.shields.io/badge/levels-40-3f7fe0?style=flat-square" alt="40 levels">
   <img src="https://img.shields.io/badge/build_step-none-52bd8a?style=flat-square" alt="No build step">
   <img src="https://img.shields.io/badge/Tiếng_Việt-English-fac83f?style=flat-square" alt="Vietnamese and English">
 </p>
 
-SmartNodes is a browser game that teaches programming to children aged 7 to 10. There is no mouse and no typing: the child's hands are the controller. Nine planets take them from "one step after another" to functions and variables, wrapped in a story about a small dragon a long way from home.
+SmartNodes is a browser game that teaches programming to children aged 7 to 10. No typing: the child's hands are the controller. Eleven planets take them from "one step after another" to functions, variables and two programs running at once, wrapped in a story about a small dragon a long way from home.
 
 <table>
 <tr>
@@ -38,13 +38,13 @@ SmartNodes is a browser game that teaches programming to children aged 7 to 10. 
 - **Hands, not a mouse.** The webcam sees one or two hands. Point to move, pinch to pick up, open your fingers to drop.
 - **Think first, then run.** On the first run the dragon asks which tile it will stop on. Guessing before watching is where the learning happens.
 - **Bugs are part of the game.** The last level of every planet starts with a broken program to fix.
-- **One idea at a time.** Each level goes learn, practise, challenge. A new block always arrives with a small moving demo.
-- **A reason to come back.** A 33-page story opens page by page, and three stars earn one of 32 stickers.
+- **One idea at a time.** Each level goes learn, practise, challenge. A new block always arrives with a small moving demo, and then a guiding hand acts it out on the real screen. "Show me how" brings the hand back at any time.
+- **A reason to come back.** A 42-page story in two parts opens page by page, and three stars earn one of 40 stickers. Until then each one is only a dark shape.
 - **A world of its own.** Every planet has its own landscape, landmark and music, all in pixel art.
 
-<p align="center"><img src="assets/pixel/stickers.png" width="512" alt="The 32 stickers to collect"></p>
+<p align="center"><img src="assets/pixel/stickers.png" width="512" alt="The 40 stickers to collect"></p>
 
-## Nine planets, nine ideas
+## Eleven planets, eleven ideas
 
 <table>
 <tr>
@@ -60,15 +60,21 @@ SmartNodes is a browser game that teaches programming to children aged 7 to 10. 
 <tr>
 <td align="center" width="33%"><img src="docs/planets/night.png" width="108" alt=""><br><b>Crystal Planet</b><br>Functions<br><sub>Give a trick a name and reuse it</sub></td>
 <td align="center" width="33%"><img src="docs/planets/garden.png" width="108" alt=""><br><b>Star Garden Planet</b><br>Variables<br><sub>A bag that remembers a number</sub></td>
-<td align="center" width="33%"><img src="docs/planets/mystery.png" width="108" alt=""><br><b>Mystery Planet</b><br>Everything<br><sub>A new random map every time</sub></td>
+<td align="center" width="33%"><img src="docs/planets/cloud.png" width="108" alt=""><br><b>Cloud Planet</b><br>Waiting<br><sub>Step at just the right moment</sub></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="docs/planets/beacon.png" width="108" alt=""><br><b>Lighthouse Planet</b><br>Teamwork<br><sub>Two programs run together and send messages</sub></td>
+<td align="center" width="33%"><img src="docs/planets/mystery.png" width="108" alt=""><br><b>Mystery Planet</b><br>Everything<br><sub>Easy, medium or hard, and new every time</sub></td>
 </tr>
 </table>
 
-Planets open in order. The first eight have four levels each, and every level has three steps. The Mystery Planet never runs out.
+Planets open in order. The first ten have four levels each, and every level has three steps. The Mystery Planet opens after Part 1. It builds each puzzle on the spot from 23 kinds, always solvable, and only uses blocks the child has already met.
 
 ## How to play
 
-You need a computer with a webcam, Chrome or Edge, and an internet connection.
+You need a computer, tablet or phone with a front camera, an up-to-date browser and an internet connection. Chrome or Edge on a computer works best.
+
+On a tablet or phone the game scales itself to fit. Stand the device up so the camera sees the child's hands, or touch and drag the blocks with a finger. Phones and tablets are played sideways. The camera is needed on every device.
 
 | | Do this | What happens |
 |---|---|---|
@@ -143,7 +149,9 @@ Plain HTML, CSS and JavaScript modules, with no framework. Sprites, icons and so
 | Path | What it does |
 |---|---|
 | `js/programEngine.js` | Game rules, and the solver that proves levels work |
-| `js/missions.js` | All levels, drawn as text maps, and the random level maker |
+| `js/missions.js` | All levels, drawn as text maps |
+| `js/mystery.js` | The puzzle maker for the Mystery Planet: picks a program first, then carves a map that needs it |
+| `js/coach.js` | The guiding hand that shows a new move on the real screen |
 | `js/program.js`, `js/progress.js` | The program being built; saved stars and right guesses |
 | `js/codeApp.js`, `js/blockSystem.js` | The level page, and building programs by hand |
 | `js/mapApp.js`, `js/main.js` | The map page and the home page |

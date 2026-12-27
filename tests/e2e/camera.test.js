@@ -35,6 +35,11 @@ test("đổi sang tiếng Anh trong Cài đặt, sang trang khác vẫn nhớ, r
   assert.deepEqual(await words(), ["en", "Start playing"]);
   await page.goto("code.html");
   await page.until(`!${gate} && document.querySelector(".hang")?.textContent === "Forward"`, "khối lệnh bằng tiếng Anh");
+  await page.until("document.querySelector('#guide.show')", "màn đầu giới thiệu khối");
+  assert.doesNotMatch(await page.evaluate("document.getElementById('guide').innerText"), /[ăâđêôơưạảấầậắặẹệịọộợụựỹ]/i);
+  await page.pinchOn("#guide .close");
+  await page.until("document.querySelector('#coach.show')", "tay ảo tự ra");
+  await page.pinchOn(".coach-skip");
   // Không còn chữ tiếng Việt nào trên màn chơi.
   assert.doesNotMatch(await page.evaluate("document.querySelector('.game').innerText"), /[ăâđêôơưạảấầậắặẹệịọộợụựỹ]/i);
   assert.equal(await page.evaluate("document.querySelectorAll('.game .lang-switch').length"), 0);

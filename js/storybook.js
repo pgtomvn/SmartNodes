@@ -4,7 +4,7 @@ import { icon, setLabel } from "./icons.js";
 import { setAria, setText, t } from "./i18n.js";
 import { CHAPTERS, LEVELS } from "./missions.js";
 import { currentLevel, isOpen, loadGuesses, loadStars } from "./progress.js";
-import { PAGES, STICKERS, BOOK_TITLE, pagesOpen, stickerAt } from "./story.js";
+import { PAGES, PARTS, STICKERS, BOOK_TITLE, pagesOpen, stickerAt } from "./story.js";
 import { leave } from "./iris.js";
 import { sfx } from "./sfx.js";
 import { fx } from "./fx.js";
@@ -54,11 +54,11 @@ function build() {
   // Tranh luôn phóng to theo số nguyên để từng ô pixel vẫn vuông.
   const fit = () => {
     // Màn hình rộng thì mở đôi như sách thật: tranh bên trái, chữ bên phải. Hẹp thì chữ nằm dưới tranh.
-    const spread = innerWidth >= 1160, k = Math.max(2, Math.min(5, ...(spread ? [Math.floor((innerWidth * 0.94 - 520) / 208), Math.floor((innerHeight - 250) / 112)] : [Math.floor((innerWidth - 150) / 208), Math.floor((innerHeight - 410) / 112)])));
+    const low = innerHeight <= 600, spread = innerWidth >= 1160 || low, k = Math.max(2, Math.min(5, ...(spread ? [Math.floor((innerWidth * 0.94 - 520) / 208), Math.floor((innerHeight - 250) / 112)] : [Math.floor((innerWidth - 150) / 208), Math.floor((innerHeight - 410) / 112)])));
     root.classList.toggle("spread", spread);
     root.style.setProperty("--pw", `${208 * k}px`);
     root.style.setProperty("--ph", `${112 * k}px`);
-    root.style.setProperty("--cell", `${64 * Math.max(2, Math.min(3, Math.floor((innerWidth * 0.94 - 100) / 512)))}px`); // sticker 64 x 64, cũng phóng theo số nguyên
+    root.style.setProperty("--cell", `${low ? 96 : 64 * Math.max(2, Math.min(3, Math.floor((innerWidth * 0.94 - 100) / 512)))}px`); // sticker 64 x 64, cũng phóng theo số nguyên
   };
   addEventListener("resize", fit);
 
@@ -67,7 +67,8 @@ function build() {
     art.src = `assets/pixel/story/${String(at).padStart(2, "0")}.png`;
     setText(title, PAGES[at].title);
     setText(text, PAGES[at].text);
-    count.textContent = `${at + 1} / ${PAGES.length}`;
+    const part = PARTS.findLast((p) => at >= p.from);
+    setText(count, { vi: `${part.name.vi} · ${at + 1} / ${PAGES.length}`, en: `${part.name.en} · ${at + 1} / ${PAGES.length}` });
     back.style.visibility = at ? "" : "hidden";
     const last = at === open - 1;
     setText(next.lastElementChild, !last ? "book.next" : then ? "book.go" : at === PAGES.length - 1 ? "book.end" : "book.done");
@@ -87,10 +88,10 @@ function build() {
 
   function flip(to) {
     leaf = to;
-    leaves.textContent = `${leaf + 1} / ${CHAPTERS.length / LEAF}`;
+    leaves.textContent = `${leaf + 1} / ${Math.ceil(CHAPTERS.length / LEAF)}`;
     before.style.visibility = leaf ? "" : "hidden";
     after.style.visibility = (leaf + 1) * LEAF < CHAPTERS.length ? "" : "hidden";
-    for (const { key, cell } of cells) cell.hidden = Math.floor((key[0] - 1) / LEAF) !== leaf;
+    for (const { key, cell } of cells) cell.hidden = Math.floor((key.split("-")[0] - 1) / LEAF) !== leaf;
     if (tab === "notes") write(loadStars());
   }
   before.addEventListener("click", () => { sfx("page"); flip(leaf - 1); });
@@ -102,7 +103,7 @@ function build() {
     root.classList.toggle("on-album", name === "stickers");
     root.classList.toggle("on-notes", name === "notes");
     tabs.forEach((b, i) => b.setAttribute("aria-pressed", String(["story", "stickers", "notes"][i] === name)));
-    flip(Math.floor((currentLevel(stars)[0] - 1) / LEAF)); // mở đúng tờ có hành tinh đang chơi
+    flip(Math.floor((currentLevel(stars).split("-")[0] - 1) / LEAF)); // mở đúng tờ có hành tinh đang chơi
     if (name !== "stickers") return;
     let got = 0;
     for (const { key, name: label, label: el, cell } of cells) {

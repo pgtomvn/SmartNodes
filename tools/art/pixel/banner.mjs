@@ -43,8 +43,8 @@ const layers = async (W, H) => {
   };
 };
 
-// Chín hành tinh, mỗi hành tinh có công trình của nó đứng trên đỉnh.
-const TOPS = { meadow: ["launchpad", 0.62], hill: ["snailstation", 0.6], forest: ["mushhouse", 0.6], season: ["twotree", 0.62], bell: ["belltower", 0.6], ring: ["orrery", 0.62], night: ["observatory", 0.6], garden: ["greenhouse", 0.62], mystery: ["star", 0.8] };
+// Mười một hành tinh, mỗi hành tinh có công trình của nó đứng trên đỉnh.
+const TOPS = { meadow: ["launchpad", 0.62], hill: ["snailstation", 0.6], forest: ["mushhouse", 0.6], season: ["twotree", 0.62], bell: ["belltower", 0.6], ring: ["orrery", 0.62], night: ["observatory", 0.6], garden: ["greenhouse", 0.62], cloud: ["skydock", 0.6], beacon: ["lighthouse", 0.6], mystery: ["star", 0.8] };
 const planets = async (tops) => {
   const at = (p) => import(new URL(p, document.baseURI)), { Globe, SURFACES } = await at("js/pixel/globe.js"), { decor } = await at("js/pixel/sprites.js");
   return Object.entries(tops).map(([id, [name, s]]) => {

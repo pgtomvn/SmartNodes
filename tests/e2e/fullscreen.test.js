@@ -39,6 +39,8 @@ test("sang bản đồ, tới hành tinh, vào màn chơi rồi quay ra: vẫn t
   await pinch('.stone[data-level="1-1"]');
   await inside(`${ready} && w.location.search === "?level=1-1"`, "vào màn 1-1");
   assert.equal(await full(), true);
+  await pinch("#guide .close"); // màn đầu luôn giới thiệu khối, rồi tay ảo ra
+  await pinch(".coach-skip");
   await pinch(".game a.sign");
   await inside(`${ready} && w.location.pathname.endsWith("/map.html")`, "về bản đồ");
   assert.equal(await full(), true);

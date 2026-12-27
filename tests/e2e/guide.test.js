@@ -23,14 +23,27 @@ test("vào màn có khối mới thì bảng tự mở ở đúng khối đó, k
   assert.equal(await page.evaluate(open), false);
 });
 
-test("vào lại thì không tự mở nữa, nút chấm than vẫn mở lại được", async () => {
+const teaches = () => page.evaluate("document.querySelector('#guide .show-me').getClientRects().length > 0");
+
+test("Hành tinh Hai Mùa: máy đã biết khối rồi thì vào màn vẫn giới thiệu, có nút Chỉ mình cách làm", async () => {
+  await know([...Object.keys(GUIDES), "?"]);
+  await openLevel("4-1", 1);
+  await page.until(open, "bảng tự mở");
+  assert.equal(await heading(), await page.evaluate(`(async () => (await import("/js/missions.js")).BLOCKS.IF_SNOW.label.vi)()`));
+  assert.equal(await teaches(), true);
+  await page.pinchOn("#guide .tab:nth-child(1)");
+  assert.equal(await heading(), "Tiến");
+  assert.equal(await teaches(), false, "khối cũ thì không có nút Chỉ mình cách làm");
+  await page.pinchOn("#guide .close");
+});
+
+test("bước sau thì không tự mở nữa, nút chấm than mở lại đúng khối mới của màn", async () => {
   await openLevel("3-1");
   assert.equal(await page.evaluate(open), false);
   await page.pinchOn("#btn-guide");
   assert.equal(await page.evaluate(open), true);
-  assert.equal(await page.evaluate("document.querySelector('.badge').getClientRects().length"), 0);
-  await page.pinchOn("#guide .tab:nth-child(2)");
   assert.equal(await heading(), "Ốc Tìm Sao");
+  assert.equal(await teaches(), true);
   const bad = await page.evaluate("[...document.querySelectorAll('#guide .tab, #guide .close, #guide .cta')].filter((e) => { const r = e.getBoundingClientRect(); return r.width < 55 || r.height < 55 || r.top < 0 || r.bottom > innerHeight; }).length");
   assert.equal(bad, 0);
   await page.pinchOn("#guide .close");
@@ -59,6 +72,7 @@ test("màn không có khối mới thì không hiện nút chấm than, phím I 
   assert.equal(await page.evaluate("document.getElementById('btn-guide').getClientRects().length"), 0);
   await press("i");
   assert.equal(await page.evaluate(open), true);
+  assert.equal(await teaches(), false);
   await press("i");
   assert.equal(await page.evaluate(open), false);
 });

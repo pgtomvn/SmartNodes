@@ -349,10 +349,13 @@ kbd { min-width: 42px; padding: 5px 10px 8px; text-align: center; font: 700 20px
 .leaf { min-width: 3em; text-align: center; }
 .on-album .paper { width: min(calc(var(--cell) * 8 + 100px), 94vw); padding-block: 14px 10px; }
 .sticker { display: grid; justify-items: center; align-content: start; gap: 0; min-height: 84px; font-size: 17px; font-weight: 700; line-height: 1.1; cursor: pointer; animation: rise .5s var(--spring) backwards; animation-delay: calc(var(--i) * 25ms); }
-.sticker i, .sticker-art { display: block; width: var(--cell, 80px); height: var(--cell, 80px); background: url(../assets/pixel/stickers.png) 0 0 / 800% 400% no-repeat; image-rendering: pixelated; transition: transform .4s var(--spring); }
-.sticker:not(.got) i { filter: grayscale(1) contrast(.7) opacity(.38); }
+.sticker i, .sticker-art { display: block; width: var(--cell, 80px); height: var(--cell, 80px); background: url(../assets/pixel/stickers.png) 0 0 / 800% 500% no-repeat; image-rendering: pixelated; transition: transform .4s var(--spring); }
+/* Chưa có thì chỉ thấy bóng đen và dấu hỏi, hình thật giữ bí mật tới khi đủ ba sao. */
+.sticker:not(.got) i { filter: brightness(0) opacity(.62); }
+.sticker { position: relative; }
+.sticker:not(.got)::after { content: "?"; position: absolute; left: 0; right: 0; top: 0; height: var(--cell, 80px); display: grid; place-items: center; font: 800 calc(var(--cell, 80px) * .42)/1 var(--title); color: #fbe7b8; pointer-events: none; }
 .sticker:not(.got) span { opacity: .75; font-weight: 600; }
-.sticker.closed { opacity: .6; }
+.sticker.closed { opacity: .72; }
 .sticker:is(:hover, .vhover) i { transform: translateY(-5px) rotate(-6deg) scale(1.12); }
 
 /* ---------- bảng giải thích khối ---------- */

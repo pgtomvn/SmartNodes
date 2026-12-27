@@ -34,7 +34,8 @@ const PUPPET = readFileSync(new URL("../hands.js", import.meta.url), "utf8").rep
     ? Promise.reject(new DOMException("denied", "NotAllowedError")) : realGetUserMedia(c);`;
 
 // full: để game tự vào toàn màn hình như thật. Các bài khác tắt đi, vì khi đó mọi trang mở trong một khung.
-export async function open(name, { puppet = true, full = false, consent = true } = {}) {
+// device: { width, height, dpr } giả làm điện thoại hay máy tính bảng, có màn hình cảm ứng.
+export async function open(name, { puppet = true, full = false, consent = true, device = null } = {}) {
   if (!CHROME) throw new Error("Không tìm thấy Chrome. Đặt biến CHROME_BIN trỏ tới file chạy.");
   const server = await serve(0);
   const base = `http://localhost:${server.address().port}/`;
@@ -61,8 +62,9 @@ export async function open(name, { puppet = true, full = false, consent = true }
   };
   const send = (method, params = {}) => new Promise((ok, fail) => { pending.set(++id, { ok, fail }); ws.send(JSON.stringify({ id, method, params })); });
   await Promise.all(["Page.enable", "Runtime.enable", "Network.enable"].map((m) => send(m)));
-  const resize = (width, height) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
-  await resize(1366, 768);
+  const resize = (width, height) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: device?.dpr ?? 1, mobile: !!device });
+  await resize(device?.width ?? 1366, device?.height ?? 768);
+  if (device) await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
   if (full) { await send("Emulation.clearDeviceMetricsOverride"); await send("Page.bringToFront"); } // trang phải ở phía trước thì trình duyệt mới cho toàn màn hình
   else await send("Page.addScriptToEvaluateOnNewDocument", { source: 'try { localStorage.smartnodes_full ??= "0"; } catch { /* trang trống */ }' });
   // Mặc định là đã đồng ý với chính sách. tests/e2e/policy.test.js thì bắt đầu như người mới tới.
@@ -81,7 +83,8 @@ export async function open(name, { puppet = true, full = false, consent = true }
     for (const end = Date.now() + ms; Date.now() < end; await sleep(60)) if (await evaluate(expression).catch(() => false)) return;
     await shot("timeout").catch(() => {}); // chụp lại lúc kẹt để còn biết vì sao
     const seen = await evaluate("[location.search, document.body.className, document.body.dataset.step, document.getElementById('mission-text')?.textContent, document.querySelector('#btn-run.running') ? 'đang chạy' : '', window.__ran?.length, JSON.stringify(window.__hand), window.__clicks?.slice(-4).join()].join(' | ')").catch((e) => e.message);
-    throw new Error(`Chờ quá lâu: ${what}. Trang: ${seen}. Lỗi trên trang: ${errors.join(" | ") || "không có"}`);
+    const eyes = await evaluate(`(async () => { const { HandCursor: H } = await import("/js/handCursor.js"), v = document.getElementById("video-feed"); return JSON.stringify({ started: H.state.started, hands: H.hands.map((h) => [h.seen, h.isPinching, Math.round(h.x), Math.round(h.y), Math.round(performance.now() - h.last)]), video: v && [v.paused, v.readyState, v.currentTime, v.srcObject?.active] }); })()`).catch(() => "không đọc được");
+    throw new Error(`Chờ quá lâu: ${what}. Trang: ${seen}. Camera: ${eyes}. Lỗi trên trang: ${errors.join(" | ") || "không có"}`);
   };
   const goto = async (path) => { await send("Page.navigate", { url: base + path }); await until(`document.readyState === "complete" && location.href === ${JSON.stringify(base + path)}`, `mở ${path}`); };
   const center = (sel) => evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) throw new Error("Không có " + ${JSON.stringify(sel)});
@@ -89,8 +92,12 @@ export async function open(name, { puppet = true, full = false, consent = true }
 
   const hand = async ({ x, y }, pinch, second = false) => {
     await evaluate(`window.${second ? "__hand2" : "__hand"} = { x: ${x}, y: ${y}, pinch: ${pinch} }`);
-    await until(`(async () => (await import("/js/handCursor.js")).HandCursor.hands.some((h) => h.seen && h.isPinching === ${pinch} && Math.hypot(h.x - ${x}, h.y - ${y}) < 5))()`, "con trỏ tay tới nơi", 6000);
-    await sleep(50); // cho vòng lặp kéo thả đọc trạng thái mới
+    const there = () => until(`(async () => (await import("/js/handCursor.js")).HandCursor.hands.some((h) => h.seen && h.isPinching === ${pinch} && Math.hypot(h.x - ${x}, h.y - ${y}) < 5))()`, "con trỏ tay tới nơi", 6000);
+    await there();
+    await sleep(50);
+    // Khối chỉ dời chỗ ở khung hình kế tiếp. Máy nặng thì khung ấy tới trễ, nên phải đợi vẽ xong mới đo chỗ bấm sau.
+    await evaluate("new Promise((r) => { setTimeout(r, 3000); requestAnimationFrame(() => requestAnimationFrame(() => r())); })").catch(() => {}); // cú chụm vừa rồi có thể đã sang trang khác
+    if (!pinch) await there().catch(() => {}); // máy nặng: con trỏ có khi chỉ vừa lướt ngang qua đích, chưa dừng hẳn
   };
   const noHand = () => evaluate("window.__hand = window.__hand2 = null");
   const pinchOn = async (sel) => { const p = await center(sel); await hand(p, false); await hand(p, true); await hand(p, false).catch(() => {}); };
@@ -98,5 +105,5 @@ export async function open(name, { puppet = true, full = false, consent = true }
   const mouse = async (sel) => { const { x, y } = await center(sel); for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); };
   const shot = async (file) => { mkdirSync(SHOTS, { recursive: true }); writeFileSync(join(SHOTS, `${file}.png`), Buffer.from((await send("Page.captureScreenshot")).data, "base64")); };
   const close = async () => { await Promise.race([send("Browser.close").catch(() => {}), sleep(1500)]); chrome.kill(); server.closeAllConnections(); server.close(); };
-  return { send, evaluate, until, goto, hand, noHand, pinchOn, drag, mouse, shot, resize, center, close, errors, requests };
+  return { base, send, evaluate, until, goto, hand, noHand, pinchOn, drag, mouse, shot, resize, center, close, errors, requests };
 }

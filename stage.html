@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SmartNodes</title>
+  <link rel="icon" href="assets/ui/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/pixel.css">
+</head>
+<!-- Trang vỏ cho điện thoại và máy tính bảng (js/fit.js đưa tới đây). Máy tính mở thẳng index.html, không qua trang này. -->
+<body class="stage">
+  <iframe id="stage" allow="camera; microphone; autoplay; fullscreen; screen-wake-lock" title="SmartNodes"></iframe>
+  <div id="turn" role="status">
+    <div class="turn-phone"><i></i></div>
+    <h2 data-i18n="turn.title"></h2>
+    <p data-i18n="turn.help"></p>
+  </div>
+  <script type="module" src="js/stage.js"></script>
+</body>
+</html>

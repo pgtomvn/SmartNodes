@@ -1,7 +1,7 @@
 // js/pixel/mapScene.js
 // Bản đồ pixel có hai lớp. Nhìn xa: các hành tinh tự quay, to nhỏ và gần xa khác nhau. Bấm vào một hành tinh thì bay tới,
 // cả màn hình là phong cảnh của nó (assets/pixel/land) với các màn chơi nằm dọc con đường.
-// Chín hành tinh chia làm hai trang trời để mỗi lúc chỉ thấy vài hành tinh. Sang trang thì hành tinh gần trôi nhanh hơn hành tinh xa.
+// Các hành tinh chia làm ba trang trời để mỗi lúc chỉ thấy vài hành tinh. Sang trang thì hành tinh gần trôi nhanh hơn hành tinh xa.
 import { PixelScene, THEMES } from "./scene.js";
 import { ACTS, decor, dragon } from "./sprites.js";
 import { Globe, SURFACES } from "./globe.js";
@@ -24,15 +24,17 @@ const GLOBES = [
   { id: "ring", page: 1, at: [0.4, 0.4], r: 0.108, tilt: -12, spin: 0.04, haze: 0.18, top: ["orrery", 0.6], ring: ["#ffe2b8", "#e8a15a"] },
   { id: "night", page: 1, at: [0.605, 0.645], r: 0.175, tilt: -10, spin: 0.036, haze: 0.06, top: ["observatory", 0.75], moon: ["meteor", 0.4, 1.7, -0.5] },
   { id: "garden", page: 1, at: [0.835, 0.42], r: 0.13, tilt: 9, spin: 0.032, haze: 0.12, top: ["greenhouse", 0.68], moon: ["star", 0.4, 1.45, 0.5] },
-  { id: "mystery", page: 1, at: [0.695, 0.2], r: 0.058, tilt: 12, spin: 0.05, haze: 0.22, top: ["star", 0.45] },
+  { id: "cloud", page: 2, at: [0.225, 0.615], r: 0.205, tilt: -7, spin: 0.03, haze: 0.02, top: ["skydock", 0.8], moon: ["star", 0.4, 1.42, 0.5] },
+  { id: "beacon", page: 2, at: [0.765, 0.505], r: 0.168, tilt: 8, spin: 0.03, haze: 0.04, top: ["lighthouse", 0.8] },
+  { id: "mystery", page: 2, at: [0.505, 0.36], r: 0.112, tilt: 12, spin: 0.05, haze: 0.14, top: ["star", 0.6] },
 ];
 export const PAGES = GLOBES.map((d) => d.page);
 const FULL = (i) => GLOBES[i].id !== "mystery"; // hành tinh có bốn màn
 // Chỗ đặt các màn trên phong cảnh: ngang tính từ giữa màn hình, dọc tính từ đáy lên. Khớp với con đường trong tranh.
-export const STONES = [[-118, 66], [-42, 104], [44, 70], [112, 112]], ALONE = [[0, 88]];
+export const STONES = [[-118, 66], [-42, 104], [44, 70], [112, 112]], TRIO = [[-84, 74], [0, 104], [84, 74]]; // TRIO: ba mức của Hành tinh Bí Ẩn
 const LOW = 9; // chân của vật thể thấp hơn điểm ấy, để nằm giữa khoảng đất trống
 const stop = cached((id, state) => STOPS[id](state)); // vật thể của một màn: 0 khoá, 1 mở, 2 đã qua
-const MOTES = { season: ["#ffffff", "#ffc6da"], bell: ["#fff0a0", "#ffc9a8"], ring: ["#d8f6ff", "#ffe2b8"], garden: ["#fff0a0", "#c9f29a"], meadow: ["#ffffff", "#fff0a0"], hill: ["#ffe08a", "#ff9a6e"], forest: ["#d8ffb0", "#8ff0dc"], night: ["#d8f6ff", "#ffffff"], mystery: ["#fff0a0", "#ffc9dd"] };
+const MOTES = { season: ["#ffffff", "#ffc6da"], bell: ["#fff0a0", "#ffc9a8"], ring: ["#d8f6ff", "#ffe2b8"], garden: ["#fff0a0", "#c9f29a"], meadow: ["#ffffff", "#fff0a0"], hill: ["#ffe08a", "#ff9a6e"], forest: ["#d8ffb0", "#8ff0dc"], night: ["#d8f6ff", "#ffffff"], cloud: ["#ffffff", "#d8e6ff"], beacon: ["#fff0a0", "#c9fbf0"], mystery: ["#fff0a0", "#ffc9dd"] };
 
 export class MapScene extends PixelScene {
   // states: mỗi hành tinh một mảng, mỗi màn một số 0, 1 hoặc 2.
@@ -57,7 +59,7 @@ export class MapScene extends PixelScene {
     this.route = this._route();
     this.slid = null;
     const css = (x, y) => ({ x: x * k, y: y * k });
-    this.onPlace(this.globes.map((a, i) => ({ planet: { ...css(a.x, a.y), r: a.R * k }, name: css(a.x, a.y + a.R + 5), stones: (FULL(i) ? STONES : ALONE).map(([x, y]) => css(W / 2 + x, H - y)) })), k);
+    this.onPlace(this.globes.map((a, i) => ({ planet: { ...css(a.x, a.y), r: a.R * k }, name: css(a.x, a.y + a.R + 5), stones: (FULL(i) ? STONES : TRIO).map(([x, y]) => css(W / 2 + x, H - y)) })), k);
     this._slip(0);
   }
 
@@ -104,7 +106,7 @@ export class MapScene extends PixelScene {
   close() { this.zoom = null; this.land = null; this.theme = SPACE; this._paintSky(); }
 
   // Rồng đứng bên trái biển số của một màn.
-  _spot(i) { const [x, y] = (FULL(this.land) ? STONES : ALONE)[i] ?? ALONE[0]; return [x - 37, y - LOW + 1]; }
+  _spot(i) { const [x, y] = (FULL(this.land) ? STONES : TRIO)[i]; return [x - 37, y - LOW + 1]; }
 
   update(dt) {
     if (this.zoom) this.zoom.t += dt;
@@ -195,7 +197,7 @@ export class MapScene extends PixelScene {
     layer(list[2], 1);
     const [sx, sy0] = this.shift(1), sy = sy0 + this.snap((1 - grow) * 60), things = [];
     for (const [name, x, y, s] of LANDS[id].props) things.push({ y: H - y, go: () => this.stand(this.live(name, s, ...(THEMES[id].leaf && ["tree", "pine", "bush"].includes(name) ? [THEMES[id].leaf] : [])), cx + x + sx, H - y + sy) });
-    for (const [i, [x, y]] of (FULL(this.land) ? STONES : ALONE).entries()) things.push({ y: H - y + LOW, go: () => this._stop(id, i, cx + x + sx, H - y + LOW + sy) });
+    for (const [i, [x, y]] of (FULL(this.land) ? STONES : TRIO).entries()) things.push({ y: H - y + LOW, go: () => this._stop(id, i, cx + x + sx, H - y + LOW + sy) });
     if (this.trip) things.push(...this.trip.props(sx, sy));
     else if (h) things.push({ y: H - h.y, go: () => this._walker(cx + h.x + sx, H - h.y + sy) });
     things.sort((a, b) => a.y - b.y).forEach((o) => o.go());

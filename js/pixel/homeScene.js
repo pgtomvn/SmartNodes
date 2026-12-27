@@ -36,7 +36,7 @@ function bank(L, h, size, tones, seed) {
 }
 
 export class HomeScene extends PixelScene {
-  constructor(opts) { super({ theme: DUSK, clouds: 2, ...opts }); }
+  constructor(opts) { super({ theme: DUSK, clouds: 2, comet: false, ...opts }); }
 
   layout() {
     const { W, H } = this, R = Math.round(H * 0.37), moon = new Px(2 * R + 2, 2 * R + 2);

@@ -5,7 +5,7 @@ import { C, INK, Px, hash, mix } from "../../../js/pixel/px.js";
 import { shadeAt, shades } from "../../../js/pixel/sky.js";
 import { THEMES } from "../../../js/pixel/scene.js";
 import { DECOR } from "../../../js/pixel/decorArt.js";
-import { BLOOM, CLAY, FROST, GOLD, GOURD, REEF, ROSE, SAND, SLATE, SNOW, TILE, bell, cog, gable, pen, shard, starlet, win } from "../../../js/pixel/landmarkArt.js";
+import { BLOOM, BLUSH, CLAY, CRAG, FROST, GOLD, GOURD, LILAC, MOSS, REEF, ROSE, SAND, SEA, SLATE, SNOW, TILE, bell, cog, fluff, gable, pen, shard, starlet, win } from "../../../js/pixel/landmarkArt.js";
 import { LANDS } from "../../../js/pixel/lands.js";
 import { STOPS } from "../../../js/pixel/stopArt.js";
 import { board, savePng } from "./png.mjs";
@@ -333,6 +333,7 @@ const night = {
 
 // Đảo nổi: mặt cỏ, bụng đá nhọn dần. rock: bốn nấc, turf: ba nấc.
 const isle = (p, x, y, w, deep, seed, rock, turf, ink) => { const k = pen(w * 2 + 6, deep + 14, 1), gy = deep; k.part((d) => { for (let i = -w; i < w; i++) { const e = 1 - (Math.abs(i + 0.5) / w) ** 1.7, h = deep * e * (0.62 + 0.6 * noise(i / 5, 0, seed)); for (let j = 0; j < h; j++) { const s = noise(i / 4 + Math.floor((j + wob(i, seed, 7, 4)) / 8) * 0.4, 1, seed); d.dot(i, gy - j, pick(rock, s * 0.7 + (i / w) * 0.18 + 0.16)); } } d.ell(0, gy, w, Math.max(3, w * 0.16), (u, v, X, Y) => (v < -0.4 ? turf[0] : v > 0.45 ? turf[2] : turf[1])); }, ink); return stamp(p, k, x, y - gy); };
+const TRIO = [[-84, 74], [0, 104], [84, 74]]; // ba ô chơi của hành tinh bí ẩn
 const mystery = {
   far() {
     const p = haze(page(), 214, 122, ["#a94aa9", "#dd74b6", "#f7a3c6", "#fdcbd4", "#fff0e2"], 16);
@@ -353,14 +354,19 @@ const mystery = {
     return p;
   },
   near() {
-    const p = page(), D = way([[-26, -60], [-10, 10], [2, 50], [0, 88], [0, 112, 1.3], [0, 130, 1.4]], [[0, 88]]), ink = "#6d3a78", top = (x) => hills([[-340, 146], [-150, 134], [-60, 130], [60, 130], [150, 134], [340, 146]])(x) + wob(x, 21, 30, 2);
+    const p = page(), arch = way([[-290, -40], [-214, 6], [-146, 46], [-84, 73], [-44, 94], [0, 105], [44, 94], [84, 73], [146, 46], [214, 6], [290, -40]], TRIO), stem = way([[0, 104, 1.2], [0, 116, 1.3], [0, 130, 1.4]], []), D = (x, y) => Math.min(arch(x, y), stem(x, y)), ink = "#6d3a78", top = (x) => hills([[-340, 146], [-150, 134], [-60, 130], [60, 130], [150, 134], [340, 146]])(x) + wob(x, 21, 30, 2);
     ground(p, top, ["#fff0f4", "#ffd0e0", "#fbb3cf", "#ee95bd", "#d67cb0"], 5, [[[-340, 104], [-150, 98], [-40, 108]], [[40, 108], [150, 100], [340, 108]], [[-200, 60], [-90, 66], [-24, 40]], [[20, 40], [100, 64], [220, 58]]], 0.34);
     pave(p, D, ["#f3e4ff", "#dcc2fb", "#c2a2ee", "#8d68c4"], "#fff0f4", 6, 9);
-    tufts(p, 150, 71, top, D, "#fff0f6", "#c267a0", [[0, 88]]); strew(60, 107, top, D, (x, y, v, k) => bloom(p, x, y, k, ["#ffffff", C.yellow[0], C.violet[0]][Math.floor(v * 3)], "#a0559a"), 1.3, [[0, 88]]);
+    // Hồ sao: mặt nước tím giữ lại cả bầu trời đêm, bờ kê đá trắng.
+    const pond = (x, y, r = 1) => Math.hypot(x / (50 * r), (y - 38) / (19 * r)) + (noise(x / 11, y / 6, 8) - 0.5) * 0.1, night2 = shades(["#ffc3e4", "#c583e0", "#7a58c8", "#4c3a9e"]);
+    each(p, -62, 62, 10, 64, (x, y, a) => { const d = pond(x, y); if (d > 1.16) return a && pond(x, y + 3) < 1.16 ? blend(a, "#8d68c4", 0.45) : null; if (d > 1) { const t = Math.floor((Math.atan2((y - 38) * 2.6, x) / 6.2832 + 0.5) * 26 * 3) % 3; return t === 0 ? "#c2a2ee" : pond(x, y - 2) < 1.02 && y > 38 ? "#c2a2ee" : "#f7ecff"; } if (pond(x, y + 4) > 1) return "#5b3f9e"; const n = noise(x / 13, y / 2, 5); return blend(night2[clamp(shadeAt(x + CX, 58 - y, 42), 0, night2.length - 1)], "#ffe4f4", n > 0.76 ? 0.4 : 0); });
+    for (const [x, y, k] of [[-30, 40, 1], [-12, 48, 0], [-4, 32, 2], [14, 42, 1], [30, 36, 0], [26, 47, 0], [-20, 29, 0], [8, 26, 0], [-38, 36, 0]]) sprig(p, x, y, [["w"], [".w.", "wyw", ".w."], ["..w..", "..w..", "wwyww", "..w..", "..w.."]][k], { w: "#ffffff", y: "#fff0a0" });
+    const open = (x, y) => pond(x, y) > 1.3 && pond(x, y + 6) > 1.3;
+    strew(150, 71, top, D, (x, y, v, k) => open(x, y) && sprig(p, x, y, TUFT[k], { a: "#fff0f6", b: "#c267a0" }), 1.12, TRIO); strew(60, 107, top, D, (x, y, v, k) => open(x, y) && bloom(p, x, y, k, ["#ffffff", C.yellow[0], C.violet[0]][Math.floor(v * 3)], "#a0559a"), 1.3, TRIO);
     // Bậc thềm và cánh cửa ánh sáng.
     for (let i = 0; i < 6; i++) { const y = 116 + i * 5, w = 36 - i * 2; stamp(p, pen(w * 2 + 4, 9, 1).part((d) => d.box(-w, 0, w, 5, ["#e3c3f3", "#c79be4", "#a377cb"]).box(-w, 5, w, 8, "#fff4ea").over((o) => o.poly([[-w * 0.5 - 4, 0], [-w * 0.5, 5], [w * 0.5, 5], [w * 0.5 + 4, 0]], "#fbe3d6").box(-w * 0.5, 5, w * 0.5, 8, "#ffffff")), ink), 0, y); }
-    const arch = (r, h) => (n) => r * Math.sqrt(1 - Math.max(0, (n - h) / (1 - h)) ** 2);
-    stamp(p, pen(54, 66, 1).part((d) => d.turn(0, 0, 60, arch(24, 0.58), C.violet), ink).part((d) => d.turn(0, 0, 56, arch(20, 0.58), C.yellow), ink).part((d) => d.turn(0, 0, 53, arch(17, 0.58), (u, n) => { const r = Math.hypot(u, (n - 0.4) * 1.7); return r < 0.42 ? "#ffffff" : r < 0.72 ? "#fffbe0" : r < 1 ? "#fff0a0" : "#ffd98a"; }), ink), 0, 146);
+    const vault = (r, h) => (n) => r * Math.sqrt(1 - Math.max(0, (n - h) / (1 - h)) ** 2);
+    stamp(p, pen(54, 66, 1).part((d) => d.turn(0, 0, 60, vault(24, 0.58), C.violet), ink).part((d) => d.turn(0, 0, 56, vault(20, 0.58), C.yellow), ink).part((d) => d.turn(0, 0, 53, vault(17, 0.58), (u, n) => { const r = Math.hypot(u, (n - 0.4) * 1.7); return r < 0.42 ? "#ffffff" : r < 0.72 ? "#fffbe0" : r < 1 ? "#fff0a0" : "#ffd98a"; }), ink), 0, 146);
     stamp(p, DECOR.star(0.62), 0, 202);
     // Mây hồng cuộn thành bờ ở hai bên, lớp gần đè lớp xa.
     for (const m of [-1, 1]) for (const [x, y, r] of [[212, 136, 22], [202, 116, 19], [196, 96, 19], [190, 76, 18], [184, 56, 18], [176, 36, 18], [166, 16, 18], [150, -2, 17]]) bank(p, puffs(x + 8, 356, y, r, 30 + y, 0.9).map(([a, b, c], i) => (i ? [a * m, b, c] : [(x + 8) * m, y - 2, r * 0.8])), ["#fffaf4", "#ffe6e8", "#fcc9da", "#efa9ca"], y - 26);
@@ -612,6 +618,162 @@ const garden = {
   right() { const q = corner(), a = ["#5c9440", "#437a3c", "#2f5f38"], b = ["#437a3c", "#336538", "#254d32"], ink = "#17341f"; curl(q, [[4, 0], [6, 40], [8, 84], [10, 108]], 13, 4.6, b, ink); return flipped(leaves(q, a, b, ink, [[[-4, 40], [0, 110], [16, 164], 8], [[-4, 30], [10, 70], [42, 84], 9, 1], [[0, -8], [36, 22], [104, 14], 9], [[-6, 4], [12, 46], [38, 60], 10], [[-4, -10], [30, 34], [78, 30], 11, 1]])); },
 };
 
+/* ---------- Mây Trôi: đảo mây nổi giữa trời bình minh, cầu ván nối đảo này sang đảo kia ---------- */
+// Như way nhưng nhớ thêm quãng đường đã đi, để lát ván ngang lối.
+const plank = (y) => 4 + Math.max(0, 130 - y) * 0.04; // tấm ván ở gần thì rộng hơn
+const track = (list, stones = STONES, flat = 0.46, bow = 25) => { const pts = []; let run = 0; spline(list, 110).forEach(([x, y, w = 1], i, l) => { if (i) run += Math.hypot(x - l[i - 1][0], (y - l[i - 1][1]) * 1.6) / plank(y); pts.push([x, y, wide(y) * w, run]); }); pts.forEach((q, i) => { const [a, b] = [pts[Math.max(0, i - 4)], pts[Math.min(pts.length - 1, i + 4)]], u = b[0] - a[0], v = (b[1] - a[1]) * 1.6, m = Math.hypot(u, v) || 1; q.push(u / m, v / m); }); const road = [...pts]; for (const [x, y] of stones) { const c = road.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a)); pts.push([x, y - 1, bow, c[3], c[4], c[5]]); }
+  const D = new Float32Array(W * H).fill(9), N = new Float32Array(W * H).fill(9), R = new Float32Array(W * H); for (const [x, y, w, run, u, v] of pts) each({ a: D }, x - w * 1.6, x + w * 1.6, y - w * flat * 1.6, y + w * flat * 1.6, (i, j) => { const n = (GY - j) * W + i + CX, e = Math.hypot(i - x, (j - y) * 1.6), d = Math.hypot((i - x) / w, (j - y) / (w * flat)); if (d < D[n]) D[n] = d; if (d < 1.4 && e < N[n] * 40) { N[n] = e / 40; R[n] = run + ((i - x) * u + (j - y) * 1.6 * v) / plank(y); } });
+  const at = (A, no) => (x, y) => (Math.abs(x) >= CX || y > GY || y <= GY - H ? no : A[(GY - Math.round(y)) * W + Math.round(x) + CX]); return { D: at(D, 9), run: at(R, 0), pts: road }; };
+// Cầu ván: tấm ván ngang lối, mép gần dày mấy pixel, bóng đổ xuống dưới. cs: [sáng, chính, tối, cạnh, khe].
+const boards = (p, { D, run }, [hi, main, lo, side, gap], shade, seed = 1) => { const on = (x, y) => D(x, y) < 1, thick = (y) => (y < 60 ? 5 : y < 95 ? 4 : 3); return each(p, -CX, CX, -9, 175, (x, y, a) => {
+  if (!a) return null; if (on(x, y)) { const L = plank(y), s = run(x, y), id = hash(Math.floor(s), seed), f = s - Math.floor(s); return !on(x, y - 1) || !on(x, y + 1) ? (on(x, y - 1) ? hi : lo) : f < 1.3 / L ? gap : id > 0.68 ? hi : id < 0.26 ? lo : noise(x / 5, y / 1.4, seed) > 0.78 ? lo : main; }
+  const t = thick(y); for (let j = 1; j <= t; j++) if (on(x, y + j)) return j === t ? gap : (x + 999) % 7 === 0 ? gap : side; for (let j = t + 1; j < t + 7; j++) if (on(x - 2, y + j)) return blend(a, shade, j < t + 4 ? 0.5 : 0.28); return null; }); };
+// Đảo mây: mặt trên phẳng viền gợn, bụng là các búi mây rủ xuống. w: nửa bề ngang, f: độ dẹt, deep: bụng dày bao nhiêu.
+const SKYTOP = ["#ffffff", "#fbf6ff", "#efe7fd", "#dfd2f8"], SKYLOW = ["#f3dcf4", "#d9bdf0", "#b79be2", "#9379cd", "#7862ba"];
+const drifter = (p, cx, cy, w, { f = 0.32, deep = w * 0.34, seed = 1, top = SKYTOP, low = SKYLOW, n = Math.max(5, Math.round(w / 9)) } = {}) => {
+  for (const [row, k, drop] of [[0, 0.66, 1], [1, 0.98, 0.42]]) for (let i = 0; i < n; i++) { const t = (i + 0.5) / n * 2 - 1 + (hash(i, seed + row) - 0.5) * 0.12, r = (w / n) * (1.25 + 0.5 * hash(i, seed + 3 + row)) * (row ? 1 : 1.15), x = cx + t * w * k, y = cy - w * f * Math.sqrt(Math.max(0, 1 - t * t)) * k * 0.9 - deep * drop * Math.sqrt(Math.max(0, 1 - t * t)) + r * 0.3;
+    each(p, x - r * 1.2, x + r * 1.2, y - r, y + r, (a, b) => { const u = (a - x) / (r * 1.15), v = (b - y) / r, d = u * u + v * v; return d > 1 ? null : pick(low, 0.42 - 0.3 * v + 0.16 * u + (row ? 0 : 0.2) + (d > 0.8 && v < 0 ? 0.14 : 0)); }); }
+  return each(p, cx - w * 1.1, cx + w * 1.1, cy - w * f * 1.2, cy + w * f * 1.2, (x, y) => { const u = (x - cx) / w, v = (y - cy) / (w * f), a = Math.atan2(v, u), r = Math.hypot(u, v) / (0.95 + 0.07 * Math.abs(Math.sin(a * n * 0.62 + seed))); if (r > 1) return null; const z = 60 / (190 - y), g = noise((x * z) / 15 + seed * 7, z * 22, seed); return r > 0.93 ? (v > 0 ? top[2] : top[0]) : pick(top, 0.1 + g * 0.72 + (v < -0.4 ? 0 : 0.06) + (r > 0.8 && v < 0 ? -0.2 : 0)); });
+};
+// Khinh khí cầu đã nhổ neo: bỏ cái cọc ở đáy hình.
+const aloft = (s) => { const q = DECOR.balloon(s, 0), cut = Math.ceil(6 * s) + 1, o = new Px(q.w, q.h - cut); return o.draw(q); };
+// Nhà gỗ nhỏ mái tròn đội mây.
+const cote = (s, ink, roof = LILAC) => { const k = pen(24, 26, s); k.part((d) => d.box(-7, 0, 7, 11, ["#fff6e6", "#f0dcd6", "#c7a4c0"]), ink).part((d) => d.box(-2, 0, 2, 6, C.teal), ink); k.part((d) => d.turn(0, 10, 22, (t) => 9.6 * (1 - t) ** 0.7 + 0.5, (u, t) => roof[u < -0.3 ? 0 : u > 0.34 ? 2 : 1]), ink).part((d) => fluff(d, [[-8, 10.6, 2.4], [-2.8, 10, 2.6], [2.8, 10, 2.6], [8, 10.6, 2.4]]), ink); return k.part((d) => d.ball(0, 23, 1.4, GOLD), ink); };
+const cloud = {
+  far() {
+    const p = haze(page(), 218, 122, ["#8d7fdc", "#c79fe8", "#f3b9dd", "#ffd4cd", "#fff1dc"], 22), [cx, cy] = [34, 150];
+    glow(p, cx, cy, 240, 100, "#fff2cf", 0.6, 1, 10, 1); rays(p, cx, cy, 220, 17, "#fff6dc", 0.36, 0.1); sunny(p, cx, cy, 21, ["#fffef4", "#fff4cc", "#ffe6b8"]);
+    wisps(p, [[-120, 206, 60], [120, 200, 66], [-240, 190, 60], [250, 212, 50], [-20, 188, 36]], ["#fff0e0", "#eeb0dc"], 9);
+    // Những tháp mây ở chân trời: búi to ở dưới, búi nhỏ chồng lên cao.
+    const tower = (x, y, w, h, seed, cs) => { const list = []; for (let i = 0; i < 6; i++) { const t = i / 5, n = i < 2 ? 3 : i < 4 ? 2 : 1, r = w * (0.44 - 0.22 * t); for (let j = 0; j < n; j++) list.push([x + (n > 1 ? (j / (n - 1) - 0.5) * 2 : 0) * w * 0.62 * (1 - t * 0.5) + (hash(i, j + seed) - 0.5) * w * 0.3, y + h * t, r * (0.85 + 0.3 * hash(j, i + seed))]); } bank(p, list.sort((a, b) => b[1] - a[1]), cs, 104); };
+    const pale = ["#fff6ea", "#ffe3df", "#f8c9dc", "#e8b3de"], rosy = ["#fff3ee", "#ffd6de", "#f2b5da", "#d79fdf"];
+    for (const [x, y, w, h, s] of [[-196, 128, 40, 74, 3], [-60, 126, 26, 38, 8], [118, 126, 30, 48, 5], [292, 130, 44, 72, 9], [-330, 128, 44, 60, 12]]) tower(x, y, w, h, s, pale); mist(p, 178, 126, "#ffe9da", 0.7, 5, 2);
+    for (const [x, y, w, h, s] of [[-262, 122, 46, 62, 4], [222, 122, 44, 56, 7], [-128, 120, 28, 30, 2], [66, 118, 26, 20, 6]]) tower(x, y, w, h, s, rosy); mist(p, 158, 122, "#ffdfe0", 0.75, 5, 5);
+    for (const [x, y, z] of [[-10, 196, 0.42], [92, 182, 0.34]]) stamp(p, tint(aloft(z), "#fbc9d8", 0.42), x, y); return p;
+  },
+  mid() {
+    const p = page(), ink = "#7c5fae", pale = (k, t = 0.16) => tint(k, "#f6c4dd", t), whale = page();
+    // Cá voi mây ngủ gật, trên lưng là cả một xóm nhỏ.
+    const flesh = ["#ffffff", "#fdf0f8", "#ead6f6", "#cdb4ec"]; for (const [x, y, r] of [[-190, 214, 8.5], [-166, 215, 8], [-177, 206, 7], [-168, 196, 9.5], [-156, 188, 13], [-141, 183, 17], [-122, 180, 22], [-100, 179, 26], [-54, 178, 24], [-77, 179, 27]]) each(whale, x - r * 1.3, x + r * 1.3, y - r, y + r, (i, j, a) => { const u = (i - x) / (r * 1.25), v = (j - y) / r; return u * u + v * v > 1 ? null : pick(flesh, 0.4 - 0.36 * v + 0.1 * u + (bayer(i, j) - 0.5) * 0.06); });
+    each(whale, -150, -20, 148, 172, (x, y, a) => { const belly = 168 - ((x + 66) / 40) ** 2 * 3.4, d = belly - y; return a && d > 0 ? (d < 1 ? "#cdb4ec" : Math.floor(d) % 5 === 4 ? "#e2a6cf" : d > 10 ? "#f7c5dc" : "#ffdfe8") : null; });
+    const line = (pts, c, w = 1) => { for (const [x, y] of spline(pts, 30)) for (let i = 0; i < w; i++) dot(whale, x, y + i, c); };
+    line([[-50, 184], [-46, 181.4], [-41, 181.4], [-37, 184]], "#5a3f86", 2); line([[-58, 170], [-46, 169], [-36, 171.4], [-30, 176]], "#8a62ae", 2); for (const [x, y] of [[-52, 175], [-33, 178]]) stamp(whale, pen(10, 6, 1).ell(0, 2, 3.4, 1.8, "#ff9fc0"), x, y);
+    whale.outline(ink); p.draw(whale);
+    stamp(p, pen(34, 24, 1).part((d) => tilt(d, 0, 12, 14, 6, 34, (u, v) => (v > 0.2 ? "#ffffff" : v > -0.4 ? "#ead6f6" : "#c9b0ea")), ink), -96, 144);
+    for (const [x, y, z, r] of [[-112, 202, 0.86, BLUSH], [-84, 204, 1.05, LILAC], [-58, 201, 0.72, TILE]]) stamp(p, pale(cote(z, ink, r)), x, y); stamp(p, pale(DECOR.cloudtree(0.56)), -132, 199); bunting(p, [-112, 218], [-84, 228], 5, 5, ink); bunting(p, [-84, 228], [-58, 214], 5, 5, ink);
+    // Vòi nước phun ra những giọt sao.
+    for (const [x, y, n] of [[-40, 206, 0], [-41, 211, 1], [-46, 216, 0], [-35, 217, 1], [-51, 212, 0], [-30, 212, 0], [-41, 221, 0]]) sprig(p, x, y, n ? [".w.", "wcw", ".w."] : ["cc", "cc"], { w: "#ffffff", c: "#a9d6ff" });
+    // Đảo nhỏ ở hai bên và khinh khí cầu.
+    const hang = (x, y, w, seed) => { const q = page(); drifter(q, x, y, w, { seed, deep: w * 0.5, f: 0.24 }); q.outline(ink); p.draw(pale(q, 0.12)); };
+    hang(214, 178, 36, 4); hang(72, 172, 21, 7); hang(-252, 172, 38, 9); hang(296, 200, 26, 3); hang(16, 160, 12, 5);
+    for (const [x, y, z, r] of [[198, 182, 0.9, BLUSH], [226, 180, 1.1, TILE], [-262, 176, 1.1, LILAC], [72, 174, 0.74, BLUSH]]) stamp(p, pale(cote(z, ink, r)), x, y); for (const [x, y, z] of [[-234, 173, 0.7], [300, 201, 0.7], [246, 178, 0.5], [286, 200, 0.5]]) stamp(p, pale(DECOR.cloudtree(z)), x, y);
+    for (const [x, y, z, t] of [[40, 192, 0.86, 0.12], [268, 222, 0.7, 0.2], [-214, 218, 0.72, 0.2]]) stamp(p, tint(aloft(z), "#f6c4dd", t), x, y);
+    return p;
+  },
+  near() {
+    const p = page(), way0 = track(ROAD), D = way0.D, ink = "#6a4a86", deep = shades(["#ffe2cf", "#ffc6d2", "#e9a9e0", "#b795ea", "#8c86e4", "#7277d6"]);
+    // Khoảng trời bên dưới các đảo, có mây mỏng lững lờ.
+    each(p, -CX, CX, -9, 146, (x, y) => (y > 138 + wob(x, 3, 30, 5) ? null : deep[clamp(shadeAt(x + CX, 140 - Math.min(140, y), 146), 0, deep.length - 1)]));
+    bank(p, puffs(-350, 350, 136, 7, 11, 0.9), ["#fff6ee", "#ffe1e2", "#f7c6df", "#e3b1e2"], 128);
+    wisps(p, [[-60, 122, 50], [4, 90, 36], [-250, 100, 50], [110, 38, 54], [-90, 48, 44], [160, 70, 40], [-140, 14, 50], [60, 8, 40], [30, 112, 30]], ["#ffe4ee", "#c9a6ec"], 13);
+    // Đảo xa trước, đảo gần sau. Bốn đảo giữa đỡ bốn ô chơi.
+    const ISLES = [[-250, 136, 96, 5], [250, 134, 92, 8], [16, 129, 34, 2], [160, 126, 82, 3], [-44, 102, 50, 6], [-166, 74, 98, 4], [262, 78, 74, 12], [54, 67, 60, 7], [-262, 14, 116, 9], [-34, 22, 72, 10], [222, 18, 122, 11]], tops = [];
+    for (const [x, y, w, s] of ISLES) { const q = page(); drifter(q, x, y, w, { seed: s, f: w > 90 ? 0.28 : 0.34 }); p.draw(q); tops.push((i, j) => Math.hypot((i - x) / w, (j - y) / (w * (w > 90 ? 0.28 : 0.34)))); }
+    boards(p, way0, ["#f0c48e", "#d9a066", "#bf8450", "#8f5a38", "#6d4030"], "#8f79cf", 3);
+    // Cọc và dây thừng dọc mép xa của cầu.
+    const post = []; let next = 0; way0.pts.forEach(([x, y, w, run], i, l) => { if (run < next || y < -6 || y > 138) return; next = run + 3.6; const [a, b] = l[Math.min(i + 9, l.length - 5)], m = Math.atan2(b - y, a - x), px = x - Math.sin(m) * w * 0.98, py = y + Math.cos(m) * w * 0.5; if (!STONES.some(([u, v]) => Math.hypot(px - u, (py - v) * 1.7) < 30)) post.push([Math.round(px), Math.round(py), run]); });
+    for (let i = 1; i < post.length; i++) { const [a, b, r] = post[i - 1], [c, d, e] = post[i]; if (e - r > 5) continue; for (let k = 0; k <= 30; k++) { const t = k / 30; dot(p, lerp(a, c, t), lerp(b, d, t) + 8 - 10 * t * (1 - t), "#fff3da"); dot(p, lerp(a, c, t), lerp(b, d, t) + 7 - 10 * t * (1 - t), "#a9744e"); } }
+    for (const [x, y] of post) stamp(p, pen(4, 11, y < 70 ? 1.1 : 0.9).part((d) => d.box(-1, 0, 1, 9, C.wood)), x, y);
+    // Lọn mây xoắn và hoa nhỏ mọc trên mặt đảo.
+    const free = (x, y) => D(x, y) > 1.25 && tops.some((t) => t(x, y) < 0.8), top = () => 140;
+    strew(210, 31, top, D, (x, y, v, k) => free(x, y) && free(x, y + 6) && sprig(p, x, y, v > 0.5 ? [["hh.", ".s."], [".hh.", "h..s", ".ss."], ["..hh..", ".h..s.", "s.ss.s", ".s..s.", "..ss.."]][k] : [["ss"], ["ss..ss", ".ss..."], [".sss..", "s...sss"]][k], { h: "#ffffff", s: "#c5b2ee" }), 1.25);
+    strew(90, 77, top, D, (x, y, v, k) => free(x, y) && bloom(p, x, y, k, [C.pink[1], C.yellow[0], "#a9c8ff"][Math.floor(v * 3)], "#8f79cf"), 1.4);
+    for (const [x, y, z] of [[-232, 140, 1.2], [-264, 142, 1.6], [-306, 144, 1.9], [240, 142, 1.3], [272, 144, 1.7], [310, 146, 2]]) stamp(p, DECOR.cloudtree(z), x, y);
+    return p;
+  },
+  // Cột buồm sẫm có đèn bão và dây cờ, dưới chân là mây tím.
+  left() { const q = corner(), a = ["#8a68b8", "#6b4c9c", "#4e367d"], ink = "#291a4c", k = Object.assign(pen(120, 168, 1), { cx: 0, q, gy: 170 }); k.part((d) => d.box(4, 0, 13, 164, ["#8a5f94", "#6a4579", "#4b2f5c"]), ink).part((d) => d.box(2, 160, 15, 165, a), ink); k.part((d) => d.box(8, 136, 46, 142, ["#8a5f94", "#6a4579", "#4b2f5c"]), ink).line([[12, 118], [30, 136]], 4, "#4b2f5c"); k.line([[40, 136], [40, 126]], 2, ink); k.part((d) => d.box(33, 106, 47, 122, ["#ffd98a", "#e89a5a", "#a65a56"]).box(36, 108, 40, 120, "#fff0b8"), ink).part((d) => d.box(31, 121, 49, 125, a).box(31, 103, 49, 107, a), ink); for (const y of [40, 58, 76, 94]) k.part((d) => d.box(3, y, 14, y + 3, ["#c9a4c8", "#a883b0", "#7d5a8c"]), ink);
+    for (const [x, y, r] of [[0, 12, 30], [32, 2, 21], [60, -3, 18], [86, -5, 14], [106, -7, 11]]) q.part((o) => o.ell(x, 169 - y, r * 1.2, r, (u, v) => a[Math.hypot(u + 0.3, v + 0.5) < 0.6 ? 0 : Math.hypot(u + 0.2, v + 0.3) < 1 ? 1 : 2]), ink); return q; },
+  right() { const q = corner(), a = ["#8a68b8", "#6b4c9c", "#4e367d"], ink = "#291a4c", k = Object.assign(pen(120, 168, 1), { cx: 0, q, gy: 170 }); k.part((d) => d.box(12, 0, 19, 118, ["#8a5f94", "#6a4579", "#4b2f5c"]), ink);
+    for (let i = 0; i < 4; i++) { const t = i * 1.5708 + 0.42, at = (r, e) => [15.5 + Math.cos(t) * r - Math.sin(t) * e, 118 + Math.sin(t) * r + Math.cos(t) * e], c = [["#c77ab4", "#9a5596", "#6f3b78"], ["#7f7ad2", "#5a55ae", "#413c86"]][i % 2]; k.part((d) => d.poly([at(0, -2), at(36, -2), at(30, 24), at(16, 20), at(0, 5)], c[1]).over((o) => o.poly([at(-2, -4), at(40, -4), at(33, 12), at(12, 6)], c[0])), ink); } k.part((d) => d.ball(15.5, 118, 6, ["#ffd98a", "#e89a5a", "#a65a56"]), ink);
+    for (const [x, y, r] of [[0, 12, 28], [30, 2, 20], [56, -3, 17], [80, -5, 14], [100, -7, 11]]) q.part((o) => o.ell(x, 169 - y, r * 1.2, r, (u, v) => a[Math.hypot(u + 0.3, v + 0.5) < 0.6 ? 0 : Math.hypot(u + 0.2, v + 0.3) < 1 ? 1 : 2]), ink); return flipped(q); },
+};
+
+/* ---------- Hải Đăng: vịnh nhỏ lúc mặt trời chạm nước ---------- */
+const BRINE = ["#ffd3a0", "#e8bfa0", "#a9cdb4", "#6cc3bb", "#45aeb4", "#34a0ae", "#2c8ea5", "#277d9a", "#246e91"], SUNX = -26;
+// Một điểm trên mặt nước: xa thì ngả màu trời chiều, gần thì xanh sâu, có gợn sáng và vệt nắng dưới mặt trời.
+const brine = (x, y, seed = 1) => { const n = noise(x / (10 + (143 - y) * 0.16), y / (1.3 + (143 - y) * 0.012), seed), lane = Math.abs(x - SUNX) < 10 + (143 - y) * 0.34 + 14 * noise(x / 9, y / 1.5, seed + 4) - 7; if (lane && n > 0.4 + (143 - y) * 0.0035) return n > 0.62 ? "#fff3cf" : "#ffd9a0"; const c = pick(BRINE, clamp((144 - y) / 122) ** 0.62 + (noise(x / 40, y / 5, seed + 2) - 0.5) * 0.13); return n > 0.7 ? blend(c, "#d6fff2", n > 0.8 ? 0.6 : 0.36) : n < 0.2 ? blend(c, "#1c4c78", 0.2) : c; };
+// Chim biển bay xa: hai nét cánh.
+const gulls = (p, list, c, lo) => { for (const [x, y, k] of list) sprig(p, x, y, [["a.a", ".b."], ["aa.aa", "..b.."], ["aa...aa", "..aba..", "...b..."]][k], { a: c, b: lo }); return p; };
+// Dây đèn võng giữa hai cột, bóng nào cũng có quầng sáng nhỏ.
+const festoon = (p, [x0, y0], [x1, y1], sag, ink, gap = 9) => { const at = (t) => [lerp(x0, x1, t), lerp(y0, y1, t) - sag * 4 * t * (1 - t)], n = Math.max(2, Math.round(Math.abs(x1 - x0) / gap)); for (let i = 0; i <= 200; i++) dot(p, ...at(i / 200), ink); for (let i = 1; i < n; i++) { const [x, y] = at(i / n).map(Math.round); glow(p, x, y - 3, 6, 6, "#ffe9a0", 0.5, 1, 3); for (const [a, b, c] of [[0, -1, ink], [-1, -2, "#ffc84a"], [0, -2, "#fff3b8"], [1, -2, "#ffc84a"], [-1, -3, "#ffb23c"], [0, -3, "#ffe07a"], [1, -3, "#ffb23c"], [0, -4, "#f0983a"]]) dot(p, x + a, y + b, c); } return p; };
+// Nhà chài đứng trên cọc.
+const shack = (s, ink, roof = C.teal, wall = C.cream, tall = 11) => { const k = pen(28, 34, s); for (const x of [-7, 0, 7]) k.part((d) => d.box(x - 1, 0, x + 1, 8, C.wood[2]), ink); k.part((d) => d.box(-11, 6.4, 11, 8.6, C.wood), ink); k.part((d) => d.box(-8, 8, 8, 8 + tall, (u) => wall[u < -0.6 ? 0 : u > 0.45 ? 2 : 1]), ink); gable(k, 0, 7.4 + tall, 10.4, 8.6, roof); for (const x of [-4, 4]) k.part((d) => d.box(x - 1.7, 11.4, x + 1.7, 15.4, C.yellow[1]).box(x - 1.7, 11.4, x - 0.2, 15.4, C.yellow[0]), ink); return k; };
+const beacon = {
+  far() {
+    const p = haze(page(), 214, 122, ["#2c6a9b", "#5f9fb6", "#eda596", "#ffc58f", "#ffeac2"], 20), cy = 148;
+    glow(p, SUNX, cy, 250, 96, "#ffe2a6", 0.62, 1, 10, 1); rays(p, SUNX, cy, 210, 15, "#fff0c4", 0.32, 0.25); sunny(p, SUNX, cy, 27, ["#fffbe6", "#fff0b8", "#ffd992"]);
+    wisps(p, [[-150, 196, 70], [70, 204, 60], [180, 186, 66], [-250, 178, 64], [-60, 184, 36], [280, 206, 50], [30, 176, 44], [-330, 202, 40]], ["#ffe6b4", "#e98f8c"], 7);
+    bank(p, [...puffs(-340, -210, 148, 15, 3), ...puffs(210, 340, 150, 16, 12)], ["#ffe3bd", "#f9b9a2", "#e594a0", "#c884a8"], 116);
+    // Những dải đảo mờ, trên một mũi đất có ngọn đèn biển của ai đó.
+    const isles = (y, c, seed, amp) => land(p, (x) => { const n = noise(x / 52, 1, seed) - 0.5; return n < 0 ? y - 30 : y - 4 + amp * soft(Math.min(1, n * 2.6)) + wob(x, seed, 7, 2); }, (d) => (d < 1 ? blend(c, "#ffffff", 0.3) : c)); isles(144, "#e6a9a0", 5, 20); isles(143, "#bf8fa8", 9, 13);
+    gulls(p, [[-92, 178, 1], [-78, 186, 0], [-106, 188, 0], [62, 168, 1], [78, 174, 0], [174, 210, 1]], "#7c5a86", "#5e4272"); return p;
+  },
+  mid() {
+    const p = page(), ink = "#54477a", crag = ["#f3c4ae", "#c79bae", "#9280a8", "#696693"], turf = ["#cfe6a4", "#92c593", "#639f8c"];
+    each(p, -CX, CX, 80, 143, (x, y) => brine(x, y, 6)); for (let x = -CX; x < CX; x++) if (noise(x / 20, 3, 5) > 0.35) dot(p, x, 143, "#ffe8bd");
+    // Vòm đá khổng lồ sóng khoét, trên lưng có nhà và cọ.
+    const rocks = page(), crown = (x) => hills([[-300, 120], [-282, 168], [-252, 186], [-196, 194], [-150, 188], [-124, 172], [-108, 142], [-104, 100]])(x) + wob(x, 4, 14, 5), hole = (x, y) => Math.hypot((x + 188 + wob(y, 3, 12, 6)) / 29, (y - 120) / 50) < 1;
+    cliff(rocks, -298, -104, (x) => crown(x) - 3, () => 118, crag, 5); each(rocks, -298, -104, 112, 200, (x, y, a) => { if (a && hole(x, y)) rocks.a[(GY - y) * W + x + CX] = null; else if (a && hole(x + 3, y - 3)) return "#5f5f8f"; else if (a && hole(x - 3, y - 2)) return "#f8d2b4"; return null; });
+    land(rocks, (x) => (x > -292 && x < -110 ? crown(x) : -99), (d, x, y) => (d > 6 + wob(x, 6, 5, 6) || (hole(x, y) && d > 3) ? null : d < 1 ? turf[0] : d < 4 ? turf[1] : turf[2])); rocks.outline(ink); p.draw(rocks);
+    // Hai cột đá lẻ, chân đá có bọt sóng.
+    const stack = (cx, w, h, seed) => { const q = page(), top = (x) => 124 + h * (1 - Math.abs((x - cx) / w) ** 2.6) + wob(x, seed, 8, 4); cliff(q, cx - w, cx + w, top, () => 120, crag, seed); land(q, (x) => (Math.abs(x - cx) < w - 2 ? top(x) + 1 : -99), (d, x) => (d > 4 + wob(x, seed, 5, 4) ? null : d < 1 ? turf[0] : turf[1])); p.draw(q.outline(ink)); }; stack(-88, 9, 34, 3); stack(-72, 5, 14, 8); stack(80, 6, 16, 6);
+    for (const [x0, x1] of [[-302, -214], [-160, -100], [-100, -64], [72, 90]]) bank(p, puffs(x0, x1, 119, 2.6, x0, 0.9), ["#ffffff", "#ffffff", "#d9f7ee", "#a8dcd4"], 116);
+    for (const [x, z, r] of [[-232, 0.9, TILE], [-206, 1.1, C.teal], [-178, 0.86, BLUSH]]) stamp(p, tint(villa(z, { w: 8, h: 11, r: 9, roof: r, kind: x === -206 ? 1 : 0 }), "#f4b8a0", 0.2), x, crown(x) - 4); for (const [x, z] of [[-256, 0.72], [-154, 0.66], [-142, 0.5]]) stamp(p, tint(DECOR.palm(z), "#f4b8a0", 0.2), x, crown(x) - 4);
+    // Xóm chài bên phải và cầu tàu mắc đèn.
+    const shore = (x) => hills([[84, 116], [130, 138], [200, 152], [270, 166], [340, 176]])(x) + wob(x, 12, 24, 3); land(p, (x) => (x > 92 ? shore(x) : -99), (d, x, y) => (d < 1 ? turf[0] : pick([...turf, "#4f8a86"], 0.2 + d / 50 + (noise(x / 14, y / 5, 7) - 0.5) * 0.6)));
+    for (const [x, z, r, w] of [[322, 1.2, TILE], [286, 1.1, C.teal, ["#ffe3dc", "#f2b8b0", "#c4808c"]], [252, 1.05, TILE], [222, 0.95, C.violet]]) stamp(p, tint(villa(z, { roof: r, wall: w, kind: x % 4 ? 1 : 0, h: 14 }), "#f4b8a0", 0.16), x, shore(x) - 6);
+    for (const [x, z, r] of [[196, 0.92, C.teal], [92, 0.8, TILE]]) stamp(p, tint(shack(z, ink, r), "#f4b8a0", 0.14), x, x > 150 ? 144 : 125); for (const [x, y] of [[-126, 168], [-88, 157]]) stamp(p, pen(4, 14, 1).part((d) => d.box(-1, 0, 1, 12, C.wood), ink), x, y); festoon(p, [-126, 179], [-88, 168], 5, ink, 7); festoon(p, [222, 178], [286, 192], 6, ink); festoon(p, [286, 192], [336, 190], 5, ink);
+    for (const [x, y, z, t] of [[-46, 134, 0.42, 0.34]]) stamp(p, tint(DECOR.sailboat(z), "#f4b8a0", t), x, y);
+    return gulls(p, [[-116, 206, 2], [-60, 194, 1], [186, 200, 2], [206, 208, 1]], "#ffffff", "#8a78a8");
+  },
+  near() {
+    const p = page(), D = way(ROAD), moss = ["#d0f2ae", "#a3dc9a", "#7ec78c", "#5bab83", "#418c79"], top = (x) => hills([[-340, 150], [-220, 146], [-130, 134], [-80, 122], [-30, 119], [30, 100], [66, 104], [96, 132], [140, 147], [230, 146], [340, 152]])(x) + wob(x, 21, 26, 3);
+    ground(p, top, moss, 5, [[[-340, 118], [-200, 116], [-100, 108]], [[-340, 70], [-230, 60], [-140, 48]], [[90, 108], [190, 122], [340, 128]]], 0.42);
+    // Vịnh trước mặt và lạch nước bên phải, bờ nước lượn không đều.
+    const bay = [[4, 6, 96, 36], [62, -6, 84, 32], [266, 54, 142, 31], [206, 62, 62, 17]], wet = (x, y) => bay.some(([a, b, u, v]) => Math.hypot((x - a) / u, (y - b) / v) + (noise(x / 19, y / 14, 4) - 0.5) * 0.3 < 1), crag = ["#b4bfe2", "#8391bd", "#626fa2", "#4a5688"];
+    each(p, -170, CX, -9, 110, (x, y, a) => {
+      if (!a) return null; const w = wet(x, y);
+      if (!w) { for (let j = 1; j < 12; j++) if (wet(x, y + j)) return j < 3 ? "#e0b48a" : j < 9 + wob(x, 7, 7, 5) ? (noise(x / 7, y / 2, 8) > 0.68 ? "#fff0cc" : "#fbdcab") : "#e4c48e"; for (const j of [-3, 3]) if (wet(x + j, y)) return "#fbdcab"; return null; }
+      const wall = 6 + Math.round(noise(x / 6, 2, 3) * 5); for (let j = 1; j <= wall + 3; j++) if (!wet(x, y + j)) return j > wall ? (noise(x / 4, y, 9) > 0.3 ? "#f4fff8" : "#a9e4da") : j === 1 ? moss[4] : pick(crag, noise(x / 4 + Math.floor((y + wob(x, 5, 8, 6)) / 4) * 0.4, 0, 6) * 0.8 + j * 0.03); 
+      for (let j = 1; j < 6; j++) if (!wet(x, y - j)) return j < 2 || (j === 4 && noise(x / 6, 1, 5) > 0.4) ? "#f4fff8" : "#93d9d0";
+      return brine(x, y - 6, 3);
+    });
+    // Lối đi lát đá cát, hai bên có đèn.
+    pave(p, D, ["#fff0cf", "#f4d5a6", "#dfb388", "#a87a68"], "#d0f2ae", 4, 9);
+    const dry = (x, y) => !wet(x, y) && !wet(x, y + 12) && !wet(x, y + 6) && !wet(x, y - 3) && !wet(x - 6, y) && !wet(x + 6, y);
+    strew(230, 31, top, D, (x, y, v, k) => dry(x, y) && sprig(p, x, y, TUFT[k], { a: "#d6f5b0", b: "#3f8a74" }), 1.12); strew(70, 77, top, D, (x, y, v, k) => dry(x, y) && bloom(p, x, y, k, ["#ffffff", C.coral[0], C.yellow[0]][Math.floor(v * 3)], "#2f7a68"), 1.35);
+    const crop = (x, y, list) => { const k = pen(44, 26, 1); for (const [a, w, h, c] of list) k.part((d) => d.poly([[a - w, 0], [a - w * 0.94, h * 0.5], [a - w * 0.5, h * 0.94], [a + w * 0.2, h], [a + w * 0.8, h * 0.66], [a + w, 0]], crag[1]).over((o) => { o.poly([[a - w, 0], [a - w, h], [a - w * 0.1, h + 1], [a - w * 0.4, h * 0.45], [a - w * 0.5, 0]], crag[0]).poly([[a + w * 0.3, 0], [a + w * 0.4, h * 0.6], [a + w, h], [a + w + 1, 0]], crag[2]); if (c) o.ell(a - w * 0.1, h, w * 0.86, h * 0.26, moss[1]).ell(a - w * 0.3, h, w * 0.5, h * 0.16, moss[0]); })); stamp(p, k, x, y); };
+    crop(-104, 14, [[7, 6, 8, 0], [-3, 9, 14, 1]]); crop(118, 14, [[-8, 6, 8, 1], [3, 9, 13, 1]]); crop(222, 96, [[-9, 6, 7, 0], [1, 9, 13, 1]]); crop(-196, 122, [[8, 6, 7, 0], [-2, 9, 12, 1]]);
+    // Mấy hòn đá nhô giữa nước, sao biển trên bãi cát.
+    for (const [x, y, w] of [[44, 14, 9], [61, 8, 6], [-46, 10, 8], [262, 46, 11], [282, 41, 7], [170, 60, 7]]) { const k = pen(w * 2 + 6, w + 4, 1); k.part((d) => d.ell(0, 1, w, w * 0.66, (u, v) => crag[v < -0.45 ? 0 : u > 0.4 ? 2 : 1]).cut((a, b) => b < 0).over((o) => o.ell(-w * 0.1, w * 0.62, w * 0.7, w * 0.16, moss[2]))); stamp(p, k, x, y); bank(p, puffs(x - w - 2, x + w + 2, y - 1, 1.8, x, 0.9), ["#ffffff", "#e9fff6", "#b5ebe2"], y - 2); }
+    for (const [x, y] of [[-112, 38], [72, 44], [160, 92]]) stamp(p, pen(12, 11, 1).part((d) => starlet(d, 0, 4.4, 4.6, C.coral)), x, y);
+    for (const [x, y, z] of [[-236, 140, 1.3], [-270, 142, 1.7], [-314, 144, 2], [250, 142, 1.3], [282, 144, 1.7], [322, 146, 2]]) stamp(p, DECOR.palm(z), x, y, x > 0); for (const [x, y, z] of [[-206, 88, 1.3], [-222, 80, 1], [204, 116, 1.1]]) stamp(p, DECOR.bush(z, THEMES.beacon.leaf), x, y);
+    for (const [x, y] of [[-208, 34], [-170, 60], [-90, 100], [-2, 102], [74, 98]]) { const k = pen(10, 18, y < 70 ? 1.2 : 1); k.part((d) => d.box(-1, 0, 1, 9, C.wood)).part((d) => d.ell(0, 11.6, 2.8, 3.2, C.yellow)).part((d) => d.box(-3, 14, 3, 15.6, C.coral)); stamp(p, k, x, y); glow(p, x, y + 12, 13, 12, "#fff0b0", 0.42, 1.2, 4); }
+    return p;
+  },
+  // Hai cọc gỗ buộc thừng, một bạn hải âu đậu trên đầu cọc.
+  left() { const q = corner(), a = ["#2c7a86", "#1f5f74", "#174960"], b = ["#1f5f74", "#184b64", "#123850"], ink = "#0f1f3f", wood = ["#7a6184", "#584668", "#3e314f"], k = Object.assign(pen(120, 168, 1), { cx: 0, q, gy: 170 });
+    for (const [x, w, h] of [[8, 9, 132], [32, 8, 92]]) { k.part((d) => d.turn(x, 0, h, () => w, (u, t) => wood[u < -0.4 ? 0 : u > 0.35 ? 2 : 1]).ell(x, h, w, 3, wood[0]), ink); for (const y of [h - 26, h - 21, h - 16]) k.part((d) => d.line([[x - w - 1, y + 1], [x, y - 1], [x + w, y + 1]], 4, "#b98f7c"), ink); }
+    k.part((d) => d.line([[17, 112], [22, 92], [28, 86], [31, 74]], 3, "#b98f7c"), ink);
+    k.part((d) => d.ell(30, 101, 13, 8, ["#f4f0ff", "#c9c4e8", "#8f8cc0"]).poly([[14, 104], [22, 108], [24, 98]], "#5c5a92"), ink).part((d) => d.ball(41, 111, 7, ["#f4f0ff", "#d5d0f0", "#9d99cc"]), ink).part((d) => d.poly([[46, 113], [52, 109.6], [46, 108.4]], "#f0983a"), ink).dot(42, 113, ink, 2); k.line([[22, 103], [32, 98], [37, 102]], 2, "#8f8cc0");
+    return leaves(q, a, b, ink, [[[0, -8], [40, 24], [112, 12], 9], [[-6, -6], [12, 34], [48, 46], 12], [[-4, -10], [30, 30], [84, 26], 11, 1], [[-12, -10], [4, 24], [34, 28], 11]]); },
+  // Bánh lái tàu cũ dựng bên bãi cọ.
+  right() { const q = corner(), a = ["#2c7a86", "#1f5f74", "#174960"], b = ["#1f5f74", "#184b64", "#123850"], ink = "#0f1f3f", wood = ["#9a6f78", "#6f4d64", "#4b3550"], k = Object.assign(pen(120, 168, 1), { cx: 0, q, gy: 170 }), X = 2, Y = 70;
+    k.part((d) => { for (let i = 0; i < 8; i++) { const t = i * 0.7854 + 0.2, at = (r) => [X + Math.cos(t) * r, Y + Math.sin(t) * r]; d.line([at(6), at(47)], 4, wood[1]).ball(...at(47), 4, wood); } }, ink); k.part((d) => d.ball(X, Y, 37, (u, v) => wood[u * 0.5 + v < -0.3 ? 0 : u * 0.5 + v > 0.5 ? 2 : 1]).cut((x, y) => Math.hypot(x - X, y - Y) < 28), ink).part((d) => d.ball(X, Y, 10, wood), ink).part((d) => d.ball(X, Y, 4, ["#ffd98a", "#e8a04a", "#a8663a"]), ink);
+    return flipped(leaves(q, a, b, ink, [[[-4, 90], [6, 140], [34, 160], 8], [[-4, 100], [20, 134], [52, 132], 7, 1], [[0, -8], [36, 22], [104, 14], 9], [[-6, 4], [10, 30], [38, 42], 10], [[-4, -10], [30, 34], [78, 30], 11, 1]])); },
+};
+
 /* ================= ghi file ================= */
 const SHOTS = fileURLToPath(new URL("../../../.e2e-shots/", import.meta.url)), OUT = fileURLToPath(new URL("../../../assets/pixel/land/", import.meta.url)), PARTS = ["far", "mid", "near", "left", "right"];
 export function compose(id, art, w = 456, h = 256) {
@@ -622,13 +784,13 @@ export function compose(id, art, w = 456, h = 256) {
   for (const k of PARTS.slice(0, 3)) over(art[k], mid - CX, h - GY);
   const shade = (x, y, r) => { const b = Math.max(1, Math.round(r * 0.34)); for (let j = -b; j <= b; j++) { const n = Math.round(r * Math.sqrt(1 - (j / (b + 0.5)) ** 2)); for (let i = -n; i < n; i++) { const a = p.get(x + i, y + j); if (a) p.set(x + i, y + j, mix(a, "#261850", 0.3)); } } };
   const things = LANDS[id].props.map(([name, x, y, s]) => ({ y, go: () => { const q = DECOR[name](s, ...(t.leaf && ["tree", "pine", "bush"].includes(name) ? [t.leaf] : [])); shade(mid + x, h - y, Math.round(q.w * 0.42)); over(q, mid + x - q.w / 2, h - y - q.h + 1); } }));
-  for (const [x, y] of id === "mystery" ? [[0, 88]] : STONES) things.push({ y: y - 9, go: () => { const q = STOPS[id](id === "mystery" ? 1 : [2, 1, 0, 0][STONES.findIndex(([a]) => a === x)]); shade(mid + x, h - y + 8, 20); over(q, mid + x - q.w / 2, h - y + 9 - q.h); } });
+  for (const [i, [x, y]] of (id === "mystery" ? TRIO : STONES).entries()) things.push({ y: y - 9, go: () => { const q = STOPS[id]([2, 1, 0, 0][i]); shade(mid + x, h - y + 8, 20); over(q, mid + x - q.w / 2, h - y + 9 - q.h); } });
   things.sort((a, b) => b.y - a.y).forEach((o) => o.go());
   const out = Math.max(0, Math.round((456 - w) * 0.35)); // màn hình hẹp: kéo khung lá ra ngoài để không che ô chơi
   over(art.left, -out, h - 170); over(art.right, w - 120 + out, h - 170);
   return p;
 }
-const argv = process.argv.slice(2), sheet = argv.includes("--sheet"), size = argv.find((a) => a.startsWith("--size="))?.slice(7), ids = argv.filter((a) => !a.startsWith("--")), ALL = { meadow, hill, forest, night, season, bell: bellTown, ring, garden, mystery };
+const argv = process.argv.slice(2), sheet = argv.includes("--sheet"), size = argv.find((a) => a.startsWith("--size="))?.slice(7), ids = argv.filter((a) => !a.startsWith("--")), ALL = { meadow, hill, forest, night, season, bell: bellTown, ring, garden, cloud, beacon, mystery };
 for (const id of ids.length ? ids : Object.keys(ALL)) {
   const art = Object.fromEntries(PARTS.map((k) => [k, ALL[id][k]?.()]));
   for (const k of PARTS) if (art[k]) savePng(art[k], `${OUT}${id}-${k}.png`);

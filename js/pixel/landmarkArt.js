@@ -539,6 +539,149 @@ function scarecrow(s, f = 0) {
   return k.dot(10.4, 26.8 + hop, C.white[0], px(k, 1)).q;
 }
 
-export const LANDMARKS = { launchpad, snailstation, mushhouse, observatory, twotree, belltower, orrery, greenhouse };
-export const THEMED = { flag, satellite, rover, helmetpot, spiraltree, fossil, windmill, glowshrooms, fern, lantern, bluecrystal, meteor, egg, snowpine, blossom, snowman, tulips, clockhouse, bellpost, alarm, gear, ringrock, hooptree, sunstar, wateringcan, pumpkin, scarecrow };
-export const FRAMES = { launchpad: 4, snailstation: 4, mushhouse: 4, observatory: 4, satellite: 4, windmill: 6, glowshrooms: 6, lantern: 4, bluecrystal: 4, meteor: 4, egg: 6, twotree: 8, blossom: 8, snowman: 8, tulips: 4, belltower: 4, clockhouse: 4, bellpost: 4, alarm: 12, orrery: 16, gear: 6, ringrock: 8, greenhouse: 4, sunstar: 4, wateringcan: 4, scarecrow: 4 };
+/* ---------- Hành tinh Mây Trôi: mây làm đất, gió làm đường ---------- */
+export const CLOUD = ["#ffffff", "#f1e8ff", "#c6b4ec"], BLUSH = ["#fff3f7", "#ffc6dc", "#e18fbd"], LILAC = ["#e6d6ff", "#b598e6", "#7c5fba"];
+// Mây mập: bóng ở dưới, thân, rồi đốm sáng trên lưng từng búi. list: [x, y, r].
+export const fluff = (d, list, c = CLOUD) => { for (const [k, u, v, i] of [[1, 0, 0, 2], [0.88, -0.05, 0.14, 1], [0.54, -0.2, 0.36, 0]]) for (const [x, y, r] of list) d.ball(x + r * u, y + r * v, r * k, c[i]); return d; };
+// Cờ đuôi nheo bay về bên phải, chân cờ ở (x, y), pha p tính bằng vòng.
+export const pennant = (k, x, y, w, h, p, c = C.coral) => { const n = 8, wave = (t) => Math.sin((t * 1.1 - p) * 6.2832) * h * 0.17 * (0.3 + t), xs = Array.from({ length: n + 1 }, (_, i) => i / n); return k.part((d) => d.poly([...xs.map((t) => [x + w * t, y + h + wave(t)]), [x + w * 0.74, y + h / 2 + wave(0.74)], ...xs.toReversed().map((t) => [x + w * t, y + wave(t)])], (u) => { const e = Math.cos(((u + 1) * 0.55 - p) * 6.2832); return c[e > 0.45 ? 0 : e < -0.5 ? 2 : 1]; })); };
+
+// Bến mây: tháp gác tròn, cầu gỗ vươn ra, một bạn mây con buộc dây chờ khách.
+function skydock(s, f = 0) {
+  const k = pen(48, 64, s), p = f / 8, bob = Math.sin(p * 6.2832) * 1.1, wall = ["#fffaf0", "#f0e2f6", "#bfa6da"];
+  k.part((d) => fluff(d, [[-19, 5, 5], [18, 4.6, 5.2], [-10, 6.4, 7], [8, 5.6, 6.4], [0, 5, 6]]).cut((x, y) => y < 0));
+  for (const x of [8, 19]) k.part((d) => d.box(x - 1.2, 5, x + 1.2, 15, C.wood));
+  k.part((d) => d.box(-2, 14, 23, 17, C.wood).over((o) => { for (let x = 3; x < 23; x += 4) o.box(x, 14, x + 0.8, 16.2, C.wood[2]); }));
+  // Bạn mây con bập bềnh, dây buộc vào cọc.
+  k.part((d) => d.box(20, 16.6, 22, 21, C.wood)).line([[20.6, 19.4], [18, 20.4 + bob * 0.4], [16.4, 23 + bob]], 0.9, C.wood[2]);
+  k.part((d) => fluff(d, [[8.6, 25.6 + bob, 4], [18.4, 25.6 + bob, 3.8], [13.4, 28 + bob, 5.8]], BLUSH)); for (const x of [10.6, 15]) k.dot(x, 28.4 + bob, INK, px(k, 1.2), px(k, 2)); k.dot(8.8, 25.8 + bob, C.pink[1], px(k, 1.6), px(k, 1)).dot(16.6, 25.8 + bob, C.pink[1], px(k, 1.6), px(k, 1)).line([[12.2, 25.4 + bob], [13.2, 24.8 + bob], [14.4, 25.4 + bob]], 0.8, C.pink[2]);
+  // Tháp gác: thân hơi thót, đai gỗ, cửa vòm.
+  k.part((d) => d.turn(-9, 7, 37, (t) => 8.6 - 1.8 * t, (u) => wall[u < -0.42 ? 0 : u > 0.4 ? 2 : 1]).over((o) => { for (const y of [19.6, 34]) o.box(-19, y, 1, y + 1.6, LILAC[1]); for (const [x, y] of [[-15, 23], [-6, 30], [-13.6, 29], [-5.4, 13]]) o.box(x, y, x + 2.4, y + 1, wall[2]); }));
+  k.part((d) => d.box(-12, 7, -6, 13.4, C.teal[1]).ell(-9, 13.4, 3, 3, C.teal[1]).over((o) => o.box(-12, 7, -10.4, 17, C.teal[0]).box(-7.4, 7, -6, 17, C.teal[2]))); k.dot(-7.6, 12, C.yellow[0], px(k, 1));
+  win(k, -9, 23.4, 1.9, 4);
+  // Ban công, buồng gác, mái hồng viền mây.
+  k.part((d) => d.box(-15, 39, -3, 49, PLUM).over((o) => { for (const x of [-13.8, -10.2, -6.6]) o.box(x, 40.6, x + 2.4, 47, C.yellow[1]).box(x, 43, x + 1.2, 47, C.yellow[0]); }));
+  k.part((d) => d.box(-18, 36.6, 0, 40, C.wood).over((o) => { for (let x = -15; x < 0; x += 3) o.box(x, 37.2, x + 1.2, 39, C.wood[2]); }));
+  pennant(k, -8.4, 56.6, 14, 5, p); k.part((d) => d.box(-9.7, 54, -8.3, 62.6, C.wood));
+  k.part((d) => d.turn(-9, 48, 58.4, (t) => 9.4 * (1 - t) ** 0.8 + 0.5, (u, t) => (Math.floor(t * 6) % 2 ? BLUSH : ["#ffb3cd", "#f583ab", "#c4527f"])[u < -0.3 ? 0 : u > 0.34 ? 2 : 1]));
+  return k.part((d) => fluff(d, [[-17.6, 48.8, 2], [-13.4, 48.2, 2.3], [-9, 48, 2.4], [-4.6, 48.2, 2.3], [-0.4, 48.8, 2]])).q;
+}
+
+// Khinh khí cầu neo vào một cái cọc, lơ lửng lên xuống.
+function balloon(s, f = 0) {
+  const k = pen(30, 52, s), y = Math.sin((f / 8) * 6.2832) * 1.2, R = 12.6, Y = 36.6 + y, gore = [C.coral, C.cream, C.teal, C.cream, C.coral, C.cream, C.teal];
+  k.line([[4, 1.6], [2.6, 5], [1, 9 + y]], 0.9, C.wood[2]).part((d) => d.ell(0, 0.4, 6.4, 2.2, CLOUD).cut((a, b) => b < 0)).part((d) => d.box(3, 0, 5.4, 3.6, C.wood));
+  for (const m of [-1, 0, 1]) k.line([[m * 4, 12 + y], [m * 3.6, 24 + y]], 0.9, C.wood[2]);
+  k.part((d) => {
+    d.ball(0, Y, R, C.cream[1]).poly([[-10.6, Y - 5.6], [-3.8, Y - 14.4], [3.8, Y - 14.4], [10.6, Y - 5.6]], C.cream[1]);
+    // Bảy múi vải phồng, múi giữa rộng nhất.
+    d.over((o) => { const w = (b) => (b > -5.6 ? Math.sqrt(Math.max(0.02, 1 - (b / R) ** 2)) * R : 11 - (-5.6 - b) * 0.78); for (let b = -15; b < R + 1; b += 1 / o.s) for (let a = -R; a < R; a += 1 / o.s) { const u = a / w(b); if (Math.abs(u) > 1.05) continue; const g = Math.max(0, Math.min(6, Math.floor((Math.asin(Math.max(-1, Math.min(1, u))) / 3.1416 + 0.5) * 7))), l = u * 0.62 - (b / R) * 0.7; o.dot(a, Y + b, gore[g][l < -0.42 ? 0 : l > 0.44 ? 2 : 1]); } o.line([[-6, Y + 6.4], [-7.6, Y + 3.4]], 1.2, C.white[0]); });
+  });
+  k.part((d) => d.box(-4.6, Y - 15.8, 4.6, Y - 13.2, C.yellow));
+  return k.part((d) => d.box(-4.4, 7 + y, 4.4, 12.4 + y, C.wood).over((o) => { for (const [i, h] of [[0, 8.4], [1, 10.4]]) for (let x = -4 + i; x < 4; x += 2) o.box(x, h + y, x + 1, h + 1 + y, C.wood[2]); })).part((d) => d.box(-5.2, 11.6 + y, 5.2, 13.4 + y, C.wood[0])).q;
+}
+
+// Cây mây: thân xoắn, tán là một đám mây hồng đáy phẳng, vài giọt mưa treo như quả.
+function cloudtree(s) {
+  const k = pen(30, 32, s), bark = ["#c9a6d8", "#94709f", "#67497a"];
+  k.part((d) => d.line([[0.6, 8], [6, 13], [7, 17]], 1.8, bark[1]).line([[-0.4, 10], [-5.4, 14], [-6.4, 17]], 1.6, bark[1]).turn((t) => 1.2 * Math.sin(t * 5), 0, 18, (t) => 1.7 + 2 * (1 - t) ** 4, bark)).part((d) => d.ell(-3.6, 0, 3, 2, CLOUD).ell(3.4, 0, 3.6, 2.6, CLOUD).cut((x, y) => y < 0));
+  for (const [x, y, n] of [[-9, 15, 1.6], [9.4, 15.4, 2.6]]) k.line([[x, y + 1], [x, y - n]], 0.8, bark[2]).part((d) => d.ell(x, y - n - 2, 1.5, 1.7, AQUA).box(x - 0.4, y - n - 1, x + 0.4, y - n + 0.4, AQUA[0]));
+  return k.part((d) => fluff(d, [[-10, 18.6, 4.4], [10, 18.6, 4.2], [-3.4, 18.4, 4.8], [4, 18.2, 4.6], [-6.4, 22.6, 5.6], [7, 22.4, 5.2], [0.4, 25.4, 5.8]], BLUSH).cut((x, y) => y < 15.4).over((o) => { for (const [x, y, r, m] of [[-5.6, 21, 2.7, 1], [6, 20.6, 2.4, -1]]) o.line(spiral(x, y, r, m * 1.25, m > 0 ? 0.2 : 2.9, 0.2), 0.9, BLUSH[2]); })).q;
+}
+
+// Ống gió sọc đỏ trắng phồng theo từng nhịp.
+function windsock(s, f = 0) {
+  const k = pen(31, 29, s), p = f / 6, at = (t) => 23 - 3.6 * t * t + Math.sin((t - p) * 6.2832) * 1.5 * t, h = (t) => 3.8 - 1.7 * t + 0.4 * Math.sin((t * 1.4 - p) * 6.2832);
+  k.part((d) => fluff(d, [[-11, 1.4, 2.6], [-6, 1, 2.4], [-8.6, 2, 2.8]]).cut((x, y) => y < 0)).part((d) => d.box(-9.4, 2.6, -7.6, 27.4, C.wood)).part((d) => d.ball(-8.5, 27.6, 1.4, C.yellow));
+  k.line([[-8, 26], [-4.6, 26]], 0.9, C.wood[2]).line([[-8, 20], [-4.6, 20]], 0.9, C.wood[2]);
+  k.part((d) => { const n = Math.ceil(18 * k.s * 1.5); for (let i = 0; i <= n; i++) { const t = i / n, x = -5 + t * 18, c = Math.floor(t * 5) % 2 ? C.white : C.coral, a = at(t), r = h(t); d.box(x, a - r, x + 1 / k.s, a + r, c[1]).box(x, a + r * 0.35, x + 1 / k.s, a + r, c[0]).box(x, a - r, x + 1 / k.s, a - r * 0.45, c[2]); } });
+  return k.part((d) => d.ell(-5, at(0), 1.5, 4.4, C.stone)).ell(-5, at(0), 0.7, 2.8, PLUM).q;
+}
+
+// Chong chóng giấy bốn cánh gấp.
+function pinwheel(s, f = 0) {
+  const k = pen(22, 28, s), hues = [C.pink, C.yellow, C.teal, C.violet], Y = 16.4;
+  k.part((d) => d.box(-0.9, 0, 0.9, Y, C.wood)).part((d) => fluff(d, [[-2.4, 0.4, 2], [2.4, 0.2, 1.8]]).cut((x, y) => y < 0));
+  for (let i = 0; i < 4; i++) { const a = -((i + f / 4) * Math.PI) / 2 + 0.3, at = (r, e) => [Math.cos(a) * r - Math.sin(a) * e, Y + Math.sin(a) * r + Math.cos(a) * e], c = hues[i]; k.part((d) => d.poly([at(0, -0.6), at(9.8, -0.6), at(8, 6.6), at(4.4, 5.4), at(0, 1.4)], c[1]).over((o) => o.poly([at(-1, -1), at(10.6, -1), at(9, 3.4), at(3.4, 1.6)], c[0]))); }
+  return k.part((d) => d.ball(0, Y, 1.9, C.coral)).q;
+}
+
+/* ---------- Hành tinh Hải Đăng: biển lặng lúc chiều xuống ---------- */
+export const SEA = ["#b4f3ea", "#4cbfc4", "#26869f"], MOSS = ["#b8eda6", "#66c08a", "#378a78"], CRAG = ["#c3cdea", "#8391bd", "#535f90"], PEARL = ["#fff1e2", "#ffb9a4", "#e07f86"];
+// Vũng nước dưới chân, vài gợn sáng trôi theo khung hình.
+const pool = (k, w, h, f = 0, n = 8) => k.part((d) => d.ell(0, h * 0.6, w, h, (u, v) => SEA[v < -0.5 ? 0 : v > 0.45 || u > 0.7 ? 2 : 1]).cut((x, y) => y < 0).over((o) => { for (const [x, y, l, i] of [[-0.55, 0.9, 4, 0], [0.5, 0.5, 5, 0.4], [-0.2, 0.2, 3.4, 0.7]]) { const m = Math.sin((f / n + i) * 6.2832) * 1.3; o.line([[x * w + m, y * h], [x * w + l + m, y * h]], 0.8, "#e9fffa"); } }));
+
+// Ngọn hải đăng sọc kem san hô trên mỏm đá, luồng sáng quay một vòng.
+function lighthouse(s, f = 0) {
+  const k = pen(50, 60, s), a = (f / 16) * 6.2832, side = Math.cos(a), front = Math.sin(a), Y = 48.6, len = Math.abs(side) * 20;
+  if (len > 1) k.part((d) => { const m = Math.sign(side); d.poly([[0, Y + 1.6], [m * (3 + len), Y + 5.4], [m * (3 + len), Y - 4.6], [0, Y - 1.6]], (u, v, x, y) => { const t = m > 0 ? (u + 1) / 2 : (1 - u) / 2; return t > 0.82 && (x + y) % 2 ? null : t > 0.62 && (x % 2 && y % 2) ? null : Math.abs(v) < 0.34 * (1.1 - t) + 0.1 ? "#fffbe0" : C.yellow[0]; }); }, null);
+  // Mỏm đá phủ rêu, nhà nhỏ của Bíp nép bên phải.
+  k.part((d) => { for (const [x, y, rx, ry] of [[-13, 3, 8, 5], [12, 2.6, 10, 5], [0, 4.6, 12, 7]]) d.ell(x, y, rx, ry, rim(CRAG)); d.cut((x, y) => y < 0).over((o) => { for (const [x, y, w] of [[-14, 7.4, 6], [13, 7, 8], [-1, 11, 10]]) o.ell(x, y, w, 2.1, MOSS); o.line([[-9, 4], [-6, 1]], 1, CRAG[2]).line([[5, 5], [7, 2]], 1, CRAG[2]); }); });
+  k.part((d) => d.box(8.6, 7, 18, 14.4, C.cream)); gable(k, 13.3, 13.6, 7.4, 6.6, C.teal); win(k, 15.6, 9, 1.3, 1.8); k.part((d) => d.box(10, 7, 12.6, 11.4, C.wood));
+  k.part((d) => d.turn(-1, 8, 42, (t) => 9 - 3.4 * t ** 0.85, (u, t) => { const i = Math.floor((t + 0.022 * (1 - u * u)) * 6.1); return (i % 2 ? C.coral : C.cream)[u < -0.42 ? 0 : u > 0.4 ? 2 : 1]; }));
+  k.part((d) => d.box(-4, 9, 2, 15, C.teal[1]).ell(-1, 15, 3, 3, C.teal[1]).over((o) => o.box(-4, 9, -2.6, 18.6, C.teal[0]).box(0.8, 9, 2, 18.6, C.teal[2]))); win(k, -1, 22.6, 1.5, 3); win(k, -1, 32.4, 1.4, 2.6);
+  // Buồng đèn kính, đèn sáng nhất lúc chiếu thẳng về phía mình.
+  const on = front > 0.4 ? [C.white[0], "#fffbe0", C.yellow[0]] : front < -0.4 ? [C.yellow[1], C.yellow[1], C.yellow[2]] : ["#fffbe0", C.yellow[0], C.yellow[1]];
+  k.part((d) => d.box(-5, 44, 3, 52, on[2])).part((d) => d.ball(-1, Y, 2.6, on), null);
+  k.line([[-3.6, 44], [-3.6, 52]], 0.8, C.wood[2]).line([[2.2, 44], [2.2, 52]], 0.8, C.wood[2]);
+  k.part((d) => d.box(-8, 41, 6, 44, C.stone).over((o) => { for (let x = -6.6; x < 6; x += 2.6) o.box(x, 42, x + 1.1, 43.4, C.stone[2]); }));
+  k.part((d) => d.ell(-1, 51.4, 6, 6, C.coral).cut((x, y) => y < 51.4)).part((d) => d.box(-7.6, 50.6, 5.6, 52.2, C.coral)).part((d) => d.ball(-1, 58, 1.4, GOLD));
+  if (front > 0.4) { k.twinkle(-1, Y, px(k, front > 0.9 ? 5 : 3), "#ffffff"); k.twinkle(-9, 54, px(k, 1)); k.twinkle(7.6, 45.6, px(k, 1)); }
+  // Bọt sóng quanh chân đá.
+  return k.part((d) => { for (const [i, [x, r]] of [[-20, 2], [-14, 2.6], [-6, 2.2], [2, 2.6], [10, 2.2], [18, 2.8]].entries()) d.ell(x, 0, r + 1.4, r * (0.8 + 0.25 * Math.sin(a + i * 1.7)), ["#ffffff", SEA[0], SEA[1]]); d.cut((x, y) => y < 0); }, SEA[2]).q;
+}
+
+function sailboat(s, f = 0) {
+  const k = pen(34, 36, s), y = Math.sin((f / 8) * 6.2832) * 0.9, r = Math.cos((f / 8) * 6.2832) * 0.5; // y: bập bềnh, r: ngọn buồm nghiêng qua lại
+  pool(k, 16, 3.6, f);
+  k.part((d) => d.box(-1 , 9 + y, 0.4, 32 + y, C.wood)); pennant(k, 0.4 + r, 30.6 + y, 7, 3.4, f / 8, C.yellow);
+  k.part((d) => d.poly([[-1.6 + r, 30 + y], [-1.6, 11.4 + y], [-12, 11.4 + y], [-9.6, 17 + y], [-5.6, 24.6 + y]], (u) => C.cream[u < -0.1 ? 0 : 1]).over((o) => o.box(-13, 14 + y, 0, 16.6 + y, C.coral[1]).box(-13, 19.4 + y, 0, 21.6 + y, C.coral[1]))).part((d) => d.poly([[1.4 + r, 28 + y], [1.4, 11.4 + y], [12, 11.4 + y], [7, 19 + y]], C.teal));
+  k.part((d) => d.poly([[-13.6, 9.6 + y], [-10.6, 2.6 + y], [9, 2.6 + y], [14.6, 11 + y], [10, 9.6 + y]], (u, v) => C.wood[v < -0.6 ? 0 : v > 0.5 ? 2 : 1]).over((o) => o.line([[-13, 7.4 + y], [12.4, 7.4 + y]], 1.3, C.cream[0])));
+  for (const x of [-5.6, 0, 5.6]) k.dot(x, 6 + y, C.yellow[0], px(k, 1.2));
+  return k.part((d) => { for (const [x, w] of [[-11, 3.4], [-3, 4.4], [6, 4]]) d.ell(x + r, 2.4, w, 1.3, ["#ffffff", SEA[0], SEA[0]]); }, null).q;
+}
+
+// Cây cọ thân cong có đốt, tàu lá rủ và ba quả dừa.
+function palm(s) {
+  const k = pen(36, 36, s), top = [3.4, 24], leaf = ["#8ff0c4", "#3fb99a", "#26837a"];
+  k.part((d) => d.ell(-3, 0, 9, 3.6, SAND).cut((x, y) => y < 0)).part((d) => d.turn((t) => -4 + 7.4 * t ** 1.7, 1, 24, (t) => 1.7 + 1.1 * (1 - t) ** 2, (u, t) => (Math.floor(t * 9) % 2 ? C.wood : ["#e8b57c", "#c88d52", "#8f5932"])[u < -0.3 ? 0 : u > 0.36 ? 2 : 1]));
+  // Mỗi tàu lá là một cung tròn thuôn, mép dưới xẻ răng.
+  const frond = (m, up, reach, drop, w, c) => k.part((d) => { const P = (t) => [top[0] + m * reach * t, top[1] + up * Math.sin(t * 2.2) - drop * t ** 2.2], n = 12, A = [], B = []; for (let i = 0; i <= n; i++) { const t = i / n, [x, y] = P(t), h = w * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.1)) ** 0.7; A.push([x, y + h * 0.4]); B.unshift([x, y - h * (i % 2 ? 1.25 : 0.55)]); } d.poly([...A, ...B], c[1]).over((o) => o.line(Array.from({ length: 9 }, (_, i) => { const [x, y] = P(i / 8); return [x, y + w * 0.22]; }), 0.9, c[0])); });
+  const back = [leaf[1], leaf[2], leaf[2]]; frond(1, 8, 11, 6, 3.4, back); frond(-1, 9, 12, 5, 3.4, back); frond(1, 9.6, 5, 0, 2.8, back);
+  frond(1, 5, 12.6, 14, 4, leaf); frond(-1, 6, 17, 13, 4.2, leaf); frond(-1, 2.6, 10.6, 15, 3.6, leaf);
+  return k.part((d) => d.ball(1.4, 21.6, 1.9, C.wood)).part((d) => d.ball(5.2, 21.4, 1.9, C.wood)).part((d) => d.ball(3.4, 20, 1.9, C.wood)).q;
+}
+
+// Phao tiêu: thân sọc, lồng đèn trên đỉnh nháy sáng, nghiêng theo sóng.
+function buoy(s, f = 0) {
+  const k = pen(24, 29, s), q = (f / 8) * 6.2832, y = Math.sin(q) * 0.8, r = Math.cos(q) * 1.5, X = (t) => r * t, on = f % 4 < 2;
+  pool(k, 11, 3.2, f);
+  k.part((d) => d.turn((t) => X(0.35 * t), 2.4 + y, 9 + y, (t) => 8 - 0.8 * t, (u) => C.coral[u < -0.4 ? 0 : u > 0.4 ? 2 : 1]).ell(X(0.35), 9 + y, 7.2, 1.8, C.coral[0]));
+  k.part((d) => d.turn((t) => X(0.35 + 0.45 * t), 9 + y, 19 + y, (t) => 4.6 - 1.8 * t, (u, t) => (Math.floor(t * 3) % 2 ? C.coral : C.cream)[u < -0.35 ? 0 : u > 0.38 ? 2 : 1]));
+  k.part((d) => d.box(X(0.8) - 3.8, 18.4 + y, X(0.8) + 3.8, 20.2 + y, C.stone)).part((d) => d.ell(X(0.9), 22.4 + y, 2.6, 2.8, on ? [C.white[0], C.yellow[0], C.yellow[1]] : C.yellow.map((c) => mix(c, C.wood[2], 0.35)))).part((d) => d.box(X(1) - 2.4, 25 + y, X(1) + 2.4, 26.4 + y, C.coral));
+  if (on) for (const m of [-1, 1]) k.line([[X(0.9) + m * 5, 23.4 + y], [X(0.9) + m * 7.4, 24.4 + y]], 0.9, C.yellow[0]).line([[X(0.9) + m * 5, 21 + y], [X(0.9) + m * 7, 20.4 + y]], 0.9, C.yellow[0]);
+  return k.part((d) => { for (const [x, w] of [[-5.4, 3.4], [4, 3.8]]) d.ell(x, 2.4, w, 1.2, ["#ffffff", SEA[0], SEA[0]]); }, null).q;
+}
+
+// Vỏ sò quạt, trong lòng có viên ngọc.
+function shell(s) {
+  const k = pen(26, 18, s), fan = (r, a) => [Math.cos(a) * r, 2.6 + Math.sin(a) * r * 1.02], n = 7;
+  k.part((d) => d.ell(0, 0, 9.6, 2.6, SAND).cut((x, y) => y < 0)).part((d) => d.poly([[-4.6, 1], [-3.4, 5], [3.4, 5], [4.6, 1]], PEARL));
+  k.part((d) => { const P = [[0, 1.6]]; for (let i = 0; i <= n * 4; i++) { const t = i / (n * 4), a = Math.PI * (1.02 - 1.04 * t); P.push(fan(11.2 + 1.5 * Math.abs(Math.sin(t * n * Math.PI)), a)); } d.poly(P, PEARL[1]); d.over((o) => { for (let i = 0; i < n; i++) { const a = Math.PI * (1.02 - (1.04 * (i + 0.36)) / n), b = Math.PI * (1.02 - (1.04 * (i + 0.02)) / n); o.poly([[0, 1.6], fan(14, a + 0.13), fan(14, a - 0.06)], i > 4 ? PEARL[1] : PEARL[0]); if (i) o.line([fan(3, b), fan(13, b)], 0.8, PEARL[2]); } }); });
+  return k.part((d) => d.ball(0, 3.4, 3, [C.white[0], "#eef2ff", "#b9c3ea"])).q;
+}
+
+// Mỏ neo dựng nghiêng, dây thừng quấn quanh.
+function anchor(s) {
+  const k = pen(24, 27, s), iron = ["#a9b8e6", "#5f70ab", "#3b4778"], at = (x, y) => [x * 0.985 + y * 0.17 - 2, y * 0.985 - x * 0.17 + 0.6];
+  k.part((d) => d.line([at(1, 22.4), at(5, 21.6), at(7.6, 18.4), at(6.8, 14.4), at(1, 11.6)], 1.4, C.cream[1]));
+  k.part((d) => d.ball(...at(0, 22.6), 2.9, iron).cut((x, y) => { const [a, b] = at(0, 22.6); return Math.hypot(x - a, y - b) < 1.3; }));
+  k.part((d) => { d.line(Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1.04 + (0.92 * i) / 12); return at(Math.cos(a) * 9, 10.4 + Math.sin(a) * 8.6); }), 2.6, iron[1]); for (const m of [-1, 1]) d.poly([at(m * 11.4, 8), at(m * 8.4, 14), at(m * 5.4, 8.4)], iron[m < 0 ? 0 : 1]); d.line([at(0, 20), at(0, 2)], 2.8, iron[1]).line([at(-0.8, 20), at(-0.8, 3)], 0.9, iron[0]); });
+  k.part((d) => d.line([at(-5.4, 17.4), at(5.4, 17.4)], 2.2, C.wood[1]).line([at(-5.4, 18), at(5.4, 18)], 0.8, C.wood[0]));
+  for (const y of [8, 11]) k.line([at(-1.6, y), at(1.4, y + 1.4)], 1.2, C.cream[1]);
+  return k.part((d) => d.ell(-3, 0, 8, 3.4, SAND).ell(7, 0, 4.6, 2.6, SAND).cut((x, y) => y < 0)).q;
+}
+
+export const LANDMARKS = { launchpad, snailstation, mushhouse, observatory, twotree, belltower, orrery, greenhouse, skydock, lighthouse };
+export const THEMED = { flag, satellite, rover, helmetpot, spiraltree, fossil, windmill, glowshrooms, fern, lantern, bluecrystal, meteor, egg, snowpine, blossom, snowman, tulips, clockhouse, bellpost, alarm, gear, ringrock, hooptree, sunstar, wateringcan, pumpkin, scarecrow, balloon, cloudtree, windsock, pinwheel, sailboat, palm, buoy, shell, anchor };
+export const FRAMES = { launchpad: 4, snailstation: 4, mushhouse: 4, observatory: 4, satellite: 4, windmill: 6, glowshrooms: 6, lantern: 4, bluecrystal: 4, meteor: 4, egg: 6, twotree: 8, blossom: 8, snowman: 8, tulips: 4, belltower: 4, clockhouse: 4, bellpost: 4, alarm: 12, orrery: 16, gear: 6, ringrock: 8, greenhouse: 4, sunstar: 4, wateringcan: 4, scarecrow: 4, skydock: 8, balloon: 8, windsock: 6, pinwheel: 16, lighthouse: 16, sailboat: 8, buoy: 8 };

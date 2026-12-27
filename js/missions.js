@@ -2,14 +2,15 @@
 // Dữ liệu màn chơi. Bản đồ vẽ bằng chữ, nhìn đúng như trên màn hình (hàng trên cùng là phía xa):
 //   . ô trống   # đá   g tinh thể phải nhặt   x pha lê chặn đường   * ngôi sao
 //   s ô tuyết   b ô chuông   o hạt sao, nhặt được thì số trên túi tăng một
+//   1 tới 9: mây tới sau bấy nhiêu nhịp   ~ mây qua lại   G cửa   P nút mở cửa   n w u e: Bíp, quay mặt lên, trái, xuống, phải
 //   ^ < v >  rồng đứng đó và quay mặt về hướng này     dấu cách: không có ô
-import { cellKey, countBlocks, solveFlat } from "./programEngine.js";
+import { cellKey, countBlocks } from "./programEngine.js";
 
 const say = (vi, en) => ({ vi, en });
-const DIR = { "^": 0, "<": 1, v: 2, ">": 3 };
+const DIR = { "^": 0, "<": 1, v: 2, ">": 3 }, PAL = { n: 0, w: 1, u: 2, e: 3 };
 
 export function parseMap(rows) {
-  const width = Math.max(...rows.map((r) => r.length)), arena = { tiles: new Set(), rocks: new Set(), crystals: new Set(), gems: new Set(), snow: new Set(), bells: new Set(), dust: new Set(), goal: null, start: null };
+  const width = Math.max(...rows.map((r) => r.length)), arena = { tiles: new Set(), rocks: new Set(), crystals: new Set(), gems: new Set(), snow: new Set(), bells: new Set(), dust: new Set(), clouds: new Map(), gates: new Set(), plates: new Set(), goal: null, start: null, pal: null };
   rows.forEach((row, r) => [...row].forEach((ch, c) => {
     if (ch === " ") return;
     const x = width - 1 - c, z = rows.length - 1 - r, key = cellKey(x, z); // +x nằm bên trái màn hình
@@ -21,6 +22,10 @@ export function parseMap(rows) {
     if (ch === "b") arena.bells.add(key);
     if (ch === "o") arena.dust.add(key);
     if (ch === "*") arena.goal = key;
+    if (/[1-9~]/.test(ch)) arena.clouds.set(key, Number(ch) || 0);
+    if (ch === "G") arena.gates.add(key);
+    if (ch === "P") arena.plates.add(key);
+    if (ch in PAL) arena.pal = { x, z, dir: PAL[ch] };
     if (ch in DIR) arena.start = { x, z, dir: DIR[ch] };
   }));
   arena.bounds = { minX: 0, maxX: width - 1, minZ: 0, maxZ: rows.length - 1 };
@@ -40,27 +45,33 @@ export const BLOCKS = {
   BAG_LOOP: { art: "bagsnail", label: say("Ốc Đếm Túi", "Bag snail") },
   SPELL: { art: "wand", label: say("Phép sao", "Star spell") },
   MAGIC: { art: "book", label: say("Sách phép", "Spell book") },
+  WAIT: { art: "hourglass", label: say("Chờ", "Wait"), times: 1 },
+  WAIT_UNTIL: { art: "watch", label: say("Chờ thông đường", "Wait until clear") },
+  SEND: { art: "mail", label: say("Nhắn Bíp", "Message Beep") },
+  PAL: { art: "beep", label: say("Khi Bíp nhận tin", "When Beep gets it") }, // cũng là một đường ray riêng
+  JUMP: { art: "leap", label: say("Nhảy xa", "Big jump") },
+  MOVE_BACK: { art: "backward", label: say("Đi lùi", "Step back") },
   COLOR: { art: "drop", label: say("Đổi màu", "Color") },
   DANCE: { art: "note", label: say("Nhảy múa", "Dance") },
 };
 
-// Viết gọn chương trình: "F L R" và { LOOP: 3, do: "F L" }. Mỗi khối có id riêng.
-const SHORT = { F: "MOVE_FWD", L: "TURN_LEFT", R: "TURN_RIGHT", S: "SPELL", M: "MAGIC", A: "ADD" };
+// Viết gọn chương trình: "F L R", "W3" là chờ ba nhịp, và { LOOP: 3, do: "F L" }. Mỗi khối có id riêng.
+const SHORT = { F: "MOVE_FWD", L: "TURN_LEFT", R: "TURN_RIGHT", S: "SPELL", M: "MAGIC", A: "ADD", W: "WAIT", U: "WAIT_UNTIL", T: "SEND", J: "JUMP", B: "MOVE_BACK" };
 let serial = 0;
 export const makeBlock = (cmd, extra = {}) => ({ id: `b${++serial}`, cmd, ...(BLOCKS[cmd].times && { times: BLOCKS[cmd].times }), ...extra });
-export const code = (...parts) => parts.flatMap((p) => typeof p === "string" ? p.split(" ").map((c) => makeBlock(SHORT[c])) : [p]);
+export const code = (...parts) => parts.flatMap((p) => typeof p === "string" ? p.split(" ").map((c) => makeBlock(SHORT[c[0]], c[1] ? { times: Number(c[1]) } : {})) : [p]);
 export const loop = (times, ...body) => makeBlock("LOOP", { times, body: code(...body) });
 export const until = (...body) => makeBlock("UNTIL", { body: code(...body) });
 export const ifBlocked = (...body) => makeBlock("IF_BLOCKED", { body: code(...body) });
 export const ifSnow = (yes, no) => makeBlock("IF_SNOW", { body: code(...[yes].flat()), other: code(...[no].flat()) });
 export const bagLoop = (...body) => makeBlock("BAG_LOOP", { body: code(...body) });
 
-const WALK = ["MOVE_FWD", "TURN_LEFT", "TURN_RIGHT"];
+export const WALK = ["MOVE_FWD", "TURN_LEFT", "TURN_RIGHT"];
 
 // Mỗi màn dạy một ý nhỏ và có ba bước, đi từ dễ tới khó:
 //   1. Làm quen: chỉ có ý mới, sân nhỏ.   2. Thử sức: bài chính.   3. Nhớ lại: trộn ý mới với những điều đã học ở màn trước.
 // learn: câu ghi nhớ, hiện khi thắng màn và nằm lại trong sổ tay.
-// Từng bước: slots là số khối tối đa của chương trình chính, magicSlots của sách phép, bellSlots của lời dặn cho chuông. answer: một lời giải tốt;
+// Từng bước: slots là số khối tối đa của chương trình chính, magicSlots của sách phép, bellSlots của lời dặn cho chuông, palSlots của Bíp. answer: một lời giải tốt;
 // 3 sao khi cả ba bước dùng không nhiều khối hơn nó. broken: phần cho sẵn, có thể là chương trình sai cần sửa, hoặc cuốn sách đã viết.
 // straight: bước này dạy một lệnh mới, nên xếp thẳng hàng là đủ.
 const F = "MOVE_FWD", LOOPS = [...WALK, "LOOP"], ASK = [...WALK, "UNTIL", "IF_BLOCKED"], TWO = [...WALK, "IF_SNOW"], COUNT = [...LOOPS, "SPELL", "IF_BLOCKED", "ADD", "BAG_LOOP"], BREAK = [F, "SPELL", "UNTIL", "IF_BLOCKED"], BOOK = [...WALK, "MAGIC"], CASTER = [...WALK, "SPELL", "LOOP", "MAGIC"];
@@ -459,13 +470,111 @@ export const CHAPTERS = [
       },
     ],
   },
+  {
+    id: "cloud", part: 2, title: say("Hành tinh Mây Trôi", "Cloud Planet"), idea: say("Chờ đợi", "Waiting"), about: say("Đúng lúc rồi hãy bước", "Step at just the right moment"),
+    levels: [
+      {
+        title: say("Đợi mây tới", "Wait for the cloud"), learn: say("Khối Chờ: đứng yên cho hết số nhịp rồi mới làm việc tiếp theo.", "Wait: stand still for that many beats, then do the next job."),
+        steps: [
+          { task: say("Số trên mây là còn mấy nhịp nữa mây mới tới. Chờ mây rồi hẵng bước!", "The number says how many beats until the cloud comes. Wait, then step!"), hint: say("Chụm vào khối Chờ để đổi số nhịp. Mây cần mấy nhịp nữa?", "Pinch the Wait block to change its beats. How many does the cloud need?"),
+            maps: [["*", "2", "^"]], blocks: [F, "WAIT"], slots: 4, straight: true, answer: { main: code("W2 F F") } },
+          { task: say("Mây ở xa hơn. Lúc mình đang đi thì nhịp vẫn trôi đấy nhé!", "The cloud is further away. The beats keep going while I walk!"), hint: say("Đi hai bước là hết hai nhịp. Vậy còn phải chờ mấy nhịp nữa?", "Two steps use up two beats. How many more do I have to wait?"),
+            maps: [["*", ".", "5", ".", ".", "^"]], blocks: [F, "WAIT"], slots: 6, straight: true, answer: { main: code("F F W3 F F F") } },
+          { task: say("Có khúc rẽ trước đám mây. Nhớ là quay người cũng mất một nhịp!", "There is a corner before the cloud. Turning takes a beat too!"), hint: say("Hai bước, một lần quay: vậy là đã qua mấy nhịp rồi?", "Two steps and one turn: how many beats have gone by?"),
+            maps: [[".4*", ".  ", "^  "]], blocks: [...WALK, "WAIT"], slots: 6, straight: true, answer: { main: code("F F R W F F") } },
+        ],
+      },
+      {
+        title: say("Gật đầu đếm nhịp", "Nod to the beat"), learn: say("Bước, quay hay đọc phép đều mất một nhịp. Nhớ đếm cả những nhịp ấy.", "A step, a turn or a spell takes one beat each. Count them all."),
+        steps: [
+          { task: say("Quay một cái, bước một bước, rồi chờ. Đếm thật khớp nhé!", "One turn, one step, then wait. Count carefully!"), hint: say("Lấy số trên mây trừ đi số nhịp đã dùng.", "Take the number on the cloud, minus the beats already used."),
+            maps: [["^.5*"]], blocks: [...WALK, "WAIT"], slots: 5, straight: true, answer: { main: code("R F W3 F F") } },
+          { task: say("Phá pha lê, băng qua, rồi đón mây. Đọc phép cũng mất một nhịp!", "Break the wall, walk through, catch the cloud. A spell takes a beat too!"), hint: say("Đọc phép một nhịp, đi hai nhịp. Mây tới ở nhịp thứ sáu.", "One beat for the spell, two for walking. The cloud comes on beat six."),
+            maps: [["*", "6", ".", "x", "^"]], blocks: [F, "SPELL", "WAIT"], slots: 6, straight: true, answer: { main: code("S F F W3 F F") } },
+          { task: say("Đường dài mà ít chỗ. Ốc Lặp lo phần đi, khối Chờ lo phần đợi!", "A long road and little room. The snail walks, the Wait block waits!"), hint: say("Mỗi vòng của ốc là một bước, cũng là một nhịp.", "Each round of the snail is one step, and also one beat."),
+            maps: [[">...8..*"]], blocks: [F, "LOOP", "WAIT"], slots: 5, answer: { main: [loop(3, "F"), ...code("W5"), loop(4, "F")] } },
+        ],
+      },
+      {
+        title: say("Ánh đèn trong sương", "A light in the fog"), learn: say("Không biết phải chờ bao lâu thì chờ tới khi đường thông.", "If you don't know how long to wait, wait until the way is clear."),
+        steps: [
+          { task: say("Lâu quá, chờ mấy nhịp cho đủ? Khối này tự nhìn, thấy đường thông mới đi!", "So long! This block watches for you and goes on when the way is clear."), hint: say("Khối Chờ thông đường nhìn ô ngay trước mặt mình.", "Wait until clear looks at the tile right in front of me."),
+            maps: [["*", "9", "^"]], blocks: [F, "WAIT", "WAIT_UNTIL"], slots: 3, straight: true, answer: { main: code("U F F") } },
+          { task: say("Lúc mây tới sớm, lúc mây tới muộn. Một chương trình phải kịp cả hai!", "Sometimes the cloud is early, sometimes late. One program for both!"), hint: say("Đi tới sát mép rồi mới chờ, vì mình chỉ nhìn được một ô phía trước.", "Walk to the edge first. I can only see one tile ahead."),
+            maps: [["*", "3", ".", "^"], ["*", "7", ".", "^"]], blocks: [F, "WAIT", "WAIT_UNTIL"], slots: 4, straight: true, answer: { main: code("F U F F") } },
+          { task: say("Nhiều mây quá, mỗi đám một giờ! Ốc Tìm Sao biết phải làm gì đấy.", "So many clouds, all at different times! The Star Seeker can help."), hint: say("Trước mỗi bước, mình đều chờ cho thông đường.", "Before every single step, I wait until the way is clear."),
+            maps: [["*", "8", ".", "4", ".", "^"], ["*", "9", "5", "2", "^"]], blocks: [F, "WAIT", "WAIT_UNTIL", "UNTIL"], slots: 3, answer: { main: [until("U F")] } },
+        ],
+      },
+      {
+        title: say("Chuyến phà mây", "The cloud ferry"), learn: say("Lỡ nhịp thì chạy từng bước, xem mình tới sớm hay tới muộn.", "Missed the beat? Step through it: were you too early or too late?"),
+        steps: [
+          { task: say("Mình bước hụt mất rồi! Mây chưa tới mà mình đã đi. Sửa giúp nhé!", "I stepped too soon! The cloud was not there yet. Please fix it!"), hint: say("So số trên khối Chờ với số trên mây.", "Compare the number on the Wait block with the number on the cloud."),
+            maps: [["*", ".", "4", "^"]], blocks: [F, "WAIT"], slots: 4, straight: true, broken: { main: code("W2 F F F") }, answer: { main: code("W4 F F F") } },
+          { task: say("Phà mây cứ ba nhịp ghé một lần. Khối chờ đang đứng nhầm chỗ!", "The cloud ferry comes every three beats. The waiting block is misplaced!"), hint: say("Chờ một lần lúc đầu, hay lần nào bước cũng phải chờ?", "Wait only once at the start, or before every step?"),
+            maps: [["*", "~", ".", "~", "^"], ["*", "~", "~", "~", ".", "^"]], blocks: [F, "WAIT_UNTIL", "UNTIL"], slots: 3, broken: { main: code("U", until("F")) }, answer: { main: [until("U F")] } },
+          { task: say("Bài ôn của Hành tinh Mây Trôi: mây, phà và chuông ở mỗi khúc rẽ!", "Cloud Planet review: clouds, ferries, and a bell at every corner!"), hint: say("Chương trình chính lo chờ và bước. Khúc rẽ để chuông lo.", "The main program waits and walks. Let the bell do the corners."),
+            maps: [["b~.*", "5   ", ".   ", "^   "], ["b.~b", "6  .", "^  *"]], blocks: [...WALK, "WAIT_UNTIL", "UNTIL"], slots: 3, bellSlots: 2, answer: { main: [until("U F")], bell: code("R") } },
+        ],
+      },
+    ],
+  },
+  {
+    id: "beacon", part: 2, title: say("Hành tinh Hải Đăng", "Lighthouse Planet"), idea: say("Phối hợp", "Teamwork"), about: say("Hai bạn cùng chạy, nhắn nhau một tiếng", "Two friends run together and send a message"),
+    levels: [
+      {
+        title: say("Bíp ơi!", "Hey, Beep!"), learn: say("Nhắn tin một tiếng là việc của bạn kia bắt đầu chạy.", "Send a message, and your friend's program starts to run."),
+        steps: [
+          { task: say("Bíp đứng lên nút thì cửa mở. Việc của Bíp xếp sẵn rồi, nhắn bạn ấy đi!", "The door opens when Beep stands on the button. Send Beep a message!"), hint: say("Bíp chỉ chạy khi nhận được tin. Nhắn trước hay đi trước nhỉ?", "Beep only moves after the message. Send it first, or walk first?"),
+            maps: [[">.G*", "    ", "eP  "]], blocks: [F, "SEND"], slots: 4, palSlots: 1, broken: { pal: code("F") }, answer: { main: code("T F F F"), pal: code("F") } },
+          { task: say("Lần này bạn viết việc cho Bíp nhé! Chụm vào hàng có hình Bíp.", "This time you write Beep's program! Pinch the row with Beep on it."), hint: say("Bíp cần mấy bước mới tới nút?", "How many steps does Beep need to reach the button?"),
+            maps: [[">..G*", "     ", "e.P  "]], blocks: [F, "SEND"], slots: 5, palSlots: 3, answer: { main: code("T F F F F"), pal: code("F F") } },
+          { task: say("Nút ở xa quá, Bíp chạy chưa kịp. Mình phải chờ bạn ấy một chút!", "The button is far, and Beep needs time. I have to wait a little!"), hint: say("Bíp mất bốn nhịp mới tới nút. Trong lúc ấy mình làm được mấy việc?", "Beep needs four beats. How many jobs can I do meanwhile?"),
+            maps: [[" *   ", " G   ", ">.   ", "     ", "e...P"]], blocks: [...LOOPS, "WAIT", "SEND"], slots: 6, palSlots: 3, answer: { main: code("T F L W2 F F"), pal: [loop(4, "F")] } },
+        ],
+      },
+      {
+        title: say("Hai đứa hai việc", "Two friends, two jobs"), learn: say("Hai chương trình chạy cùng một lúc, mỗi nhịp mỗi bạn một việc.", "Two programs run at the same time, one job each on every beat."),
+        steps: [
+          { task: say("Mình đi tới sao, còn Bíp nhặt tinh thể. Hai đứa cùng làm một lúc!", "I walk to the star while Beep gets the crystal. Both at once!"), hint: say("Bíp nhặt cũng tính là đã nhặt. Bạn ấy cần mấy bước?", "If Beep picks it up, it counts. How many steps does Beep need?"),
+            maps: [[">...*", "     ", "e.g  "]], blocks: [F, "SEND"], slots: 5, palSlots: 2, answer: { main: code("T F F F F"), pal: code("F F") } },
+          { task: say("Bíp đứng chắn ngay giữa đường! Nhắn bạn ấy tránh sang một bên nhé.", "Beep is standing right in the way! Ask Beep to step aside."), hint: say("Bíp đang nhìn về phía viên tinh thể. Bạn ấy cần làm một việc thôi.", "Beep is looking at the crystal. Just one job is enough."),
+            maps: [["  g   ", ">.n..*"]], blocks: [F, "LOOP", "SEND"], slots: 3, palSlots: 2, answer: { main: code("T", loop(5, "F")), pal: code("F") } },
+          { task: say("Ba viên tinh thể của Bíp nằm quanh một góc. Bạn ấy cũng biết dùng ốc đấy!", "Beep's three crystals go round a corner. Beep can use a snail too!"), hint: say("Bíp đi một bước rồi rẽ phải, cứ thế ba lần.", "Beep steps, then turns right, three times over."),
+            maps: [[">g.g.*", "      ", "  eg  ", "  gg  "]], blocks: [...LOOPS, "SEND"], slots: 3, palSlots: 3, answer: { main: code("T", loop(5, "F")), pal: [loop(3, "F R")] } },
+        ],
+      },
+      {
+        title: say("Chờ nhau một nhịp", "Wait for me"), learn: say("Chạy cùng lúc thì phải biết chờ nhau, kẻo lệch nhịp.", "When you run together, wait for each other to stay in step."),
+        steps: [
+          { task: say("Lúc cửa ở gần, lúc cửa ở xa. Mình tới cửa thì chờ Bíp mở nhé!", "The door may be near or far. When I reach it, I wait for Beep!"), hint: say("Trước mỗi bước, chờ cho thông đường. Cửa đóng cũng là chặn đường.", "Wait until clear before every step. A closed door blocks the way too."),
+            maps: [[">G* ", "    ", "e.P "], [">.G*", "    ", "e.P "]], blocks: [F, "WAIT_UNTIL", "UNTIL", "SEND"], slots: 4, palSlots: 2, answer: { main: code("T", until("U F")), pal: code("F F") } },
+          { task: say("Giờ tới lượt mình giữ nút! Đứng yên cho Bíp qua cửa rồi hẵng đi.", "My turn to hold the button! Stay on it until Beep is through the door."), hint: say("Đứng lên nút rồi mới nhắn. Bíp cần một nhịp để bước vào cửa.", "Send the message from the button. Beep needs one beat to enter the door."),
+            maps: [[">.P..*", "      ", "eGg   "]], blocks: [F, "LOOP", "WAIT", "SEND"], slots: 7, palSlots: 2, answer: { main: code("F F T W", loop(3, "F")), pal: code("F F") } },
+          { task: say("Vừa có mây, vừa có cửa! Bíp lo giữ nút, mình lo nhìn đường.", "Clouds and a door! Beep holds the button, and I watch the way."), hint: say("Mây hay cửa thì cũng chỉ cần chờ cho thông đường.", "Cloud or door, it is all the same: wait until the way is clear."),
+            maps: [[">~.G* ", "      ", "e..P  "], [">.4.G*", "      ", "e..P  "]], blocks: [F, "LOOP", "WAIT_UNTIL", "UNTIL", "SEND"], slots: 4, palSlots: 2, answer: { main: code("T", until("U F")), pal: [loop(3, "F")] } },
+        ],
+      },
+      {
+        title: say("Thắp đèn lên!", "Light it up!"), learn: say("Hai bạn lệch nhịp thì xem từng bạn một: ai sớm, ai muộn?", "Out of step? Watch one friend at a time: who is early, who is late?"),
+        steps: [
+          { task: say("Mình đâm sầm vào cửa! Bíp nhận tin muộn quá. Sửa giúp hai đứa nhé!", "I walked into the door! Beep got the message too late. Fix it, please!"), hint: say("Tin nhắn phải gửi lúc nào để Bíp kịp tới nút?", "When must the message go out so that Beep gets there in time?"),
+            maps: [[">.G*", "    ", "eP  "]], blocks: [F, "SEND"], slots: 4, palSlots: 1, broken: { main: code("F F T F"), pal: code("F") }, answer: { main: code("T F F F"), pal: code("F") } },
+          { task: say("Lần này mình đi đúng, còn Bíp thì rẽ nhầm. Sửa việc của Bíp nhé!", "I'm right this time, but Beep takes a wrong turn. Fix Beep's program!"), hint: say("Bíp đang nhìn sang phải màn hình. Nút nằm bên nào của Bíp?", "Beep is facing right. Which side of Beep is the button on?"),
+            maps: [[">...G*", "      ", "e.    ", " P    "]], blocks: [...LOOPS, "SEND"], slots: 3, palSlots: 3, broken: { main: code("T", loop(5, "F")), pal: code("F L F") }, answer: { main: code("T", loop(5, "F")), pal: code("F R F") } },
+          { task: say("Lên đỉnh tháp nào! Phà mây, cửa, ô tuyết và Bíp, tất cả cùng lúc!", "To the top of the tower! Ferries, a door, snow tiles and Beep, all at once!"), hint: say("Mỗi vòng: chờ thông đường, bước, rồi gặp tuyết thì rẽ phải.", "Each round: wait until clear, step, and on snow turn right."),
+            maps: [["s~.*", "G   ", ".   ", "^   ", "    ", "e.gP"], ["s.~s", ".  G", "^  *", "    ", "e.gP"]], blocks: [F, "TURN_RIGHT", "LOOP", "UNTIL", "IF_SNOW", "WAIT_UNTIL", "SEND"], slots: 6, palSlots: 2, answer: { main: code("T", until("U F", ifSnow("R", []))), pal: [loop(3, "F")] } },
+        ],
+      },
+    ],
+  },
 ];
 
-
 // Danh sách phẳng: khoá "chương-màn", ví dụ "2-3".
-const ready = (step) => ({ ...step, arenas: step.arenas ?? step.maps.map(parseMap), par: ["main", "magic", "bell"].reduce((n, r) => n + countBlocks(step.answer[r] ?? []), 0) });
+export const ready = (step) => ({ ...step, arenas: step.arenas ?? step.maps.map(parseMap), par: ["main", "magic", "bell", "pal"].reduce((n, r) => n + countBlocks(step.answer[r] ?? []), 0) });
+export const ownRails = (step) => [...(step.bellSlots ? ["BELL"] : []), ...(step.palSlots ? ["PAL"] : [])]; // khối không nằm trên kệ mà có đường ray riêng
 const met = new Set(); // các khối đã gặp ở những màn trước
-const firstSeen = (steps) => { const list = [...new Set(steps.flatMap((s) => [...s.blocks, ...(s.bellSlots ? ["BELL"] : [])]))].filter((b) => !met.has(b)); list.forEach((b) => met.add(b)); return list; };
+const firstSeen = (steps) => { const list = [...new Set(steps.flatMap((s) => [...s.blocks, ...ownRails(s)]))].filter((b) => !met.has(b)); list.forEach((b) => met.add(b)); return list; };
 export const LEVELS = Object.fromEntries(CHAPTERS.flatMap((chapter, c) => chapter.levels.map((level, i) => {
   const key = `${c + 1}-${i + 1}`;
   return [key, { ...level, key, chapter, news: firstSeen(level.steps), steps: level.steps.map((step) => ready({ ...step, chapter })) }];
@@ -477,34 +586,4 @@ export const nextLevel = (key) => ORDER[ORDER.indexOf(key) + 1] ?? null;
 // Màn lấy từ đường link. "random" là hành tinh bí ẩn; không hợp lệ thì về màn 1-1.
 export function levelFrom(value) {
   return value === "random" || Object.hasOwn(LEVELS, value ?? "") ? value : "1-1";
-}
-
-/* ---------- hành tinh bí ẩn ---------- */
-function randomFrom(seed) { // mulberry32: cùng số thì ra cùng dãy
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-
-export function randomLevel(seed) {
-  const random = randomFrom(seed), pick = (n) => Math.floor(random() * n);
-  for (;;) {
-    const w = 4 + pick(2), h = 4 + pick(2), grid = Array.from({ length: h }, () => Array(w).fill("."));
-    for (const corner of [[0, 0], [0, w - 1], [h - 1, 0], [h - 1, w - 1]]) if (random() < 0.55) grid[corner[0]][corner[1]] = " ";
-    const put = (ch) => { for (;;) { const r = pick(h), c = pick(w); if (grid[r][c] === ".") { grid[r][c] = ch; return; } } };
-    put("^"); put("*"); put("g");
-    if (random() < 0.5) put("g");
-    for (let i = 0; i < 3 + pick(3); i++) put("#");
-    const arena = parseMap(grid.map((r) => r.join("")));
-    const path = solveFlat([arena], WALK, 12);
-    if (!path || path.length < 7) continue;
-    const name = say("Hành tinh Bí Ẩn", "Mystery Planet"), chapter = { id: "mystery", title: name };
-    return {
-      key: "random", chapter, title: name, news: ["COLOR", "DANCE"], steps: [ready({
-        chapter,
-        task: say("Hành tinh này mỗi lần một khác. Nhặt hết tinh thể rồi tới ngôi sao!", "This planet is new every time. Get the crystals, then the star!"),
-        hint: say("Chia đường đi thành từng đoạn: tới tinh thể trước, rồi tới sao.", "Split the trip: crystals first, then the star."),
-        arenas: [arena], blocks: [...WALK, "LOOP", "COLOR", "DANCE"], slots: 12, answer: { main: path.map((c) => makeBlock(c)) },
-      })],
-    };
-  }
 }

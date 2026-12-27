@@ -1,13 +1,13 @@
 // Gói game cho itch.io.  npm run itch
 // Ra dist/itch/ (để butler đẩy lên) và dist/smartnodes-itch.zip (để tải lên bằng tay).
-// Chỉ lấy bốn trang của game và những gì chúng gọi tới. Thiếu một file là dừng, không gói bản hỏng.
+// Chỉ lấy năm trang của game và những gì chúng gọi tới. Thiếu một file là dừng, không gói bản hỏng.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateRawSync } from "node:zlib";
 
 const ROOT = resolve(fileURLToPath(import.meta.url), "../..");
-const PAGES = ["index.html", "map.html", "code.html", "policy.html"];
+const PAGES = ["index.html", "map.html", "code.html", "policy.html", "stage.html"];
 const ART = ["assets/ui", "assets/pixel", "assets/audio"]; // tên file ở đây được ghép lúc chạy nên lấy cả thư mục
 const LIMIT = { files: 1000, total: 500e6, one: 200e6, path: 240 }; // https://itch.io/docs/creators/html5
 const CALLS = /(?:from\s*|import\s*\(?\s*|new URL\(\s*|@import\s*(?:url\()?\s*|url\(\s*|(?:src|href)=)["'`]?([^"'`)\s>]+)/g;

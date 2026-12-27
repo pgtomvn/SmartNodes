@@ -4,7 +4,7 @@ import { icon, setLabel } from "./icons.js";
 import { language, setAria, setLanguage, setText } from "./i18n.js";
 import { HandCursor } from "./handCursor.js";
 import { freshen } from "./music.js";
-import { isFull, setFull } from "./fullscreen.js";
+import { canFull, isFull, setFull } from "./fullscreen.js";
 import { closePolicy, openPolicy } from "./policy.js";
 import { TOP, isMuted, setMuted, setVolume, sfx, volumeOf } from "./sfx.js";
 
@@ -47,6 +47,8 @@ function build() {
   const fulls = [["set.on", true], ["set.off", false]].map(([name, on]) => { const b = button("pick"); setText(b, name); b.addEventListener("click", async () => { sfx("tick"); const done = await setFull(on); paint(); if (!done) setText(fulls[0], "set.full.tap"); }); return b; });
   addEventListener("fullscreen", () => paint());
   const paper = make("div", { className: "paper" }, title, volume("music", "set.music", "note"), volume("sfx", "set.sfx", "sound"), row("set.language", "globe", ...langs), row("set.full", "full", ...fulls));
+  if (!canFull()) paper.lastElementChild.hidden = true;
+  keys.classList.add("keys-only"); // máy cảm ứng không có bàn phím thì ẩn, xem pixel.css
   const root = make("div", { id: "settings" }, close, paper, make("div", { className: "book-nav" }, keys, policy));
   root.setAttribute("role", "dialog");
   setAria(root, "settings");
